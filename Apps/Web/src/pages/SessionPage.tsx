@@ -16,11 +16,18 @@ const label: Record<string, string> = {
 };
 
 export function SessionPage({ sessionId }: { sessionId: string }) {
-  const sinkRef = useRef<(jpeg: Blob) => void>(() => {});
+  const sinkRef = useRef<((jpeg: Blob) => void) | null>(null);
+  // canvas ができる前に届いたフレーム（つないだ直後に再送される最後の 1 枚）を、sink の登録まで持っておく。
+  // 画面が止まっていると次のフレームが来ないので、捨てると黒いままになる。
+  const lastFrameRef = useRef<Blob | null>(null);
   const registerFrameSink = useCallback((sink: (jpeg: Blob) => void) => {
     sinkRef.current = sink;
+    if (lastFrameRef.current) sink(lastFrameRef.current);
   }, []);
-  const { state, message, screen, send } = useSimulatorSocket(sessionId, (jpeg) => sinkRef.current(jpeg));
+  const { state, message, screen, send } = useSimulatorSocket(sessionId, (jpeg) => {
+    lastFrameRef.current = jpeg;
+    sinkRef.current?.(jpeg);
+  });
   const keyboardRef = useRef<HTMLTextAreaElement>(null);
 
   const finished = state === "TERMINATED" || state === "FAILED";

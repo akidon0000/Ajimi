@@ -25,10 +25,22 @@ final class FrameStream {
     private var running = false
 
     init(device: AXSBDevice, options: Options, onScreen: @escaping (Int, Int) -> Void, onFrame: @escaping (Data) -> Void) throws {
-        framebuffer = try AXSBFramebuffer(device: device)
+        framebuffer = try AXSBFramebuffer(device: device, pointSize: Self.screenPointSize(of: device))
         self.options = options
         self.onScreen = onScreen
         self.onFrame = onFrame
+    }
+
+    /// アクセシビリティのツリーの根の大きさ（端末のポイント単位）。
+    /// iPhone Duo のように画面が複数ある端末で、いま使われている画面を形から選ぶのに使う。
+    /// 取れなければ 0（そのときはいちばん大きい画面になる）。
+    private static func screenPointSize(of device: AXSBDevice) -> CGSize {
+        let client = AXSBAccessibilityClient(device: device)
+        guard let tree = try? client.snapshot(withMaxDepth: 1),
+              let frame = tree["frame"] as? [NSNumber], frame.count == 4 else { return .zero }
+        let size = CGSize(width: frame[2].doubleValue, height: frame[3].doubleValue)
+        FileHandle.standardError.write(Data("sim-agent: アクセシビリティの画面 \(size.width)x\(size.height)\n".utf8))
+        return size
     }
 
     func start() {

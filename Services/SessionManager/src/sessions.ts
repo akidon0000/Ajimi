@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
-import type { AgentEvent, CreateSessionRequest, InputEvent, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
+import type { AgentEvent, CreateSessionRequest, InputEvent, JoinRequest, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
 import type { AgentClient } from "./agent.ts";
 import { HttpError } from "./http.ts";
 
@@ -10,6 +10,9 @@ type Session = {
   message?: string;
   createdAt: Date;
   viewers: Set<WebSocket>;
+  /** 使っている端末のスロット（0 から）。スロットごとに Agent と端末が 1 つ（ADR 0011） */
+  slot: number;
+  agent: AgentClient;
   screen?: { width: number; height: number };
   lastFrame?: Buffer;
   /** 作ってからの上限（ttlSeconds） */
@@ -23,71 +26,133 @@ const maxBufferedBytes = 1_000_000;
 
 const send = (viewer: WebSocket, event: ServerEvent) => viewer.send(JSON.stringify(event));
 
-/** セッションの作成・状態・終了を持つ。今は Mac 1 台で 1 セッション（設計書 6）。状態遷移は Docs/Overview.md。 */
-export class SessionManager {
-  private current?: Session;
+/** 端末の機種。全部この機種にそろえる（ADR 0011）。DEVICE_TYPE で変えられる。 */
+export const defaultDeviceType = "iPhone 17 Pro";
 
-  private readonly agent: AgentClient;
+/** 端末のスロットの名前。シミュレーターの一覧で、これ用の端末だと分かるようにする（例: WebIOSSim iPhone 17 Pro #1）。 */
+export const slotDeviceName = (slot: number, deviceType: string) => `WebIOSSim ${deviceType} #${slot + 1}`;
+
+/** 終わったセッションを覚えておく数（再読み込みで「終了した」と出せるように） */
+const keepFinished = 20;
+
+/** セッションの作成・状態・終了を持つ。同時に動かせるのは maxSessions 個で、1 セッションに 1 台の端末を割り当てる（ADR 0011）。状態遷移は Docs/Overview.md。 */
+export class SessionManager {
+  private readonly sessions = new Map<string, Session>();
+  private readonly agents = new Map<number, AgentClient>();
+
+  private readonly createAgent: (slot: number) => AgentClient;
   private readonly publicUrl: () => string;
   private readonly idleSeconds: number;
+  private readonly maxSessions: number;
+  private readonly joinDefaults: CreateSessionRequest;
 
-  constructor(agent: AgentClient, publicUrl: () => string, options: { idleSeconds: number }) {
-    this.agent = agent;
+  constructor(
+    createAgent: (slot: number) => AgentClient,
+    publicUrl: () => string,
+    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest },
+  ) {
+    this.createAgent = createAgent;
     this.publicUrl = publicUrl;
     this.idleSeconds = options.idleSeconds;
-    agent.handlers = {
-      onEvent: (event) => this.onAgentEvent(event),
-      onFrame: (jpeg) => this.onFrame(jpeg),
-      onClose: () => {
-        const session = this.live();
-        if (session) this.finish(session, "FAILED", "Simulator Agent との接続が切れた");
-      },
-    };
+    this.maxSessions = options.maxSessions;
+    this.joinDefaults = options.joinDefaults ?? {};
   }
 
   list(): SessionInfo[] {
-    return this.current ? [this.info(this.current)] : [];
+    return [...this.sessions.values()].reverse().map((session) => this.info(session));
   }
 
   get(id: string): Session | undefined {
-    return this.current?.id === id ? this.current : undefined;
+    return this.sessions.get(id);
   }
 
-  async create(request: CreateSessionRequest): Promise<SessionInfo> {
-    if (this.live()) throw new HttpError(409, "セッションが 1 つ動いている。終了してから作る");
+  /** 参加者用。前のセッションがまだ生きていればそれを返し、なければ空いている端末で新しく作る。 */
+  async join(request: JoinRequest): Promise<SessionInfo> {
+    const previous = request.resume ? this.sessions.get(request.resume) : undefined;
+    if (previous && !this.finished(previous)) return this.info(previous);
+    return this.create(this.joinDefaults, { idleFromStart: true });
+  }
+
+  async create(request: CreateSessionRequest, options: { idleFromStart?: boolean } = {}): Promise<SessionInfo> {
+    const slot = this.freeSlot();
+    if (slot === undefined) throw new HttpError(503, `満員（同時に ${this.maxSessions} 台まで）。しばらくしてからもう一度開く`);
+    const agent = this.agentFor(slot);
     const session: Session = {
       id: randomBytes(16).toString("base64url"),
       state: "CREATED",
       createdAt: new Date(),
       viewers: new Set(),
+      slot,
+      agent,
     };
-    this.current = session;
+    this.sessions.set(session.id, session);
+    this.prune();
+    agent.handlers = {
+      onEvent: (event) => this.onAgentEvent(session, event),
+      onFrame: (jpeg) => this.onFrame(session, jpeg),
+      onClose: () => {
+        if (!this.finished(session)) this.finish(session, "FAILED", "Simulator Agent との接続が切れた");
+      },
+    };
     try {
-      await this.agent.connect();
+      await agent.connect();
     } catch (error) {
       this.finish(session, "FAILED", error instanceof Error ? error.message : String(error));
       throw error;
     }
     this.setState(session, "STARTING", "Simulator を起動している");
-    this.agent.send({ type: "start", appPath: request.appPath, bundleId: request.bundleId, deviceType: request.deviceType });
+    const deviceType = request.deviceType ?? defaultDeviceType;
+    agent.send({
+      type: "start",
+      deviceName: slotDeviceName(slot, deviceType),
+      appPath: request.appPath,
+      bundleId: request.bundleId,
+      deviceType,
+    });
     const ttl = request.ttlSeconds ?? 0;
     if (ttl > 0) session.ttlTimer = setTimeout(() => void this.terminate(session.id), ttl * 1000);
+    // 参加 URL から作ったセッションは、誰も入ってこなければ端末を返す（端末は数に限りがある）
+    if (options.idleFromStart) session.idleTimer = setTimeout(() => void this.terminate(session.id), this.idleSeconds * 1000);
     return this.info(session);
   }
 
   async terminate(id: string): Promise<boolean> {
     const session = this.get(id);
     if (!session || this.finished(session)) return false;
-    this.agent.send({ type: "stop", reset: true });
+    session.agent.send({ type: "stop", reset: true });
     this.finish(session, "TERMINATED", "セッションを終了した");
     return true;
   }
 
   /** プロセスを止めるとき。端末は消さずに残す（次の起動が速い）。 */
   shutdown(): void {
-    this.agent.send({ type: "stop", reset: false });
-    const session = this.live();
-    if (session) this.finish(session, "TERMINATED", "サーバーを止めた");
+    for (const session of this.sessions.values()) {
+      if (this.finished(session)) continue;
+      session.agent.send({ type: "stop", reset: false });
+      this.finish(session, "TERMINATED", "サーバーを止めた");
+    }
+    for (const agent of this.agents.values()) agent.close();
+  }
+
+  private freeSlot(): number | undefined {
+    const used = new Set([...this.sessions.values()].filter((s) => !this.finished(s)).map((s) => s.slot));
+    for (let slot = 0; slot < this.maxSessions; slot++) if (!used.has(slot)) return slot;
+    return undefined;
+  }
+
+  private agentFor(slot: number): AgentClient {
+    let agent = this.agents.get(slot);
+    if (!agent) {
+      agent = this.createAgent(slot);
+      this.agents.set(slot, agent);
+    }
+    return agent;
+  }
+
+  /** 終わったセッションは新しいものから keepFinished 個だけ残す */
+  private prune(): void {
+    const finished = [...this.sessions.values()].filter((s) => this.finished(s));
+    for (const session of finished.slice(0, Math.max(0, finished.length - keepFinished))) this.sessions.delete(session.id);
   }
 
   // MARK: ブラウザ
@@ -107,7 +172,7 @@ export class SessionManager {
     viewer.on("message", (data, isBinary) => {
       if (isBinary || session.state !== "CONNECTED") return;
       try {
-        this.agent.send(JSON.parse(data.toString()) as InputEvent);
+        session.agent.send(JSON.parse(data.toString()) as InputEvent);
       } catch {
         // 壊れたメッセージは捨てる
       }
@@ -122,9 +187,8 @@ export class SessionManager {
 
   // MARK: Agent
 
-  private onAgentEvent(event: AgentEvent): void {
-    const session = this.live();
-    if (!session) return;
+  private onAgentEvent(session: Session, event: AgentEvent): void {
+    if (this.finished(session)) return;
     switch (event.type) {
       case "status":
         session.message = event.message;
@@ -146,9 +210,8 @@ export class SessionManager {
     }
   }
 
-  private onFrame(jpeg: Buffer): void {
-    const session = this.live();
-    if (!session) return;
+  private onFrame(session: Session, jpeg: Buffer): void {
+    if (this.finished(session)) return;
     session.lastFrame = jpeg;
     for (const viewer of session.viewers) {
       if (viewer.bufferedAmount < maxBufferedBytes) viewer.send(jpeg, { binary: true });
@@ -156,10 +219,6 @@ export class SessionManager {
   }
 
   // MARK: 状態
-
-  private live(): Session | undefined {
-    return this.current && !this.finished(this.current) ? this.current : undefined;
-  }
 
   private finished(session: Session): boolean {
     return session.state === "TERMINATED" || session.state === "FAILED";

@@ -55,15 +55,31 @@ flowchart TD
    make tunnel
    ```
 
-   1〜2 分で次が出る。初回は端末（`WebIOSSim`）を作って起動するので長い。
+   1〜2 分で次が出る。
 
    ```text
    管理画面: https://〇〇.trycloudflare.com/#admin=<管理トークン>
-   === デモ URL（この URL を開くと操作できる）===
-   https://〇〇.trycloudflare.com/s/<セッション ID>
+   === 参加 URL（開いた人に端末を 1 台ずつ割り当てる。同時に 2 台まで）===
+   https://〇〇.trycloudflare.com/
    ```
 
-4. 確かめる。デモ URL を、スマホなど別のネットワークの端末で開き、タップと文字入力が通ることを見る。この Mac から開くと、DNS が追いつくまで数分開けないことがある（[ADR 0010](adr/0010-publish-with-cloudflare-quick-tunnel.md)）。
+   参加 URL を開いた人ごとに、iPhone 17 Pro の専用端末（`WebIOSSim iPhone 17 Pro #1`、`#2` …）が 1 台ずつ付く（[ADR 0011](adr/0011-assign-one-iphone-17-pro-per-session.md)）。同時の数は `MAX_SESSIONS`（既定 2）で変える。初めて使う端末は作って初回起動するので、数分かかる。
+
+4. 確かめる。参加 URL を、スマホなど別のネットワークの端末で開き、タップと文字入力が通ることを見る。画面の「貼り付け」で、PC のクリップボードの文字を端末へ送れる（`Cmd+V` でも入る）。この Mac から開くと、DNS が追いつくまで数分開けないことがある（[ADR 0010](adr/0010-publish-with-cloudflare-quick-tunnel.md)）。
+
+## URL を固定する
+
+クイックトンネルの URL は起動のたびに変わる。固定するには、Cloudflare の名前付きトンネルを使う（[ADR 0012](adr/0012-fix-the-url-with-a-named-cloudflare-tunnel.md)）。Cloudflare のアカウントと、Cloudflare に載せたドメインが要る。
+
+1. Cloudflare の Zero Trust > Networks > Tunnels で、トンネルを作る（Cloudflared を選ぶ）。表示されるトークンを控える。
+2. 「Public Hostname」を足す。ホスト名は `ios.example.com` のように決め、転送先は `HTTP` の `127.0.0.1:8787`。
+3. 次のように動かす。トークンは秘密なので、リポジトリに入れない。
+
+   ```bash
+   TUNNEL_TOKEN=<トークン> PUBLIC_URL=https://ios.example.com make tunnel
+   ```
+
+   `PORT` を変えているときは、ステップ 2 の転送先も同じポートにする。
 
 ## 人がやること（パスワードが要る）
 

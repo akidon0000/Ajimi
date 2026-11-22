@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import { KeyboardCatcher } from "../components/KeyboardCatcher";
+import { KeyboardCatcher, sendText } from "../components/KeyboardCatcher";
 import { ScreenCanvas } from "../components/ScreenCanvas";
 import { useSimulatorSocket } from "../rtc/useSimulatorSocket";
 
@@ -62,6 +62,21 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
           </button>
           <button disabled={!live} onClick={() => keyboardRef.current?.focus()}>
             キーボード
+          </button>
+          <button
+            disabled={!live}
+            title="PC のクリップボードの文字を端末へ送る"
+            onClick={async () => {
+              try {
+                const text = await navigator.clipboard.readText();
+                if (text) sendText(send, text);
+              } catch {
+                // 読む許可が無いときは、キーボード欄に Cmd+V / Ctrl+V で貼ってもらう
+                keyboardRef.current?.focus();
+              }
+            }}
+          >
+            貼り付け
           </button>
           <span className={`dot ${state}`} title={label[state] ?? state} />
         </nav>

@@ -26,6 +26,8 @@ export type InputEvent = TouchEvent | KeyEvent | TextInputEvent | ButtonEvent;
 export type AgentCommand =
   | {
       type: "start";
+      /** 使う端末の名前。省略すると WebIOSSim（ADR 0011） */
+      deviceName?: string;
       deviceType?: string;
       appPath?: string;
       bundleId?: string;
@@ -68,6 +70,12 @@ export type CreateSessionRequest = {
   deviceType?: string;
   /** 秒。0 なら無制限 */
   ttlSeconds?: number;
+};
+
+/** 参加者が使う API（POST /api/join）。端末は 1 接続に 1 台割り当てる（ADR 0011）。 */
+export type JoinRequest = {
+  /** 前に割り当てられたセッション ID。まだ生きていればそのセッションを返す（再読み込みで別の端末を取らない） */
+  resume?: string;
 };
 
 export type SessionInfo = {

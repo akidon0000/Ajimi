@@ -5,6 +5,7 @@ import SimBridge
 /// 画面は `FrameStream`、操作は `InputInjector` が受け持つ。
 final class Session {
     struct Options {
+        var deviceName: String?
         var deviceType: String?
         var appPath: String?
         var bundleID: String?
@@ -34,7 +35,7 @@ final class Session {
 
     func start() throws {
         status("端末を用意している")
-        let device = try DeviceCatalog.dedicatedDevice(deviceType: options.deviceType)
+        let device = try DeviceCatalog.dedicatedDevice(name: options.deviceName, deviceType: options.deviceType)
         udid = device.udid
         try DeviceCatalog.useEnglishKeyboard(device)
         if try !DeviceCatalog.device(udid: udid).booted {

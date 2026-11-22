@@ -1,4 +1,4 @@
-import type { CreateSessionRequest, SessionInfo } from "@wis/protocol";
+import type { CreateSessionRequest, JoinRequest, SessionInfo } from "@wis/protocol";
 
 const KEY = "wis-admin-token";
 
@@ -32,4 +32,22 @@ export const api = {
   list: (token: string) => call<SessionInfo[]>(token, "GET", "/api/sessions"),
   create: (token: string, request: CreateSessionRequest) => call<SessionInfo>(token, "POST", "/api/sessions", request),
   end: (token: string, id: string) => call<{ ok: true }>(token, "DELETE", `/api/sessions/${id}`),
+};
+
+/** 認証の要らない API（参加者用）。 */
+export const publicApi = {
+  health: async (): Promise<{ ok: boolean; join?: boolean }> => {
+    const response = await fetch("/api/health");
+    return response.json();
+  },
+  join: async (request: JoinRequest): Promise<SessionInfo> => {
+    const response = await fetch("/api/join", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
+    return data as SessionInfo;
+  },
 };

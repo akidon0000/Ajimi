@@ -76,6 +76,7 @@ final class AgentServer {
         case "start":
             endSession(reset: false)
             var options = Session.Options()
+            options.deviceName = message["deviceName"] as? String
             options.deviceType = message["deviceType"] as? String
             options.appPath = message["appPath"] as? String
             options.bundleID = message["bundleId"] as? String

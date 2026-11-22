@@ -1,6 +1,12 @@
 import { forwardRef } from "react";
 import type { InputEvent } from "@wis/protocol";
 
+/** 1 回のメッセージは 64KB までなので、長い文字は分けて送る */
+export function sendText(send: (event: InputEvent) => void, text: string): void {
+  const chunk = 2000;
+  for (let i = 0; i < text.length; i += chunk) send({ type: "textInput", text: text.slice(i, i + chunk) });
+}
+
 const SPECIAL = new Set(["Backspace", "Enter", "Tab", "Escape", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Delete"]);
 
 /**
@@ -24,6 +30,12 @@ export const KeyboardCatcher = forwardRef<HTMLTextAreaElement, { send: (event: I
           send({ type: "keyDown", key: event.key });
           send({ type: "keyUp", key: event.key });
         }
+      }}
+      onPaste={(event) => {
+        // PC のクリップボードの文字を、そのまま端末へ送る
+        const text = event.clipboardData.getData("text/plain");
+        event.preventDefault();
+        if (text) sendText(send, text);
       }}
       onInput={(event) => {
         const target = event.currentTarget;

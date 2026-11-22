@@ -21,6 +21,8 @@
 | 0008 | セッション用の端末は専用の 1 台（WebIOSSim）を使い回し、終了時に初期化する | Accepted | 他の端末に触れず、状態は毎回まっさら | [0008-reuse-one-dedicated-device-and-erase-on-end.md](0008-reuse-one-dedicated-device-and-erase-on-end.md) |
 | 0009 | 英数字は英語キーボードの HID で打ち、日本語はブラウザで確定させてアクセシビリティで書き足す | Accepted | 変換で文字が崩れず、ペーストの許可でも止まらない | [0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md](0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md) |
 | 0010 | 外への公開は cloudflared のクイックトンネルで行い、つながったかは /ready で判定する | Accepted | アカウント無しで外から開ける URL が出る | [0010-publish-with-cloudflare-quick-tunnel.md](0010-publish-with-cloudflare-quick-tunnel.md) |
+| 0011 | 参加 URL を開いた人ごとに、iPhone 17 Pro の専用端末を 1 台ずつ割り当てる | Accepted | 端末は `WebIOSSim iPhone 17 Pro #N`。同時数は `MAX_SESSIONS`、超えたら満員 | [0011-assign-one-iphone-17-pro-per-session.md](0011-assign-one-iphone-17-pro-per-session.md) |
+| 0012 | URL を固定するときは、Cloudflare の名前付きトンネルをトークンで動かす | Accepted | `TUNNEL_TOKEN` と `PUBLIC_URL`。無ければクイックトンネル | [0012-fix-the-url-with-a-named-cloudflare-tunnel.md](0012-fix-the-url-with-a-named-cloudflare-tunnel.md) |
 
 ### 状態
 

@@ -1,0 +1,10 @@
+{
+  "name": "web-ios-simulator",
+  "private": true,
+  "packageManager": "pnpm@10.34.1",
+  "scripts": {
+    "agent:build": "cd Services/SimulatorAgent && /usr/bin/xcrun swift build -c release",
+    "web:build": "pnpm --filter @wis/web build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

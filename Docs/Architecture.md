@@ -208,7 +208,7 @@ CREATED → STARTING → READY → CONNECTED → DISCONNECTED → TERMINATED
 
 ## 8. 初期ディレクトリ構成案
 
-初期案。PoC で必要と分かったコンポーネントから作る。フォルダ名は [ADR 0003](adr/0003-name-folders-in-upper-camel-case.md) に従い、大文字で始める。
+最初の実装（PoC）のあとの構成。実際の中身は README を見る。フォルダ名は [ADR 0003](adr/0003-name-folders-in-upper-camel-case.md) に従い、大文字で始める。
 
 ```text
 web-ios-simulator/

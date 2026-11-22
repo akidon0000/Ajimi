@@ -1,0 +1,144 @@
+# 実装の全体像
+
+- 読み手: このリポジトリで実装・運用する人、エージェント
+- 目的: 今の実装が、どの部品でどうつながり、セッションがどう進むかを 1 か所で示す。設計の意図は [Architecture.md](Architecture.md)、判断の理由は [ADR](adr/README.md)
+
+## 構成
+
+```mermaid
+flowchart LR
+  subgraph Browser["ブラウザ（参加者・主催者）"]
+    Web["Web クライアント<br/>React + TS<br/>Canvas に描画、タッチ・キーを送信"]
+  end
+
+  subgraph Mac["Mac（自宅の Mac mini）"]
+    SM["Session Manager<br/>Node<br/>HTTP / WebSocket / セッション状態"]
+    Agent["sim-agent<br/>Swift<br/>127.0.0.1 の WebSocket"]
+    Bridge["SimBridge（Objective-C）<br/>CoreSimulator の非公開 API"]
+    Sim["iOS Simulator<br/>専用端末 WebIOSSim"]
+    CF["cloudflared<br/>クイックトンネル"]
+  end
+
+  Web -- "HTTPS / WSS" --> CF
+  CF -- "HTTP / WS" --> SM
+  SM -- "WS（JSON と JPEG）" --> Agent
+  Agent --> Bridge
+  Bridge -- "IOSurface（画面）<br/>dtuhidd（タッチ・キー）" --> Sim
+```
+
+| 部品 | 場所 | 受け持ち | 判断 |
+|---|---|---|---|
+| Web クライアント | `Apps/Web/` | 画面の表示、操作の送信、主催者の管理画面 | — |
+| Session Manager | `Services/SessionManager/` | セッションの作成・状態・終了、URL とトークン、トンネルの起動、静的ファイルの配信 | [0004](adr/0004-split-agent-and-session-manager.md) |
+| sim-agent | `Services/SimulatorAgent/` | 端末の起動、アプリの導入、画面を JPEG にして送る、入力の注入 | [0004](adr/0004-split-agent-and-session-manager.md)、[0005](adr/0005-stream-jpeg-over-websocket-first.md) |
+| SimBridge | `Services/SimulatorAgent/Sources/SimBridge/` | 画面の取得（IOSurface）、タッチ・キーの注入（dtuhidd）、アクセシビリティ | [0006](adr/0006-vendor-the-simulator-bridge.md) |
+| cloudflared | Homebrew で入れる | `TUNNEL=1` のとき、https の公開 URL を作る | [0010](adr/0010-publish-with-cloudflare-quick-tunnel.md) |
+
+ファイルの分け方は次のとおり。
+
+| 部品 | ファイル | 受け持ち |
+|---|---|---|
+| Session Manager | `main.ts` | 部品の組み立てと起動の順番 |
+| | `config.ts` | 環境変数の読み込み |
+| | `http.ts` | API、WebSocket の受け口、静的ファイル |
+| | `sessions.ts` | セッションの状態、タイマー、フレームの配信 |
+| | `agent.ts` | sim-agent の起動と接続 |
+| | `tunnel.ts` | cloudflared の起動と、つながるまでの待ち |
+| sim-agent | `Server.swift` | Session Manager との WebSocket |
+| | `Session.swift` | 端末の準備と起動、終了と初期化 |
+| | `DeviceCatalog.swift` | 専用端末の作成、英語キーボードの設定 |
+| | `FrameStream.swift` | 画面の間引きと JPEG |
+| | `InputInjector.swift` | タッチ、ボタン、キー、文字入力 |
+
+## 文字入力
+
+参加者の日本語は、参加者の端末の IME で確定させてから送る。端末のキーボードは英語だけにしてあり、変換は端末側で起きない（[0009](adr/0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md)）。
+
+```mermaid
+flowchart LR
+  IME["参加者の IME で確定"] --> TI["textInput「wifi Test 日本語」"]
+  TI --> Split{"1 文字ずつ<br/>HID のキーにあるか"}
+  Split -- "ある（英数字・記号）" --> HID["HID のキーで打つ<br/>英語キーボードなので変換されない"]
+  Split -- "無い（日本語など）" --> AX["まとめて、編集中の欄の値の末尾に<br/>アクセシビリティで書き足す"]
+```
+
+日本語はカーソルの位置ではなく欄の末尾に入る。Spotlight などシステムの画面では入らない。
+
+## セッションの流れ
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor Host as 主催者
+  actor Guest as 参加者
+  participant SM as Session Manager
+  participant AG as sim-agent
+  participant SIM as iOS Simulator
+
+  Host->>SM: POST /api/sessions（管理トークン）
+  SM->>AG: start（appPath / bundleId）
+  SM-->>Host: セッション URL（/s/<ID>）
+  AG->>SIM: boot、install、launch
+  AG-->>SM: ready
+  Host->>Guest: URL を共有
+  Guest->>SM: WebSocket /ws/<ID>
+  SM-->>Guest: 状態、画面の大きさ、最新の JPEG
+  loop 画面が変わるたび（最大 30fps）
+    SIM-->>AG: フレーム（IOSurface）
+    AG-->>SM: JPEG（バイナリ）
+    SM-->>Guest: JPEG（遅いブラウザには送らず捨てる）
+  end
+  Guest->>SM: touch / key / button（正規化座標）
+  SM->>AG: 入力イベント
+  AG->>SIM: dtuhidd へ注入
+  Host->>SM: DELETE /api/sessions/<ID>
+  SM->>AG: stop（端末を初期化）
+```
+
+## セッションの状態
+
+```mermaid
+stateDiagram-v2
+  [*] --> CREATED
+  CREATED --> STARTING: Agent に start を送った
+  STARTING --> READY: Agent が ready
+  READY --> CONNECTED: 参加者がつないだ
+  CONNECTED --> DISCONNECTED: 参加者が 0 人になった
+  DISCONNECTED --> CONNECTED: つなぎ直した
+  DISCONNECTED --> TERMINATED: 無人のまま IDLE_SECONDS 経過
+  READY --> TERMINATED: 終了、または TTL
+  CONNECTED --> TERMINATED: 終了、または TTL
+  CREATED --> FAILED
+  STARTING --> FAILED: 端末や Agent のエラー
+  READY --> FAILED: Agent との接続が切れた
+  CONNECTED --> FAILED: Agent との接続が切れた
+  TERMINATED --> [*]
+  FAILED --> [*]
+```
+
+入力は `CONNECTED` のときだけ Agent へ渡す。終了・失敗したセッションには、ブラウザも WebSocket をつなぎ直さない。
+
+## 通信の中身
+
+| 経路 | 形 | 中身 |
+|---|---|---|
+| ブラウザ → Manager | テキスト（JSON） | `touch`（tap / touchStart / touchMove / touchEnd / swipe）、`keyDown` / `keyUp`、`textInput`、`button`。座標は 0〜1 の正規化座標 |
+| Manager → ブラウザ | テキスト（JSON） | `session`（状態）、`screen`（画素の大きさ）、`error` |
+| Manager → ブラウザ | バイナリ | 画面の JPEG 1 枚 |
+| Manager ↔ Agent | 上と同じ | Agent 側は `start` / `stop` を受け、`status` / `ready` / `screen` / `error` を返す |
+
+型の正本は `Packages/Protocol/src/index.ts`。Agent 側の実装は `Services/SimulatorAgent/Sources/sim-agent/InputInjector.swift`。
+
+## 守っているもの（セキュリティ）
+
+```mermaid
+flowchart TB
+  A["管理 API（/api/*）"] -->|"Authorization: Bearer 管理トークン"| B["Session Manager"]
+  C["参加者の WebSocket（/ws/ID）"] -->|"推測できない 128bit の ID を URL に含める"| B
+  B -->|"127.0.0.1 のみ"| D["sim-agent"]
+```
+
+- 管理トークンは起動のたびに作り、起動時に端末へ出す。
+- セッション ID は 128bit の乱数。終了したセッションには入れない。
+- Agent は 127.0.0.1 でしか待たないので、外からは Manager 経由でしか届かない。
+- 詳しい判断は [ADR 0007](adr/0007-protect-sessions-with-unguessable-url-and-admin-token.md)。

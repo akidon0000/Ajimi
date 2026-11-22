@@ -14,6 +14,13 @@
 | 0001 | Agent Skills は apm で管理し、正本を .apm/skills/ に置く | Accepted | 正本は `.apm/skills/`、展開先は git の外。`CLAUDE.md` は手で書いて git に入れる | [0001-manage-agent-skills-with-apm.md](0001-manage-agent-skills-with-apm.md) |
 | 0002 | 判断は Docs/adr/ に、手順は wiki-* スキルに置く | Accepted | 判断と手順の置き場を分け、記録と PR のスキルを入れる | [0002-keep-decisions-in-adr-and-procedures-in-skills.md](0002-keep-decisions-in-adr-and-procedures-in-skills.md) |
 | 0003 | 直下のフォルダは大文字で始まるキャメルケースにする | Accepted | `Docs`、`Tools` など。`.` で始まるフォルダは対象外 | [0003-name-folders-in-upper-camel-case.md](0003-name-folders-in-upper-camel-case.md) |
+| 0004 | Simulator を動かす Agent（Swift）と、セッションを管理する Session Manager（Node）を別のプロセスに分ける | Accepted | Agent は 127.0.0.1 の WebSocket のみ。外向きは Manager が持つ | [0004-split-agent-and-session-manager.md](0004-split-agent-and-session-manager.md) |
+| 0005 | 最初の版は、画面を JPEG にして WebSocket で送り、WebRTC は後で測って決める | Accepted | クイックトンネルが UDP を通さないため。遅延は実測して判断する | [0005-stream-jpeg-over-websocket-first.md](0005-stream-jpeg-over-websocket-first.md) |
+| 0006 | CoreSimulator への橋渡し（Objective-C）は、このリポジトリに取り込んで持つ | Accepted | 画面の取得とタッチ・キーの注入。`ax-simulator` からコピー | [0006-vendor-the-simulator-bridge.md](0006-vendor-the-simulator-bridge.md) |
+| 0007 | 参加者は推測できないセッション ID の URL で入り、主催者の API は管理トークンで守る | Accepted | 128bit の ID の URL と、起動ごとの管理トークン | [0007-protect-sessions-with-unguessable-url-and-admin-token.md](0007-protect-sessions-with-unguessable-url-and-admin-token.md) |
+| 0008 | セッション用の端末は専用の 1 台（WebIOSSim）を使い回し、終了時に初期化する | Accepted | 他の端末に触れず、状態は毎回まっさら | [0008-reuse-one-dedicated-device-and-erase-on-end.md](0008-reuse-one-dedicated-device-and-erase-on-end.md) |
+| 0009 | 英数字は英語キーボードの HID で打ち、日本語はブラウザで確定させてアクセシビリティで書き足す | Accepted | 変換で文字が崩れず、ペーストの許可でも止まらない | [0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md](0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md) |
+| 0010 | 外への公開は cloudflared のクイックトンネルで行い、つながったかは /ready で判定する | Accepted | アカウント無しで外から開ける URL が出る | [0010-publish-with-cloudflare-quick-tunnel.md](0010-publish-with-cloudflare-quick-tunnel.md) |
 
 ### 状態
 

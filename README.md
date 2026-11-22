@@ -2,7 +2,52 @@
 
 iOS Simulator の画面と操作を Web ブラウザから使えるようにする。URL を開くだけで iOS アプリを触れる。
 
-基本設計は [Docs/Architecture.md](Docs/Architecture.md)（Version 0.1、Draft）。
+基本設計は [Docs/Architecture.md](Docs/Architecture.md)（Version 0.1、Draft）。実装の構成図と通信の流れは [Docs/Overview.md](Docs/Overview.md)。
+
+## 動かす
+
+必要なもの: Xcode 27（iOS Simulator のランタイム入り）、Node 24、pnpm 10（`.mise.toml`）、`cloudflared`（外へ公開するときだけ）。
+
+新しい Mac に入れるときは [Docs/Setup.md](Docs/Setup.md)。`make bootstrap` で足りないものを入れてビルドする。
+
+```bash
+make bootstrap  # 新しい Mac で一度だけ（何度流してもよい）
+make install    # Node の依存
+make run        # Agent と Web をビルドして、セッションを 1 つ作り、デモ URL を出す
+make tunnel     # 上に加えて、Cloudflare のクイックトンネルで外へ公開する
+```
+
+`make run` は次のように出す。この URL を開くと、ブラウザから iOS Simulator を操作できる。
+
+```text
+管理画面: http://localhost:8787/#admin=<管理トークン>
+=== デモ URL（この URL を開くと操作できる）===
+http://localhost:8787/s/<セッション ID>
+```
+
+- 管理画面でセッションを作り直せる。デモ URL が相手に渡すもの。セッション ID は推測できない長さで、終了すると使えなくなる。
+- 対象のアプリは、`make run APP_PATH=/path/to/MyApp.app`（Simulator 向けビルド）か `BUNDLE_ID=com.example.app`（入っているアプリ）で指定する。省略すると、ホーム画面から始まる。
+- 設定: `PORT`（既定 8787）、`TTL_SECONDS`（セッションの最大時間）、`IDLE_SECONDS`（誰もつないでいないと終了するまで、既定 600）、`WIS_RUNTIME`（`iOS-27-0` のように OS を固定）。
+- 専用の端末（名前 `WebIOSSim`）を 1 台作って使う。キーボードは英語だけにし、終了時に初期化する。
+- 日本語は、参加者の端末の IME で確定させた文字が、入力欄の末尾に入る（[ADR 0009](Docs/adr/0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md)）。
+- `make tunnel` の URL は、この Mac からは DNS が追いつくまで数分開けないことがある。外の端末からは開ける（[ADR 0010](Docs/adr/0010-publish-with-cloudflare-quick-tunnel.md)）。
+
+### 構成
+
+| 場所 | 中身 |
+|---|---|
+| `Services/SimulatorAgent/` | Swift。Simulator の起動、画面（JPEG）、タッチ、キー入力。127.0.0.1 の WebSocket |
+| `Services/SessionManager/` | Node（TypeScript をそのまま実行）。HTTP、セッションの状態、トンネル |
+| `Apps/Web/` | React + TypeScript。参加者の画面と主催者の画面 |
+| `Packages/Protocol/` | 3 者が共有するメッセージの型 |
+
+動作確認用に、`node Services/SessionManager/scripts/probe.ts <セッション URL> --tap 0.5,0.5` でターミナルからつなげる。
+
+### 注意
+
+- Swift のビルドは Xcode の `swift`（`/usr/bin/xcrun swift`）で行う。swiftly などの toolchain だと SDK が合わず落ちる。
+- 非公開の API を使うので、Xcode を上げると壊れることがある（ADR 0006）。
+- Mac がスリープしたりログアウトしたりすると、Simulator は止まる。`make run` は `caffeinate` でスリープを止める。
 
 ## スキル
 

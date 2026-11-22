@@ -1,0 +1,105 @@
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { extname, join, normalize } from "node:path";
+import { WebSocketServer } from "ws";
+import type { CreateSessionRequest } from "@wis/protocol";
+import type { SessionManager } from "./sessions.ts";
+
+const mime: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".json": "application/json",
+  ".ico": "image/x-icon",
+  ".map": "application/json",
+};
+
+/** HTTP エラーを状態コード付きで投げる */
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function json(res: ServerResponse, status: number, body: unknown): void {
+  res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+  res.end(JSON.stringify(body));
+}
+
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of req) chunks.push(chunk as Buffer);
+  const text = Buffer.concat(chunks).toString();
+  return text ? JSON.parse(text) : {};
+}
+
+/** ビルド済みの Web クライアントを返す。知らないパスは index.html（クライアント側で振り分ける）。 */
+function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse): void {
+  const pathname = decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname);
+  let file = join(webDir, normalize(pathname).replace(/^(\.\.[/\\])+/, ""));
+  if (!file.startsWith(webDir) || !existsSync(file) || !statSync(file).isFile()) file = join(webDir, "index.html");
+  if (!existsSync(file)) {
+    res.writeHead(503, { "content-type": "text/plain; charset=utf-8" });
+    res.end("Web クライアントがビルドされていない。make web を実行してください。");
+    return;
+  }
+  res.writeHead(200, {
+    "content-type": mime[extname(file)] ?? "application/octet-stream",
+    "cache-control": file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache",
+  });
+  res.end(readFileSync(file));
+}
+
+/**
+ * Session Manager の HTTP と WebSocket。
+ * - `/api/health`: 誰でも
+ * - `/api/sessions`: 管理トークン（Bearer）が要る（ADR 0007）
+ * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる
+ * - それ以外: Web クライアント
+ */
+export function createHttpServer(options: { sessions: SessionManager; adminToken: string; webDir: string }): Server {
+  const { sessions, adminToken, webDir } = options;
+
+  const api = async (req: IncomingMessage, res: ServerResponse, pathname: string) => {
+    if (req.headers.authorization !== `Bearer ${adminToken}`) throw new HttpError(401, "管理トークンが違う");
+    if (pathname === "/api/sessions" && req.method === "GET") return json(res, 200, sessions.list());
+    if (pathname === "/api/sessions" && req.method === "POST") {
+      return json(res, 201, await sessions.create((await readJson(req)) as CreateSessionRequest));
+    }
+    const match = pathname.match(/^\/api\/sessions\/([\w-]+)$/);
+    if (match && req.method === "DELETE") {
+      if (!(await sessions.terminate(match[1]!))) throw new HttpError(404, "セッションがない");
+      return json(res, 200, { ok: true });
+    }
+    throw new HttpError(404, "not found");
+  };
+
+  const server = createServer(async (req, res) => {
+    try {
+      const { pathname } = new URL(req.url ?? "/", "http://x");
+      if (pathname === "/api/health") return json(res, 200, { ok: true });
+      if (pathname.startsWith("/api/")) return await api(req, res, pathname);
+      serveStatic(webDir, req, res);
+    } catch (error) {
+      const status = error instanceof HttpError ? error.status : 500;
+      json(res, status, { error: error instanceof Error ? error.message : String(error) });
+    }
+  });
+
+  const viewers = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+  server.on("upgrade", (req, socket, head) => {
+    const match = new URL(req.url ?? "/", "http://x").pathname.match(/^\/ws\/([\w-]+)$/);
+    const session = match ? sessions.get(match[1]!) : undefined;
+    if (!session) {
+      socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+      return;
+    }
+    viewers.handleUpgrade(req, socket, head, (ws) => sessions.attach(session, ws));
+  });
+
+  return server;
+}

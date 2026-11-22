@@ -17,6 +17,13 @@ description: web-ios-simulator のリポジトリの構成、フォルダの名�
 | 領域 | 場所 | 内容 |
 |------|------|------|
 | 設計書 | `Docs/Architecture.md` | 基本設計書（Version 0.1） |
+| 説明資料 | `Docs/Overview.md` など | 実装の構成図、通信の流れ、状態遷移（Mermaid） |
+| 構築の手順 | `Docs/Setup.md` | 新しい Mac に入れてデモ URL を出すまで |
+| 道具 | `Tools/` | `bootstrap.sh`（`make bootstrap`）など、構築と運用のスクリプト |
+| Simulator Agent | `Services/SimulatorAgent/` | Swift。画面・入力・Simulator の操作 |
+| Session Manager | `Services/SessionManager/` | Node。HTTP、セッション、トンネル |
+| Web クライアント | `Apps/Web/` | React + TypeScript |
+| メッセージの型 | `Packages/Protocol/` | Agent・Manager・ブラウザで共有 |
 | 意思決定 | `Docs/adr/` | 長く残る判断と理由 |
 | 自前のスキル | `.apm/skills/` | エージェントが使う手順の正本 |
 | 外部スキルの定義 | `apm.yml`、`apm.lock.yaml` | 取り込み元と版、展開先のエージェント |
@@ -40,6 +47,15 @@ description: web-ios-simulator のリポジトリの構成、フォルダの名�
 - 条件が変わったら見直す割り切り（再評価の条件を伴うもの）
 
 ファイルを動かしただけで、意味も運用も変わらない変更は ADR にしない。
+
+判断は、した時点で ADR に書く。実装が終わってからまとめて書かない。
+
+### 説明資料を Docs/ に残す変更
+
+構成、通信の流れ、状態の遷移が変わったら、`Docs/` の説明資料（図を含む）を同じ変更で更新する。新しい仕組みを入れたら、仕組みを説明する資料を足す。図は Mermaid で書き、GitHub 上でそのまま読めるようにする。
+
+- 全体の構成と通信の流れ: [Docs/Overview.md](../../../Docs/Overview.md)
+- 基本設計: [Docs/Architecture.md](../../../Docs/Architecture.md)（設計の意図。実装と食い違ったら、実装に合わせて直す）
 
 ### wiki-* に残す変更
 

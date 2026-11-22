@@ -19,3 +19,8 @@ apm_modules/
 
 # Serena MCP — ローカルのプロジェクト設定・キャッシュ
 /.serena/
+
+# Node / Swift のビルド成果物
+node_modules/
+dist/
+.build/

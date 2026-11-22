@@ -1,0 +1,96 @@
+import CoreGraphics
+import Foundation
+import ImageIO
+import SimBridge
+import UniformTypeIdentifiers
+
+/// 端末の画面を JPEG にして流す（ADR 0005）。
+/// 更新が続いても 1 枚ずつ・上限のフレームレートで送り、送れなかった更新はあとで 1 枚にまとめる。
+final class FrameStream {
+    struct Options {
+        var maxLongSide = 1280
+        var quality = 0.6
+        var fps = 30
+    }
+
+    private let framebuffer: AXSBFramebuffer
+    private let options: Options
+    private let onScreen: (Int, Int) -> Void
+    private let onFrame: (Data) -> Void
+    private let queue = DispatchQueue(label: "session.frames")
+
+    private var lastFrameAt = Date.distantPast
+    private var pending = false
+    private var lastSize = CGSize.zero
+    private var running = false
+
+    init(device: AXSBDevice, options: Options, onScreen: @escaping (Int, Int) -> Void, onFrame: @escaping (Data) -> Void) throws {
+        framebuffer = try AXSBFramebuffer(device: device)
+        self.options = options
+        self.onScreen = onScreen
+        self.onFrame = onFrame
+    }
+
+    func start() {
+        queue.sync { running = true }
+        framebuffer.frameHandler = { [weak self] in
+            self?.queue.async { self?.pump() }
+        }
+        framebuffer.start()
+        queue.async { [weak self] in self?.pump(force: true) }
+    }
+
+    func stop() {
+        queue.sync { running = false }
+        framebuffer.frameHandler = nil
+        framebuffer.stop()
+    }
+
+    private func pump(force: Bool = false) {
+        guard running else { return }
+        let wait = 1.0 / Double(options.fps) - Date().timeIntervalSince(lastFrameAt)
+        if wait > 0, !force {
+            guard !pending else { return }
+            pending = true
+            queue.asyncAfter(deadline: .now() + wait) { [weak self] in
+                self?.pending = false
+                self?.pump()
+            }
+            return
+        }
+        guard let image = framebuffer.copyImage() else { return }
+        lastFrameAt = Date()
+        let size = CGSize(width: image.width, height: image.height)
+        if size != lastSize {
+            lastSize = size
+            onScreen(image.width, image.height)
+        }
+        if let data = Self.jpeg(image, maxLongSide: options.maxLongSide, quality: options.quality) {
+            onFrame(data)
+        }
+    }
+
+    static func jpeg(_ image: CGImage, maxLongSide: Int, quality: Double) -> Data? {
+        let long = max(image.width, image.height)
+        var output = image
+        if long > maxLongSide {
+            let scale = Double(maxLongSide) / Double(long)
+            let width = Int(Double(image.width) * scale)
+            let height = Int(Double(image.height) * scale)
+            guard let context = CGContext(
+                data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+            ) else { return nil }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            guard let scaled = context.makeImage() else { return nil }
+            output = scaled
+        }
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(destination, output, [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
+        guard CGImageDestinationFinalize(destination) else { return nil }
+        return data as Data
+    }
+}

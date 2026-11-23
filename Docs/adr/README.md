@@ -23,6 +23,7 @@
 | 0010 | 外への公開は cloudflared のクイックトンネルで行い、つながったかは /ready で判定する | Accepted | アカウント無しで外から開ける URL が出る | [0010-publish-with-cloudflare-quick-tunnel.md](0010-publish-with-cloudflare-quick-tunnel.md) |
 | 0011 | 参加 URL を開いた人ごとに、iPhone 17 Pro の専用端末を 1 台ずつ割り当てる | Accepted | 端末は `WebIOSSim iPhone 17 Pro #N`。同時数は `MAX_SESSIONS`、超えたら満員 | [0011-assign-one-iphone-17-pro-per-session.md](0011-assign-one-iphone-17-pro-per-session.md) |
 | 0012 | URL を固定するときは、Cloudflare の名前付きトンネルをトークンで動かす | Accepted | `TUNNEL_TOKEN` と `PUBLIC_URL`。無ければクイックトンネル | [0012-fix-the-url-with-a-named-cloudflare-tunnel.md](0012-fix-the-url-with-a-named-cloudflare-tunnel.md) |
+| 0013 | Mac ごとに専用の名前付きトンネルを作り、固定ホスト名は web-simulator.akidon0000.com にする | Accepted | 既存トンネルは別機器のコネクタが混ざるため使わない。トークンはリポジトリ外に保存 | [0013-give-each-mac-its-own-named-tunnel-with-a-fixed-hostname.md](0013-give-each-mac-its-own-named-tunnel-with-a-fixed-hostname.md) |
 
 ### 状態
 

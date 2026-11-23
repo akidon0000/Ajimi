@@ -32,7 +32,7 @@ web:
 run: $(AGENT_BIN) Apps/Web/dist/index.html
 	AUTO_SESSION=1 caffeinate -dimsu node Services/SessionManager/src/main.ts
 
-# 外へ公開する。出てきた「参加 URL」を開いた人に、端末を 1 台ずつ割り当てる（同時に MAX_SESSIONS 台まで、既定 2）。
+# 外へ公開する。出てきた「参加 URL」を開いた人に、端末を 1 台ずつ割り当てる（同時に MAX_SESSIONS 台まで、既定 1）。
 # 既定は Cloudflare のクイックトンネル（アカウント不要、URL は起動のたびに変わる）。
 # URL を固定するには TUNNEL_TOKEN と PUBLIC_URL を渡す（名前付きトンネル。Docs/Setup.md）。
 tunnel: $(AGENT_BIN) Apps/Web/dist/index.html

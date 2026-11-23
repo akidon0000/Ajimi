@@ -13,7 +13,7 @@ const label: Record<string, string> = {
   CONNECTED: "接続中",
   DISCONNECTED: "切断",
   TERMINATED: "セッション終了",
-  FAILED: "開始できなかった",
+  FAILED: "開始に失敗",
 };
 
 export function SessionPage({ sessionId }: { sessionId: string }) {

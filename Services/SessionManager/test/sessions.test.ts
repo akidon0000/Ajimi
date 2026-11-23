@@ -26,6 +26,7 @@ class FakePeer implements ViewerPeerLike {
   connected = false;
   signals: ClientSignal[] = [];
   frames: VideoFrame[] = [];
+  failSignals = false;
   readonly events: PeerEvents;
   constructor(events: PeerEvents) {
     this.events = events;
@@ -35,6 +36,7 @@ class FakePeer implements ViewerPeerLike {
     this.events.onSignal({ type: "offer", sdp: "fake-offer", iceServers: [] });
   }
   handleSignal(signal: ClientSignal) {
+    if (this.failSignals) throw new Error("Remote description has no ICE user fragment");
     this.signals.push(signal);
   }
   sendFrame(frame: VideoFrame) {
@@ -221,4 +223,56 @@ test("deviceSlotOffset を指定すると、端末の名前の番号がずれる
   await manager.create({});
   const start = agent.sent.find((c) => c.type === "start") as { deviceName?: string } | undefined;
   assert.equal(start?.deviceName, "WebIOSSim iPhone 17 Pro #9");
+});
+
+test("C1: 不正な answer / candidate で peer が例外を投げても、プロセスは落ちず、peer を止めて JPEG に戻す", async (t) => {
+  const { peers, viewer } = await setup(t);
+  const v = viewer();
+  v.say({ type: "rtcStart" });
+  await tick();
+  peers[0]!.failSignals = true;
+  v.say({ type: "answer", sdp: "x" });
+  await tick();
+  assert.equal(peers[0]!.closed, true);
+  assert.ok(v.json().some((e) => e.type === "rtc" && (e as { state?: string }).state === "failed"));
+});
+
+test("C1: sdp や candidate が文字列でない answer / candidate は、peer に渡さずに捨てる", async (t) => {
+  const { peers, viewer } = await setup(t);
+  const v = viewer();
+  v.say({ type: "rtcStart" });
+  await tick();
+  v.say({ type: "answer" });
+  v.say({ type: "answer", sdp: 42 });
+  v.say({ type: "candidate", candidate: "c" });
+  v.say({ type: "candidate", mid: "0" });
+  await tick();
+  assert.deepEqual(peers[0]!.signals, []);
+  assert.equal(peers[0]!.closed, false);
+});
+
+test("I3: rtcStop で JPEG に戻るとき、WebRTC の間に更新された最新の画面を送り直す", async (t) => {
+  const { agent, peers, viewer } = await setup(t);
+  const v = viewer();
+  v.say({ type: "rtcStart" });
+  await tick();
+  peers[0]!.connected = true;
+  peers[0]!.events.onState("connected");
+  agent.handlers.onFrame(jpegFrame(7)); // WebRTC の間は送らないが、最新として覚える
+  assert.equal(v.jpegs().length, 0);
+  v.say({ type: "rtcStop" });
+  assert.deepEqual(v.jpegs().map((b) => [...(b as Buffer)]), [[7]]);
+});
+
+test("I3: peer が failed になって JPEG に戻るときも、最新の画面を送り直す", async (t) => {
+  const { agent, peers, viewer } = await setup(t);
+  const v = viewer();
+  v.say({ type: "rtcStart" });
+  await tick();
+  peers[0]!.connected = true;
+  peers[0]!.events.onState("connected");
+  agent.handlers.onFrame(jpegFrame(9));
+  peers[0]!.connected = false;
+  peers[0]!.events.onState("failed");
+  assert.deepEqual(v.jpegs().map((b) => [...(b as Buffer)]), [[9]]);
 });

@@ -30,7 +30,9 @@ export interface ViewerPeerLike {
   close(): void;
 }
 
-export type PeerFactory = (events: PeerEvents, iceServers: RtcIceServer[], options?: { bindAddress?: string }) => ViewerPeerLike;
+export type PeerOptions = { bindAddress?: string; /** 使われた経路などのログの出口（既定は console.log） */ log?: (line: string) => void };
+
+export type PeerFactory = (events: PeerEvents, iceServers: RtcIceServer[], options?: PeerOptions) => ViewerPeerLike;
 
 const payloadType = 96;
 const clockRate = 90_000;
@@ -67,8 +69,12 @@ export const createViewerPeer: PeerFactory = (events, iceServers, options = {}) 
   packetizer.addToChain(new RtcpNackResponder());
   track.setMediaHandler(packetizer);
 
+  const log = options.log ?? ((line: string) => console.log(line));
   let closed = false;
-  let connected = false;
+  /** ICE がつながった（映像のフレームが流れているとは限らない） */
+  let iceConnected = false;
+  /** 最初のキーフレームを送った。ここから先、JPEG を止めてよい（H.264 が出ないときに画面が固まらないように） */
+  let flowing = false;
   /** 入ってきた直後は、キーフレームから始める（途中の差分だけでは復号できない） */
   let waitingForKeyframe = true;
 
@@ -79,10 +85,10 @@ export const createViewerPeer: PeerFactory = (events, iceServers, options = {}) 
   pc.onStateChange((state) => {
     if (closed) return;
     if (state === "connected") {
-      connected = true;
-      events.onState("connected");
+      iceConnected = true;
     } else if (state === "failed" || state === "disconnected" || state === "closed") {
-      connected = false;
+      iceConnected = false;
+      flowing = false;
       events.onState(state === "closed" ? "closed" : "failed");
     }
   });
@@ -96,11 +102,17 @@ export const createViewerPeer: PeerFactory = (events, iceServers, options = {}) 
     },
     handleSignal(signal) {
       if (closed) return;
-      if (signal.type === "answer") pc.setRemoteDescription(signal.sdp, "answer");
-      else if (signal.type === "candidate") pc.addRemoteCandidate(signal.candidate, signal.mid);
+      try {
+        if (signal.type === "answer") pc.setRemoteDescription(signal.sdp, "answer");
+        else if (signal.type === "candidate") pc.addRemoteCandidate(signal.candidate, signal.mid);
+      } catch (error) {
+        // 不正な answer や candidate で、ライブラリは同期で例外を投げる。プロセスを落とさず、失敗として知らせる
+        console.warn(`[webrtc] 不正なシグナルを受けた: ${error instanceof Error ? error.message : error}`);
+        events.onState("failed");
+      }
     },
     sendFrame(frame) {
-      if (closed || !connected || !track.isOpen()) return;
+      if (closed || !iceConnected || !track.isOpen()) return;
       if (waitingForKeyframe) {
         if (!frame.keyframe) return;
         waitingForKeyframe = false;
@@ -108,14 +120,22 @@ export const createViewerPeer: PeerFactory = (events, iceServers, options = {}) 
       // RTP の時刻は 90kHz。撮影した時刻から作る（32 ビットで一周する）
       rtp.timestamp = Math.floor(frame.timestampMs * (clockRate / 1000)) % 2 ** 32;
       track.sendMessageBinary(frame.data);
+      if (!flowing) {
+        flowing = true;
+        const pair = pc.getSelectedCandidatePair();
+        // 直接（host / srflx）か中継（relay）かを残す。外のネットワークでの遅延の判断に使う
+        log(`[webrtc] 経路: ${pair ? `local ${pair.local.type} / remote ${pair.remote.type}（${pair.local.transportType}）` : "不明"}`);
+        events.onState("connected");
+      }
     },
     isConnected() {
-      return connected && !closed;
+      return flowing && !closed;
     },
     close() {
       if (closed) return;
       closed = true;
-      connected = false;
+      iceConnected = false;
+      flowing = false;
       try {
         track.close();
         pc.close();

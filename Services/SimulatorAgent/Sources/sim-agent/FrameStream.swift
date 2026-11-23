@@ -21,6 +21,10 @@ final class FrameStream {
     private var encoder: H264Encoder?
     private var videoEnabled = false
     private var lastVideoAt = Date.distantPast
+    private var videoPending = false
+    private var keepaliveScheduled = false
+    /// 画面が止まっていても、このくらいの間隔で今の画面をキーフレームにして出す（取りこぼしからの回復）
+    private let keyframeInterval: TimeInterval = 2
     private let queue = DispatchQueue(label: "session.frames")
 
     private var lastFrameAt = Date.distantPast
@@ -98,9 +102,37 @@ final class FrameStream {
     private func encodeVideo(force: Bool = false) {
         guard running, videoEnabled, let encoder, let surface = framebuffer.surface else { return }
         let now = Date()
-        if !force, now.timeIntervalSince(lastVideoAt) < 0.9 / Double(options.fps) { return }
+        let wait = 0.9 / Double(options.fps) - now.timeIntervalSince(lastVideoAt)
+        if !force, wait > 0 {
+            // 間引いた更新は捨てずに、1 枚にまとめてあとで出す（アニメーションの最後の更新が映像に残らないのを防ぐ）
+            guard !videoPending else { return }
+            videoPending = true
+            queue.asyncAfter(deadline: .now() + wait) { [weak self] in
+                self?.videoPending = false
+                self?.encodeVideo()
+            }
+            return
+        }
         lastVideoAt = now
         encoder.encode(surface: surface)
+        scheduleKeepalive()
+    }
+
+    /// 更新が無いまま keyframeInterval 経ったら、今の画面をもう 1 回出す（キーフレームは encoder が同じ間隔で付ける）。
+    /// タイマーは 1 つだけ。更新が続いている間は、残りの時間で張り直す。
+    private func scheduleKeepalive() {
+        guard !keepaliveScheduled else { return }
+        keepaliveScheduled = true
+        queue.asyncAfter(deadline: .now() + keyframeInterval) { [weak self] in
+            guard let self else { return }
+            keepaliveScheduled = false
+            guard videoEnabled, running else { return }
+            if Date().timeIntervalSince(lastVideoAt) >= keyframeInterval - 0.05 {
+                encodeVideo(force: true)
+            } else {
+                scheduleKeepalive()
+            }
+        }
     }
 
     private func pump(force: Bool = false) {

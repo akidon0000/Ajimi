@@ -332,7 +332,17 @@ export class SessionManager {
       }
       // WebRTC の取り決めは、入力とは別に扱う（Agent には渡さない）
       if (message.type && signalTypes.has(message.type)) {
-        void this.onSignal(session, viewer, message as ClientSignal);
+        const signal = message as Record<string, unknown>;
+        // 型が合わないものは捨てる（公開 URL からは誰でも送れる。ライブラリは不正な値で例外を投げる）
+        const valid =
+          (message.type === "answer" && typeof signal.sdp === "string") ||
+          (message.type === "candidate" && typeof signal.candidate === "string" && typeof signal.mid === "string") ||
+          message.type === "rtcStart" ||
+          message.type === "rtcStop";
+        if (!valid) return;
+        this.onSignal(session, viewer, message as ClientSignal).catch((error: unknown) => {
+          console.warn(`[webrtc] シグナルの処理に失敗した: ${error instanceof Error ? error.message : error}`);
+        });
         return;
       }
       if (session.state !== "CONNECTED") return;
@@ -420,6 +430,7 @@ export class SessionManager {
             } else if (state === "failed") {
               this.stopPeer(session, viewer);
               send(viewer, { type: "rtc", state: "failed" });
+              this.resendLastFrame(session, viewer);
             }
           },
         },
@@ -430,9 +441,23 @@ export class SessionManager {
       peer.start();
     } else if (signal.type === "rtcStop") {
       this.stopPeer(session, viewer);
+      this.resendLastFrame(session, viewer);
     } else {
-      session.peers.get(viewer)?.handleSignal(signal);
+      try {
+        session.peers.get(viewer)?.handleSignal(signal);
+      } catch (error) {
+        // peer が不正なシグナルで例外を投げても、プロセスを落とさず、この閲覧者だけ JPEG に戻す
+        console.warn(`[webrtc] シグナルを処理できなかった: ${error instanceof Error ? error.message : error}`);
+        this.stopPeer(session, viewer);
+        send(viewer, { type: "rtc", state: "failed" });
+        this.resendLastFrame(session, viewer);
+      }
     }
+  }
+
+  /** JPEG に戻る閲覧者へ、WebRTC の間に更新された最新の画面を送り直す（止まった画面で古い画面が残らないように） */
+  private resendLastFrame(session: Session, viewer: WebSocket): void {
+    if (session.lastFrame && session.viewers.has(viewer)) viewer.send(session.lastFrame, { binary: true });
   }
 
   private stopPeer(session: Session, viewer: WebSocket): void {

@@ -10,6 +10,8 @@ const connectTimeoutMs = 10_000;
  */
 export function useWebRtcVideo(sendSignal: (signal: ClientSignal) => void) {
   const [stream, setStream] = useState<MediaStream | null>(null);
+  /** 映像のフレームが流れ始めた（サーバーが `rtc connected` を知らせた）。それまでは JPEG を見せる */
+  const [live, setLive] = useState(false);
   const pcRef = useRef<RTCPeerConnection | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const sendRef = useRef(sendSignal);
@@ -20,6 +22,7 @@ export function useWebRtcVideo(sendSignal: (signal: ClientSignal) => void) {
     pcRef.current?.close();
     pcRef.current = null;
     setStream(null);
+    setLive(false);
     if (tellServer) sendRef.current({ type: "rtcStop" });
   }, []);
 
@@ -67,9 +70,10 @@ export function useWebRtcVideo(sendSignal: (signal: ClientSignal) => void) {
         return true;
       }
       if (event.type === "rtc") {
-        // connected: 映像が流れ始めた。タイマーは止める。failed: JPEG に戻る
+        // connected: 最初の映像のフレームをサーバーが送った。タイマーは止め、映像を見せる。failed: JPEG に戻る
         clearTimeout(timerRef.current);
-        if (event.state === "failed") stop(false);
+        if (event.state === "connected") setLive(true);
+        else stop(false);
         return true;
       }
       return false;
@@ -79,5 +83,5 @@ export function useWebRtcVideo(sendSignal: (signal: ClientSignal) => void) {
 
   useEffect(() => () => stop(false), [stop]);
 
-  return { stream, start, handle, stop };
+  return { stream: live ? stream : null, start, handle, stop };
 }

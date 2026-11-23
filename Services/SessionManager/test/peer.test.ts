@@ -29,10 +29,11 @@ after(() => cleanup());
 
 const idr = (size: number) => Buffer.concat([Buffer.from([0, 0, 0, 1, 0x65]), Buffer.alloc(size, 7)]);
 
-test("offer を出し、answer を受けると connected になり、RTP が届く", async () => {
+test("offer と answer が済んでも、最初のキーフレームを送るまでは connected にしない。送ると connected になり、RTP が届く（I1）", async () => {
   const states: string[] = [];
   let opened = false;
   const receiver = createReceiver((signal) => peer.handleSignal(signal));
+  const logs: string[] = [];
   const peer = createViewerPeer(
     {
       onSignal: (event: ServerEvent) => {
@@ -45,19 +46,32 @@ test("offer を出し、answer を受けると connected になり、RTP が届�
       onState: (state) => states.push(state),
     },
     [],
-    { bindAddress: "127.0.0.1" },
+    { bindAddress: "127.0.0.1", log: (line) => logs.push(line) },
   );
   peer.start();
   await waitFor(() => opened, 5000);
-  assert.equal(peer.isConnected(), true);
-  assert.ok(states.includes("connected"));
+  assert.equal(peer.isConnected(), false, "映像のフレームを送るまでは、JPEG を止めない");
+  assert.ok(!states.includes("connected"));
 
   peer.sendFrame({ data: idr(3000), keyframe: true, timestampMs: 1000 });
+  assert.equal(peer.isConnected(), true);
+  assert.ok(states.includes("connected"));
   await waitFor(() => receiver.packets() > 0, 3000);
   assert.ok(receiver.packets() >= 2, "3000 バイトの NAL は複数の RTP パケットに分かれる");
+  assert.ok(logs.some((l) => l.includes("[webrtc] 経路")), "使われた経路（直接か中継か）をログに残す（I4）");
 
   peer.close();
   receiver.pc.close();
+});
+
+test("不正な answer や candidate を渡しても例外にならず、failed を知らせる（C1）", async () => {
+  const states: string[] = [];
+  const peer = createViewerPeer({ onSignal: () => {}, onOpen: () => {}, onState: (s) => states.push(s) }, [], { bindAddress: "127.0.0.1" });
+  peer.start();
+  assert.doesNotThrow(() => peer.handleSignal({ type: "answer", sdp: "x" }));
+  assert.doesNotThrow(() => peer.handleSignal({ type: "candidate", candidate: "a=end-of-candidates", mid: "0" }));
+  assert.ok(states.includes("failed"));
+  peer.close();
 });
 
 test("最初のフレームがキーフレームでないときは、キーフレームが来るまで送らない", async () => {

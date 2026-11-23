@@ -1,6 +1,7 @@
 import { AgentClient } from "./agent.ts";
 import { config } from "./config.ts";
 import { createHttpServer } from "./http.ts";
+import { cloudflareTurn, stunOnly } from "./ice.ts";
 import { SessionManager } from "./sessions.ts";
 import { startNamedTunnel, startQuickTunnel } from "./tunnel.ts";
 
@@ -9,6 +10,8 @@ let publicUrl = config.publicUrl ?? `http://localhost:${config.port}`;
 const sessions = new SessionManager((slot) => new AgentClient(config.agentPort + slot, config.agentBinary), () => publicUrl, {
   idleSeconds: config.idleSeconds,
   maxSessions: config.maxSessions,
+  deviceSlotOffset: config.deviceSlotOffset,
+  iceServers: config.turnKeyId && config.turnApiToken ? cloudflareTurn({ keyId: config.turnKeyId, apiToken: config.turnApiToken }) : stunOnly,
   joinDefaults: config.joinDefaults,
 });
 const server = createHttpServer({ sessions, adminToken: config.adminToken, webDir: config.webDir, join: config.join });

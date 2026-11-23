@@ -2,7 +2,7 @@ import Foundation
 import Network
 
 /// 127.0.0.1 だけで待つ WebSocket サーバー。つなぐのは Session Manager 1 つだけ（あとから来た接続が前の接続を置き換える）。
-/// テキストのメッセージは JSON のコマンド・イベント、バイナリのメッセージは画面の JPEG 1 枚。
+/// テキストのメッセージは JSON のコマンド・イベント、バイナリのメッセージは、1 バイト目が種類（0 = JPEG、1 = H.264）。
 final class AgentServer {
     private let listener: NWListener
     private var connection: NWConnection?
@@ -99,6 +99,10 @@ final class AgentServer {
                 self?.queue.sync { self?.endSession(reset: reset) }
                 self?.send(.json(["type": "stopped"]), on: connection)
             }
+        case "video":
+            session?.setVideo(message["enabled"] as? Bool ?? false)
+        case "keyframe":
+            session?.requestKeyframe()
         case "ping":
             send(.json(["type": "pong"]), on: connection)
         default:
@@ -120,7 +124,13 @@ final class AgentServer {
             data = encoded
             opcode = .text
         case .frame(let bytes):
-            data = bytes
+            data = Data([0]) + bytes
+            opcode = .binary
+        case .video(let frame):
+            var header = Data([1, frame.isKeyframe ? 1 : 0])
+            var milliseconds = frame.timestampMs.bigEndian
+            withUnsafeBytes(of: &milliseconds) { header.append(contentsOf: $0) }
+            data = header + frame.data
             opcode = .binary
         }
         let metadata = NWProtocolWebSocket.Metadata(opcode: opcode)

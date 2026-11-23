@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { latencyMeter } from "../rtc/latencyMeter";
 import { DeviceButtonBar } from "../components/DeviceButtonBar";
 import { KeyboardCatcher, sendText } from "../components/KeyboardCatcher";
 import { ScreenCanvas } from "../components/ScreenCanvas";
@@ -15,6 +16,20 @@ const label: Record<string, string> = {
   TERMINATED: "セッション終了",
   FAILED: "開始に失敗",
 };
+
+/** ?stats=1 のときだけ出す。タップから表示までの遅延と fps（Docs/WebRTC.md の 6） */
+function StatsOverlay() {
+  const stats = useSyncExternalStore(latencyMeter.subscribe, () => JSON.stringify(latencyMeter.snapshot()));
+  const s = JSON.parse(stats) as ReturnType<typeof latencyMeter.snapshot>;
+  return (
+    <div className="stats" aria-live="off">
+      <div>
+        タップ→表示 {s.lastMs === null ? "–" : `${Math.round(s.lastMs)} ms`}（中央値 {s.medianMs === null ? "–" : `${Math.round(s.medianMs)} ms`}、{s.count} 回）
+      </div>
+      <div>表示 {s.fps} fps</div>
+    </div>
+  );
+}
 
 export function SessionPage({ sessionId }: { sessionId: string }) {
   const sinkRef = useRef<((jpeg: Blob) => void) | null>(null);
@@ -58,6 +73,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
       className="stage"
       style={visible ? { position: "fixed", left: 0, right: 0, top: visible.top, height: visible.height } : undefined}
     >
+      {new URLSearchParams(window.location.search).has("stats") && <StatsOverlay />}
       <div className="device">
         {screen && !finished ? (
           <ScreenCanvas

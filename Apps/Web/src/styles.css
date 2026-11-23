@@ -44,3 +44,5 @@ button.danger { color: var(--danger); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #98a2b3; margin-left: 4px; }
 .dot.CONNECTED { background: #4ade80; } .dot.RECONNECTING, .dot.CONNECTING, .dot.STARTING { background: #fbbf24; }
 .keyboard-catcher { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }
+
+.stats { position: fixed; left: 8px; bottom: 8px; z-index: 20; font: 12px/1.5 ui-monospace, monospace; background: rgba(0, 0, 0, 0.7); color: #fff; padding: 6px 10px; border-radius: 6px; pointer-events: none; }

@@ -1152,7 +1152,10 @@ class FakePeer implements ViewerPeerLike {
   connected = false;
   signals: ClientSignal[] = [];
   frames: VideoFrame[] = [];
-  constructor(readonly events: PeerEvents) {}
+  readonly events: PeerEvents;
+  constructor(events: PeerEvents) {
+    this.events = events;
+  }
   start() {
     this.started = true;
     this.events.onSignal({ type: "offer", sdp: "fake-offer", iceServers: [] });

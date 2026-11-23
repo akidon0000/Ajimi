@@ -9,6 +9,7 @@ let publicUrl = config.publicUrl ?? `http://localhost:${config.port}`;
 const sessions = new SessionManager((slot) => new AgentClient(config.agentPort + slot, config.agentBinary), () => publicUrl, {
   idleSeconds: config.idleSeconds,
   maxSessions: config.maxSessions,
+  deviceSlotOffset: config.deviceSlotOffset,
   joinDefaults: config.joinDefaults,
 });
 const server = createHttpServer({ sessions, adminToken: config.adminToken, webDir: config.webDir, join: config.join });

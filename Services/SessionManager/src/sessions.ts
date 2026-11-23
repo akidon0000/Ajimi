@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
-import type { AgentEvent, CreateSessionRequest, InputEvent, JoinRequest, JoinResult, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
+import type { AgentEvent, ClientSignal, CreateSessionRequest, InputEvent, JoinRequest, JoinResult, RtcIceServer, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
 import type { AgentClient } from "./agent.ts";
 import type { AgentFrame } from "./frames.ts";
 import { HttpError } from "./http.ts";
+import { stunOnly, type IceServersProvider } from "./ice.ts";
+import { createViewerPeer, type PeerFactory, type ViewerPeerLike } from "./peer.ts";
 
 /** 待機列に入っている人。端末が空いたら、順番に session を割り当てる（ADR 0014）。 */
 type Waiter = {
@@ -37,6 +39,8 @@ type Session = {
   message?: string;
   createdAt: Date;
   viewers: Set<WebSocket>;
+  /** WebRTC の閲覧者ごとの接続（閲覧者の WebSocket が鍵。ADR 0020） */
+  peers: Map<WebSocket, ViewerPeerLike>;
   /** 使っている端末のスロット（0 から）。スロットごとに Agent と端末が 1 つ（ADR 0011） */
   slot: number;
   agent: AgentClient;
@@ -79,17 +83,24 @@ export class SessionManager {
   private readonly idleSeconds: number;
   private readonly maxSessions: number;
   private readonly joinDefaults: CreateSessionRequest;
+  private readonly createPeer: PeerFactory;
+  /** 端末の名前の番号をずらす。同じ Mac で別のインスタンスを動かすとき、端末が衝突しないようにする */
+  private readonly deviceSlotOffset: number;
+  private readonly iceServers: IceServersProvider;
 
   constructor(
     createAgent: (slot: number) => AgentClient,
     publicUrl: () => string,
-    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest },
+    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest; createPeer?: PeerFactory; iceServers?: IceServersProvider; deviceSlotOffset?: number },
   ) {
     this.createAgent = createAgent;
     this.publicUrl = publicUrl;
     this.idleSeconds = options.idleSeconds;
     this.maxSessions = options.maxSessions;
     this.joinDefaults = options.joinDefaults ?? {};
+    this.createPeer = options.createPeer ?? createViewerPeer;
+    this.deviceSlotOffset = options.deviceSlotOffset ?? 0;
+    this.iceServers = options.iceServers ?? stunOnly;
     // 定期的に、待機列と空き枠を確かめる（終わった直後の確認は finish で別に行う）
     this.scheduler = setInterval(() => {
       this.expireIdle();
@@ -141,6 +152,7 @@ export class SessionManager {
       state: "CREATED",
       createdAt: new Date(),
       viewers: new Set(),
+      peers: new Map(),
       slot,
       agent,
       lastActivity: Date.now(),
@@ -167,7 +179,7 @@ export class SessionManager {
     const deviceType = request.deviceType ?? defaultDeviceType;
     agent.send({
       type: "start",
-      deviceName: slotDeviceName(slot, deviceType),
+      deviceName: slotDeviceName(slot + this.deviceSlotOffset, deviceType),
       appPath: request.appPath,
       bundleId: request.bundleId,
       deviceType,
@@ -309,16 +321,26 @@ export class SessionManager {
     if (session.lastFrame) viewer.send(session.lastFrame, { binary: true });
     if (session.state === "READY" || session.state === "DISCONNECTED") this.setState(session, "CONNECTED");
 
+    const signalTypes = new Set(["rtcStart", "rtcStop", "answer", "candidate"]);
     viewer.on("message", (data, isBinary) => {
-      if (isBinary || session.state !== "CONNECTED") return;
-      session.lastActivity = Date.now();
+      if (isBinary) return;
+      let message: { type?: string };
       try {
-        session.agent.send(JSON.parse(data.toString()) as InputEvent);
+        message = JSON.parse(data.toString()) as { type?: string };
       } catch {
-        // 壊れたメッセージは捨てる
+        return; // 壊れたメッセージは捨てる
       }
+      // WebRTC の取り決めは、入力とは別に扱う（Agent には渡さない）
+      if (message.type && signalTypes.has(message.type)) {
+        void this.onSignal(session, viewer, message as ClientSignal);
+        return;
+      }
+      if (session.state !== "CONNECTED") return;
+      session.lastActivity = Date.now();
+      session.agent.send(message as InputEvent);
     });
     viewer.on("close", () => {
+      this.stopPeer(session, viewer);
       session.viewers.delete(viewer);
       if (session.viewers.size > 0 || session.state !== "CONNECTED") return;
       this.setState(session, "DISCONNECTED");
@@ -361,12 +383,70 @@ export class SessionManager {
     if (this.finished(session)) return;
     session.lastFrame = jpeg;
     for (const viewer of session.viewers) {
+      // WebRTC で映像が流れている閲覧者には、JPEG を送らない
+      if (session.peers.get(viewer)?.isConnected()) continue;
       if (viewer.bufferedAmount < maxBufferedBytes) viewer.send(jpeg, { binary: true });
     }
   }
 
-  /** H.264 のフレーム。peer への配信は Task 5 で足す。 */
-  private onVideo(_session: Session, _frame: Extract<AgentFrame, { kind: "h264" }>): void {}
+  /** H.264 のフレームを、全部の peer へ流す。 */
+  private onVideo(session: Session, frame: Extract<AgentFrame, { kind: "h264" }>): void {
+    if (this.finished(session)) return;
+    for (const peer of session.peers.values()) peer.sendFrame(frame);
+  }
+
+  // MARK: WebRTC
+
+  private async onSignal(session: Session, viewer: WebSocket, signal: ClientSignal): Promise<void> {
+    if (this.finished(session)) return;
+    if (signal.type === "rtcStart") {
+      this.stopPeer(session, viewer);
+      let servers: RtcIceServer[];
+      try {
+        servers = await this.iceServers();
+      } catch (error) {
+        console.warn(`[webrtc] ICE サーバーを取れなかった: ${error instanceof Error ? error.message : error}`);
+        send(viewer, { type: "rtc", state: "failed" });
+        return;
+      }
+      if (this.finished(session) || !session.viewers.has(viewer)) return;
+      const peer = this.createPeer(
+        {
+          onSignal: (event) => send(viewer, event),
+          onOpen: () => session.agent.send({ type: "keyframe" }),
+          onState: (state) => {
+            if (state === "connected") {
+              send(viewer, { type: "rtc", state: "connected" });
+            } else if (state === "failed") {
+              this.stopPeer(session, viewer);
+              send(viewer, { type: "rtc", state: "failed" });
+            }
+          },
+        },
+        servers,
+      );
+      session.peers.set(viewer, peer);
+      this.updateVideo(session);
+      peer.start();
+    } else if (signal.type === "rtcStop") {
+      this.stopPeer(session, viewer);
+    } else {
+      session.peers.get(viewer)?.handleSignal(signal);
+    }
+  }
+
+  private stopPeer(session: Session, viewer: WebSocket): void {
+    const peer = session.peers.get(viewer);
+    if (!peer) return;
+    session.peers.delete(viewer);
+    peer.close();
+    this.updateVideo(session);
+  }
+
+  /** peer が 1 つでもあれば Agent の H.264 を有効にし、無ければ止める。 */
+  private updateVideo(session: Session): void {
+    session.agent.send({ type: "video", enabled: session.peers.size > 0 });
+  }
 
   // MARK: 状態
 
@@ -389,6 +469,8 @@ export class SessionManager {
     clearTimeout(session.ttlTimer);
     clearTimeout(session.idleTimer);
     this.setState(session, state, message);
+    for (const peer of session.peers.values()) peer.close();
+    session.peers.clear();
     for (const viewer of session.viewers) viewer.close(1000, state.toLowerCase());
     session.viewers.clear();
     session.lastFrame = undefined;

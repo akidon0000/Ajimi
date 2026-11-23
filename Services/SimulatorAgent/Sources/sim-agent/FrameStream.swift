@@ -17,6 +17,10 @@ final class FrameStream {
     private let options: Options
     private let onScreen: (Int, Int) -> Void
     private let onFrame: (Data) -> Void
+    private let onVideo: (H264Frame) -> Void
+    private var encoder: H264Encoder?
+    private var videoEnabled = false
+    private var lastVideoAt = Date.distantPast
     private let queue = DispatchQueue(label: "session.frames")
 
     private var lastFrameAt = Date.distantPast
@@ -24,11 +28,12 @@ final class FrameStream {
     private var lastSize = CGSize.zero
     private var running = false
 
-    init(device: AXSBDevice, options: Options, onScreen: @escaping (Int, Int) -> Void, onFrame: @escaping (Data) -> Void) throws {
+    init(device: AXSBDevice, options: Options, onScreen: @escaping (Int, Int) -> Void, onFrame: @escaping (Data) -> Void, onVideo: @escaping (H264Frame) -> Void) throws {
         framebuffer = try AXSBFramebuffer(device: device, pointSize: Self.screenPointSize(of: device))
         self.options = options
         self.onScreen = onScreen
         self.onFrame = onFrame
+        self.onVideo = onVideo
     }
 
     /// アクセシビリティのツリーの根の大きさ（端末のポイント単位）。
@@ -46,7 +51,10 @@ final class FrameStream {
     func start() {
         queue.sync { running = true }
         framebuffer.frameHandler = { [weak self] in
-            self?.queue.async { self?.pump() }
+            self?.queue.async {
+                self?.encodeVideo()
+                self?.pump()
+            }
         }
         framebuffer.start()
         queue.async { [weak self] in self?.pump(force: true) }
@@ -56,6 +64,43 @@ final class FrameStream {
         queue.sync { running = false }
         framebuffer.frameHandler = nil
         framebuffer.stop()
+        queue.sync {
+            encoder?.invalidate()
+            encoder = nil
+        }
+    }
+
+    /// WebRTC の閲覧者がいる間だけ H.264 を出す（ADR 0020）。入るときは、すぐキーフレームを 1 枚出す。
+    func setVideo(_ enabled: Bool) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            videoEnabled = enabled
+            if enabled {
+                if encoder == nil { encoder = H264Encoder(maxLongSide: options.maxLongSide, onFrame: onVideo) }
+                encoder?.requestKeyframe()
+                encodeVideo(force: true)
+            } else {
+                encoder?.invalidate()
+                encoder = nil
+            }
+        }
+    }
+
+    /// 次のフレームをキーフレームにして、止まっている画面でも、今の画面を 1 枚出す。
+    func requestKeyframe() {
+        queue.async { [weak self] in
+            guard let self, videoEnabled else { return }
+            encoder?.requestKeyframe()
+            encodeVideo(force: true)
+        }
+    }
+
+    private func encodeVideo(force: Bool = false) {
+        guard running, videoEnabled, let encoder, let surface = framebuffer.surface else { return }
+        let now = Date()
+        if !force, now.timeIntervalSince(lastVideoAt) < 0.9 / Double(options.fps) { return }
+        lastVideoAt = now
+        encoder.encode(surface: surface)
     }
 
     private func pump(force: Bool = false) {

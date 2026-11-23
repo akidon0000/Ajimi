@@ -2,10 +2,11 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import WebSocket from "ws";
 import type { AgentCommand, AgentEvent, InputEvent } from "@wis/protocol";
+import { parseAgentFrame, type AgentFrame } from "./frames.ts";
 
 export type AgentHandlers = {
   onEvent: (event: AgentEvent) => void;
-  onFrame: (jpeg: Buffer) => void;
+  onFrame: (frame: AgentFrame) => void;
   onClose: () => void;
 };
 
@@ -32,7 +33,11 @@ export class AgentClient {
       socket.once("error", reject);
       socket.on("message", (data, isBinary) => {
         if (isBinary) {
-          this.handlers.onFrame(data as Buffer);
+          try {
+            this.handlers.onFrame(parseAgentFrame(data as Buffer));
+          } catch (error) {
+            console.warn(`[agent ${this.port}] 読めないバイナリを捨てた: ${error instanceof Error ? error.message : error}`);
+          }
         } else {
           this.handlers.onEvent(JSON.parse(data.toString()) as AgentEvent);
         }

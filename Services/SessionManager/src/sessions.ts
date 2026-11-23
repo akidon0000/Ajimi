@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
 import type { AgentEvent, CreateSessionRequest, InputEvent, JoinRequest, JoinResult, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
 import type { AgentClient } from "./agent.ts";
+import type { AgentFrame } from "./frames.ts";
 import { HttpError } from "./http.ts";
 
 /** 待機列に入っている人。端末が空いたら、順番に session を割り当てる（ADR 0014）。 */
@@ -148,7 +149,10 @@ export class SessionManager {
     this.prune();
     agent.handlers = {
       onEvent: (event) => this.onAgentEvent(session, event),
-      onFrame: (jpeg) => this.onFrame(session, jpeg),
+      onFrame: (frame) => {
+        if (frame.kind === "jpeg") this.onFrame(session, frame.jpeg);
+        else this.onVideo(session, frame);
+      },
       onClose: () => {
         if (!this.finished(session)) this.finish(session, "FAILED", "Simulator Agent との接続が切れた");
       },
@@ -360,6 +364,9 @@ export class SessionManager {
       if (viewer.bufferedAmount < maxBufferedBytes) viewer.send(jpeg, { binary: true });
     }
   }
+
+  /** H.264 のフレーム。peer への配信は Task 5 で足す。 */
+  private onVideo(_session: Session, _frame: Extract<AgentFrame, { kind: "h264" }>): void {}
 
   // MARK: 状態
 

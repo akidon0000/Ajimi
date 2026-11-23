@@ -29,7 +29,7 @@ function write(key: string, value: string | undefined): void {
  * 空いていなければ待機列に入り、順番を見せながら、空いたら自動で移る（ADR 0014）。
  */
 export function JoinPage() {
-  const [message, setMessage] = useState("端末を用意している…");
+  const [message, setMessage] = useState("");
   const [position, setPosition] = useState<number | undefined>();
   const [failed, setFailed] = useState(false);
 
@@ -63,7 +63,6 @@ export function JoinPage() {
       }
       write(TICKET_KEY, result.ticket);
       setPosition(result.position);
-      setMessage("今は 2 台が使われている。空いたら自動で移る。");
       timer = setTimeout(() => void wait(result.ticket), pollMs);
     };
 
@@ -91,17 +90,17 @@ export function JoinPage() {
   return (
     <div className="stage">
       <div className="placeholder">
+        {!failed && <div className="spinner" aria-hidden="true" />}
         {position !== undefined ? (
           <>
             <p>順番待ち</p>
-            <p>
-              あなたは <strong>{position}</strong> 番目
-            </p>
+            <p>前に {position - 1} 人います</p>
+            {position === 1 && <p>次はあなたです</p>}
           </>
         ) : (
           <p>{failed ? "入れなかった" : "つないでいる…"}</p>
         )}
-        <p className="muted small">{message}</p>
+        {message && <p className="muted small">{message}</p>}
         {failed && <button onClick={() => window.location.reload()}>もう一度</button>}
       </div>
     </div>

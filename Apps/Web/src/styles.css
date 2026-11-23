@@ -32,7 +32,12 @@ button.danger { color: var(--danger); }
 .screen { max-width: 100%; max-height: 100%; height: 100%; width: auto; object-fit: contain; border-radius: 28px; background: #000; touch-action: none; user-select: none; -webkit-user-select: none; box-shadow: 0 0 0 6px #1b1f27, 0 12px 40px rgba(0,0,0,.5); }
 .placeholder { text-align: center; padding: 24px; }
 .controls { display: flex; gap: 8px; align-items: center; }
-.controls button { background: #1b1f27; border-color: #2a2f3a; color: #eceff3; padding: 8px 14px; }
+/* 端末のボタン。ax-simulator の DeviceButtonBar と同じく、丸みのあるボタンを画面の下に並べる */
+.device-buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.device-button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 76px; padding: 10px 12px 8px; border-radius: 16px; background: #1b1f27; border: 1px solid #2a2f3a; color: #eceff3; font-size: 12px; line-height: 1; }
+.device-button svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.device-button:not(:disabled):hover { background: #242a35; }
+.device-button:not(:disabled):active { transform: scale(.96); }
 .dot { width: 10px; height: 10px; border-radius: 50%; background: #98a2b3; margin-left: 4px; }
 .dot.CONNECTED { background: #4ade80; } .dot.RECONNECTING, .dot.CONNECTING, .dot.STARTING { background: #fbbf24; }
 .keyboard-catcher { position: fixed; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; resize: none; }

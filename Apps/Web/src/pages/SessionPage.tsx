@@ -1,4 +1,5 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { DeviceButtonBar } from "../components/DeviceButtonBar";
 import { KeyboardCatcher, sendText } from "../components/KeyboardCatcher";
 import { ScreenCanvas } from "../components/ScreenCanvas";
 import { useSimulatorSocket } from "../rtc/useSimulatorSocket";
@@ -33,8 +34,30 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
   const finished = state === "TERMINATED" || state === "FAILED";
   const live = state === "CONNECTED" && screen;
 
+  // 画面のキーボードが出たとき、見えている部分だけに収めて、端末をキーボードの上に出す。
+  // キーボードが出ていないときは、通常のレイアウトのまま。
+  const [visible, setVisible] = useState<{ top: number; height: number } | null>(null);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const keyboardOpen = window.innerHeight - vv.height > 120;
+      setVisible(keyboardOpen ? { top: vv.offsetTop, height: vv.height } : null);
+    };
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
   return (
-    <div className="stage">
+    <div
+      className="stage"
+      style={visible ? { position: "fixed", left: 0, right: 0, top: visible.top, height: visible.height } : undefined}
+    >
       <div className="device">
         {screen && !finished ? (
           <ScreenCanvas
@@ -53,20 +76,12 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
       </div>
 
       {!finished && (
-        <nav className="controls" aria-label="端末の操作">
-          <button disabled={!live} onClick={() => send({ type: "button", name: "home" })}>
-            ホーム
-          </button>
-          <button disabled={!live} onClick={() => send({ type: "button", name: "lock" })}>
-            ロック
-          </button>
-          <button disabled={!live} onClick={() => keyboardRef.current?.focus()}>
-            キーボード
-          </button>
-          <button
+        <div className="controls">
+          <DeviceButtonBar
+            send={send}
             disabled={!live}
-            title="PC のクリップボードの文字を端末へ送る"
-            onClick={async () => {
+            onKeyboard={() => keyboardRef.current?.focus()}
+            onPaste={async () => {
               try {
                 const text = await navigator.clipboard.readText();
                 if (text) sendText(send, text);
@@ -75,11 +90,9 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
                 keyboardRef.current?.focus();
               }
             }}
-          >
-            貼り付け
-          </button>
+          />
           <span className={`dot ${state}`} title={label[state] ?? state} />
-        </nav>
+        </div>
       )}
       <KeyboardCatcher ref={keyboardRef} send={send} />
     </div>

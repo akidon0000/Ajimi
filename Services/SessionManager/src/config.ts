@@ -17,7 +17,7 @@ export const config = {
   publicUrl: env.PUBLIC_URL,
   tunnel: env.TUNNEL === "1",
   webDir: env.WEB_DIST ?? join(repositoryRoot, "Apps/Web/dist"),
-  idleSeconds: number(env.IDLE_SECONDS, 600),
+  idleSeconds: number(env.IDLE_SECONDS, 1800),
   /** 同時に動かせるセッション（端末）の数。1 台あたり数 GB のメモリを使う（ADR 0011） */
   maxSessions: number(env.MAX_SESSIONS, 2),
   /** 1 にすると、トップ（/）を開いた人に端末を 1 台ずつ割り当てる */

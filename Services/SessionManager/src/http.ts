@@ -87,6 +87,11 @@ export function createHttpServer(options: { sessions: SessionManager; adminToken
         if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
         return json(res, 201, await sessions.join((await readJson(req)) as JoinRequest));
       }
+      const ticket = pathname.match(/^\/api\/join\/([\w-]+)$/);
+      if (ticket && req.method === "GET") {
+        if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
+        return json(res, 200, sessions.status(ticket[1]!));
+      }
       if (pathname.startsWith("/api/")) return await api(req, res, pathname);
       serveStatic(webDir, req, res);
     } catch (error) {

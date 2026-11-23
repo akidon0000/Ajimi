@@ -1,4 +1,4 @@
-import type { CreateSessionRequest, JoinRequest, SessionInfo } from "@wis/protocol";
+import type { CreateSessionRequest, JoinRequest, JoinResult, SessionInfo } from "@wis/protocol";
 
 const KEY = "wis-admin-token";
 
@@ -40,7 +40,7 @@ export const publicApi = {
     const response = await fetch("/api/health");
     return response.json();
   },
-  join: async (request: JoinRequest): Promise<SessionInfo> => {
+  join: async (request: JoinRequest): Promise<JoinResult> => {
     const response = await fetch("/api/join", {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -48,6 +48,13 @@ export const publicApi = {
     });
     const data = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
-    return data as SessionInfo;
+    return data as JoinResult;
+  },
+  /** 待機列の再確認。時間切れ（404）のときは、もう一度 join から始める。 */
+  status: async (ticket: string): Promise<JoinResult> => {
+    const response = await fetch(`/api/join/${ticket}`);
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
+    return data as JoinResult;
   },
 };

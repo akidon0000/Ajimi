@@ -85,3 +85,11 @@ export type SessionInfo = {
   createdAt: string;
   message?: string;
 };
+
+/**
+ * 参加の結果（POST /api/join と GET /api/join/:ticket）。
+ * 同時に使える端末が空いていれば session。空いていなければ待機列に入り、waiting（順番と、再確認に使う ticket）。
+ */
+export type JoinResult =
+  | { kind: "session"; session: SessionInfo }
+  | { kind: "waiting"; ticket: string; position: number };

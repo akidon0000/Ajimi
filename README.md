@@ -27,7 +27,7 @@ http://localhost:8787/s/<セッション ID>
 
 - 管理画面でセッションを作り直せる。デモ URL が相手に渡すもの。セッション ID は推測できない長さで、終了すると使えなくなる。
 - 対象のアプリは、`make run APP_PATH=/path/to/MyApp.app`（Simulator 向けビルド）か `BUNDLE_ID=com.example.app`（入っているアプリ）で指定する。省略すると、ホーム画面から始まる。
-- 設定: `PORT`（既定 8787）、`TTL_SECONDS`（セッションの最大時間）、`IDLE_SECONDS`（誰もつないでいないと終了するまで、既定 600）、`WIS_RUNTIME`（`iOS-27-0` のように OS を固定）、`JOIN=1`（トップを開いた人に端末を 1 台ずつ割り当てる。`make tunnel` は有効）、`MAX_SESSIONS`（同時の端末の数、既定 2）、`DEVICE_TYPE`（機種、既定 `iPhone 17 Pro`）、`TUNNEL_TOKEN` と `PUBLIC_URL`（URL を固定する。Docs/Setup.md）。
+- 設定: `PORT`（既定 8787）、`TTL_SECONDS`（セッションの最大時間）、`IDLE_SECONDS`（誰もつないでいない、または操作が止まったままの時間。過ぎたら終了して端末を初期化し、シミュレーターを止める。既定 1800）、`WIS_RUNTIME`（`iOS-27-0` のように OS を固定）、`JOIN=1`（トップを開いた人に端末を 1 台ずつ割り当てる。`make tunnel` は有効）、`MAX_SESSIONS`（同時の端末の数、既定 2）、`DEVICE_TYPE`（機種、既定 `iPhone 17 Pro`）、`TUNNEL_TOKEN` と `PUBLIC_URL`（URL を固定する。Docs/Setup.md）。
 - 専用の端末（名前 `WebIOSSim`）を 1 台作って使う。キーボードは英語だけにし、終了時に初期化する。
 - 日本語は、参加者の端末の IME で確定させた文字が、入力欄の末尾に入る（[ADR 0009](Docs/adr/0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md)）。
 - `make tunnel` の URL は、この Mac からは DNS が追いつくまで数分開けないことがある。外の端末からは開ける（[ADR 0010](Docs/adr/0010-publish-with-cloudflare-quick-tunnel.md)）。

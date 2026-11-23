@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@wis/protocol": "workspace:*",
+    "node-datachannel": "0.33.6",
     "ws": "^8.18.0"
   },
   "devDependencies": {

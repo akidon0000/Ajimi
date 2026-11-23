@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { InputEvent, ServerEvent, SessionState } from "@wis/protocol";
+import type { ClientSignal, InputEvent, ServerEvent, SessionState } from "@wis/protocol";
+import { useWebRtcVideo } from "./useWebRtcVideo";
 
 export type Connection = {
   state: SessionState | "CONNECTING" | "RECONNECTING";
   message: string;
   screen: { width: number; height: number } | null;
   send: (event: InputEvent) => void;
+  /** WebRTC の映像。null の間は JPEG（Canvas）を見せる */
+  video: MediaStream | null;
 };
 
 /**
@@ -19,6 +22,13 @@ export function useSimulatorSocket(sessionId: string, onFrame: (jpeg: Blob) => v
   const socketRef = useRef<WebSocket | null>(null);
   const frameRef = useRef(onFrame);
   frameRef.current = onFrame;
+  const rawSend = useCallback((signal: ClientSignal) => {
+    const socket = socketRef.current;
+    if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(signal));
+  }, []);
+  const rtc = useWebRtcVideo(rawSend);
+  const rtcRef = useRef(rtc);
+  rtcRef.current = rtc;
 
   useEffect(() => {
     let closed = false;
@@ -32,6 +42,7 @@ export function useSimulatorSocket(sessionId: string, onFrame: (jpeg: Blob) => v
       socketRef.current = socket;
       socket.onopen = () => {
         attempt = 0;
+        rtcRef.current.start();
       };
       socket.onmessage = (event) => {
         if (typeof event.data !== "string") {
@@ -39,6 +50,10 @@ export function useSimulatorSocket(sessionId: string, onFrame: (jpeg: Blob) => v
           return;
         }
         const data = JSON.parse(event.data) as ServerEvent;
+        if (data.type === "offer" || data.type === "candidate" || data.type === "rtc") {
+          void rtcRef.current.handle(data);
+          return;
+        }
         if (data.type === "session") {
           setState(data.state);
           setMessage(data.message ?? "");
@@ -50,6 +65,7 @@ export function useSimulatorSocket(sessionId: string, onFrame: (jpeg: Blob) => v
         }
       };
       socket.onclose = () => {
+        rtcRef.current.stop(false);
         if (closed) return;
         setState("RECONNECTING");
         attempt += 1;
@@ -69,5 +85,5 @@ export function useSimulatorSocket(sessionId: string, onFrame: (jpeg: Blob) => v
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(event));
   }, []);
 
-  return { state, message, screen, send };
+  return { state, message, screen, send, video: rtc.stream };
 }

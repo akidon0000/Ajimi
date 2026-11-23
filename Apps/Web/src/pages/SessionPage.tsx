@@ -40,7 +40,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
     sinkRef.current = sink;
     if (lastFrameRef.current) sink(lastFrameRef.current);
   }, []);
-  const { state, message, screen, send } = useSimulatorSocket(sessionId, (jpeg) => {
+  const { state, message, screen, send, video } = useSimulatorSocket(sessionId, (jpeg) => {
     lastFrameRef.current = jpeg;
     sinkRef.current?.(jpeg);
   });
@@ -76,13 +76,16 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
       {new URLSearchParams(window.location.search).has("stats") && <StatsOverlay />}
       <div className="device">
         {screen && !finished ? (
-          <ScreenCanvas
-            width={screen.width}
-            height={screen.height}
-            registerFrameSink={registerFrameSink}
-            send={send}
-            onMouseDown={() => keyboardRef.current?.focus({ preventScroll: true })}
-          />
+          <div className="screen-box">
+            <ScreenCanvas
+              width={screen.width}
+              height={screen.height}
+              registerFrameSink={registerFrameSink}
+              send={send}
+              onMouseDown={() => keyboardRef.current?.focus({ preventScroll: true })}
+            />
+            {video && <LiveVideo stream={video} />}
+          </div>
         ) : (
           <div className="placeholder">
             {/* 「〜中」の状態は回る印を出す */}
@@ -115,4 +118,28 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
       <KeyboardCatcher ref={keyboardRef} send={send} />
     </div>
   );
+}
+
+/** WebRTC の映像。入力は下の Canvas が受けるので、ここは見せるだけ（pointer-events: none）。 */
+function LiveVideo({ stream }: { stream: MediaStream }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    element.srcObject = stream;
+    void element.play().catch(() => {});
+    // フレームごとに計測する（対応しているブラウザだけ）
+    const withCallback = element as HTMLVideoElement & { requestVideoFrameCallback?: (cb: () => void) => number };
+    let cancelled = false;
+    const loop = () => {
+      if (cancelled) return;
+      latencyMeter.markFrame();
+      withCallback.requestVideoFrameCallback?.(loop);
+    };
+    withCallback.requestVideoFrameCallback?.(loop);
+    return () => {
+      cancelled = true;
+    };
+  }, [stream]);
+  return <video ref={ref} className="live" muted playsInline autoPlay />;
 }

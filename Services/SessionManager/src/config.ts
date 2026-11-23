@@ -19,7 +19,7 @@ export const config = {
   webDir: env.WEB_DIST ?? join(repositoryRoot, "Apps/Web/dist"),
   idleSeconds: number(env.IDLE_SECONDS, 60),
   /** 同時に動かせるセッション（端末）の数。1 台あたり数 GB のメモリを使う（ADR 0011） */
-  maxSessions: number(env.MAX_SESSIONS, 2),
+  maxSessions: number(env.MAX_SESSIONS, 1),
   /** 1 にすると、トップ（/）を開いた人に端末を 1 台ずつ割り当てる */
   join: env.JOIN === "1",
   /** 名前付きトンネルのトークン（Cloudflare の Zero Trust で作る）。あれば PUBLIC_URL も要る（ADR 0012） */

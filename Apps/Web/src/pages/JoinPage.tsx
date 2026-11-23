@@ -30,7 +30,7 @@ function write(key: string, value: string | undefined): void {
  */
 export function JoinPage() {
   const [message, setMessage] = useState("");
-  const [position, setPosition] = useState<number | undefined>();
+  const [ahead, setAhead] = useState<number | undefined>();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export function JoinPage() {
         return;
       }
       write(TICKET_KEY, result.ticket);
-      setPosition(result.position);
+      setAhead(result.ahead);
       timer = setTimeout(() => void wait(result.ticket), pollMs);
     };
 
@@ -91,17 +91,16 @@ export function JoinPage() {
     <div className="stage">
       <div className="placeholder">
         {!failed && <div className="spinner" aria-hidden="true" />}
-        {position !== undefined ? (
+        {ahead !== undefined ? (
           <>
             <p>順番待ち</p>
-            <p>前に {position - 1} 人います</p>
-            {position === 1 && <p>次はあなたです</p>}
+            <p>前に {ahead} 人います</p>
           </>
         ) : (
-          <p>{failed ? "入れなかった" : "つないでいる…"}</p>
+          <p>{failed ? "接続に失敗" : "接続中…"}</p>
         )}
         {message && <p className="muted small">{message}</p>}
-        {failed && <button onClick={() => window.location.reload()}>もう一度</button>}
+        {failed && <button onClick={() => window.location.reload()}>再試行</button>}
       </div>
     </div>
   );

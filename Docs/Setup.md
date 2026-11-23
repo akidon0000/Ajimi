@@ -59,11 +59,11 @@ flowchart TD
 
    ```text
    管理画面: https://〇〇.trycloudflare.com/#admin=<管理トークン>
-   === 参加 URL（開いた人に端末を 1 台ずつ割り当てる。同時に 2 台まで）===
+   === 参加 URL（開いた人に端末を 1 台ずつ割り当てる。同時に 1 台まで）===
    https://〇〇.trycloudflare.com/
    ```
 
-   参加 URL を開いた人ごとに、iPhone 17 Pro の専用端末（`WebIOSSim iPhone 17 Pro #1`、`#2` …）が 1 台ずつ付く（[ADR 0011](adr/0011-assign-one-iphone-17-pro-per-session.md)）。同時の数は `MAX_SESSIONS`（既定 2）で変える。初めて使う端末は作って初回起動するので、数分かかる。
+   参加 URL を開いた人ごとに、iPhone 17 Pro の専用端末（`WebIOSSim iPhone 17 Pro #1`、`#2` …）が 1 台ずつ付く（[ADR 0011](adr/0011-assign-one-iphone-17-pro-per-session.md)）。同時の数は `MAX_SESSIONS`（既定 1）で変える。初めて使う端末は作って初回起動するので、数分かかる。
 
 4. 確かめる。参加 URL を、スマホなど別のネットワークの端末で開き、タップと文字入力が通ることを見る。画面の「貼り付け」で、PC のクリップボードの文字を端末へ送れる（`Cmd+V` でも入る）。この Mac から開くと、DNS が追いつくまで数分開けないことがある（[ADR 0010](adr/0010-publish-with-cloudflare-quick-tunnel.md)）。
 

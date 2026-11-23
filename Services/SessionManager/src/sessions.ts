@@ -179,10 +179,10 @@ export class SessionManager {
   async terminate(id: string, reason?: string): Promise<boolean> {
     const session = this.get(id);
     if (!session || this.finished(session)) return false;
-    // 端末を初期化する。終わった合図（stopped）が来るまで、そのスロットは次の人に渡さない。
-    session.agent.send({ type: "stop", reset: true });
-    this.startCleaning(session.slot);
+    // 端末は消去せず、起動したまま次の人に渡す（ADR 0019）。サンプル運用で Mac mini の負荷を抑えるため。
+    session.agent.send({ type: "stop", reset: false });
     this.finish(session, "TERMINATED", reason);
+    this.releaseSlot(session.slot);
     return true;
   }
 
@@ -192,7 +192,7 @@ export class SessionManager {
     for (const session of this.sessions.values()) {
       if (this.finished(session)) continue;
       session.agent.send({ type: "stop", reset: false });
-      this.finish(session, "TERMINATED", "サーバーを止めた");
+      this.finish(session, "TERMINATED", "サーバー停止のためセッション終了");
     }
     for (const agent of this.agents.values()) agent.close();
   }
@@ -247,7 +247,9 @@ export class SessionManager {
       if (session) return { kind: "session", session: this.info(session) };
     }
     const ahead = this.waiters.filter((w) => !w.sessionId && !w.assigning).indexOf(waiter);
-    return { kind: "waiting", ticket: waiter.id, position: ahead < 0 ? 1 : ahead + 1 };
+    // 前の人数は、使用中の端末（初期化の最中も含む）と、待ち列で前にいる人の合計
+    const busy = [...this.sessions.values()].filter((s) => !this.finished(s)).length + this.cleaning.size;
+    return { kind: "waiting", ticket: waiter.id, ahead: busy + Math.max(0, ahead) };
   }
 
   /** 再確認に来なくなった人を外す。割り当て済みの人は、受け取るまで残す。 */

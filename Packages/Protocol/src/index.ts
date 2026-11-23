@@ -92,4 +92,4 @@ export type SessionInfo = {
  */
 export type JoinResult =
   | { kind: "session"; session: SessionInfo }
-  | { kind: "waiting"; ticket: string; position: number };
+  | { kind: "waiting"; ticket: string; ahead: number };

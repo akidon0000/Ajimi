@@ -22,6 +22,11 @@ const waiterTimeoutMs = 30_000;
 /** 終わった端末が初期化を終えるのを待つ上限（ミリ秒）。初期化の合図が来なくてもここで枠を空ける。 */
 const cleaningTimeoutMs = 180_000;
 
+/** 誰もつないでいなくなってから、端末を空けるまでの猶予（ミリ秒）。再読み込みで戻れる時間。 */
+const leaveGraceMs = 60_000;
+/** 誰もつないでいなくなって終わるときの理由 */
+const leaveReason = "参加者がいないためセッション終了";
+
 /** 待機列と空き枠を確かめる間隔（ミリ秒） */
 const scheduleIntervalMs = 5_000;
 
@@ -166,17 +171,18 @@ export class SessionManager {
     const ttl = request.ttlSeconds ?? 0;
     if (ttl > 0) session.ttlTimer = setTimeout(() => void this.terminate(session.id), ttl * 1000);
     // 参加 URL から作ったセッションは、誰も入ってこなければ端末を返す（端末は数に限りがある）
-    if (options.idleFromStart) session.idleTimer = setTimeout(() => void this.terminate(session.id), this.idleSeconds * 1000);
+    if (options.idleFromStart) session.idleTimer = setTimeout(() => void this.terminate(session.id, leaveReason), leaveGraceMs);
     return this.info(session);
   }
 
-  async terminate(id: string): Promise<boolean> {
+  /** 終わらせる。reason は画面のサブタイトルに出る理由（省略可）。 */
+  async terminate(id: string, reason?: string): Promise<boolean> {
     const session = this.get(id);
     if (!session || this.finished(session)) return false;
     // 端末を初期化する。終わった合図（stopped）が来るまで、そのスロットは次の人に渡さない。
     session.agent.send({ type: "stop", reset: true });
     this.startCleaning(session.slot);
-    this.finish(session, "TERMINATED", "セッションを終了した");
+    this.finish(session, "TERMINATED", reason);
     return true;
   }
 
@@ -192,16 +198,15 @@ export class SessionManager {
   }
 
   /**
-   * 使われていない端末を落とす（ADR 0015）。誰もつないでいないか、操作が止まったまま idleSeconds を過ぎたら、
-   * 終了して端末を初期化する（シミュレーターも止まる）。
+   * つないでいる人の操作が idleSeconds 止まったら、終了して端末を初期化する（ADR 0015、0016）。
+   * 人がいなくなった場合は、leaveGraceMs の猶予のあと、attach の時点で終了する（ここでは見ない）。
    */
   private expireIdle(): void {
     const limit = this.idleSeconds * 1000;
     const now = Date.now();
     for (const session of this.sessions.values()) {
-      if (this.finished(session)) continue;
-      if (session.state !== "CONNECTED" && session.state !== "READY" && session.state !== "DISCONNECTED") continue;
-      if (now - session.lastActivity > limit) void this.terminate(session.id);
+      if (session.state !== "CONNECTED") continue;
+      if (now - session.lastActivity > limit) void this.terminate(session.id, "無操作状態のためセッション終了");
     }
   }
 
@@ -311,7 +316,8 @@ export class SessionManager {
       session.viewers.delete(viewer);
       if (session.viewers.size > 0 || session.state !== "CONNECTED") return;
       this.setState(session, "DISCONNECTED");
-      session.idleTimer = setTimeout(() => void this.terminate(session.id), this.idleSeconds * 1000);
+      // タブを閉じた人の端末は、すぐ空けて待っている人に回す（再読み込みの猶予だけ残す）
+      session.idleTimer = setTimeout(() => void this.terminate(session.id, leaveReason), leaveGraceMs);
     });
   }
 
@@ -370,7 +376,7 @@ export class SessionManager {
   }
 
   /** 終わりの状態にして、タイマーと参加者の接続を片付ける */
-  private finish(session: Session, state: "TERMINATED" | "FAILED", message: string): void {
+  private finish(session: Session, state: "TERMINATED" | "FAILED", message?: string): void {
     clearTimeout(session.ttlTimer);
     clearTimeout(session.idleTimer);
     this.setState(session, state, message);

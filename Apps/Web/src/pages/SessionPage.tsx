@@ -5,15 +5,15 @@ import { ScreenCanvas } from "../components/ScreenCanvas";
 import { useSimulatorSocket } from "../rtc/useSimulatorSocket";
 
 const label: Record<string, string> = {
-  CONNECTING: "つないでいる…",
-  RECONNECTING: "つなぎ直している…",
-  CREATED: "準備している…",
-  STARTING: "Simulator を起動している…",
-  READY: "接続できる",
+  CONNECTING: "接続中",
+  RECONNECTING: "再接続中",
+  CREATED: "端末を準備中",
+  STARTING: "Simulator を準備中",
+  READY: "接続準備完了",
   CONNECTED: "接続中",
-  DISCONNECTED: "切れた",
-  TERMINATED: "セッションは終了した",
-  FAILED: "セッションを始められなかった",
+  DISCONNECTED: "切断",
+  TERMINATED: "セッション終了",
+  FAILED: "開始できなかった",
 };
 
 export function SessionPage({ sessionId }: { sessionId: string }) {
@@ -69,8 +69,10 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
           />
         ) : (
           <div className="placeholder">
-            <p>{label[state] ?? state}</p>
-            {message && <p className="muted small">{message}</p>}
+            {/* 「〜中」の状態は回る印を出す */}
+            {!["READY", "DISCONNECTED", "TERMINATED", "FAILED"].includes(state) && <div className="spinner" aria-hidden="true" />}
+            {/* 終わったときだけ、サーバーの理由（例: 無操作状態のためセッション終了）をタイトルにする。サブタイトルは出さない */}
+            <p>{state === "TERMINATED" && message ? message : (label[state] ?? state)}</p>
           </div>
         )}
       </div>

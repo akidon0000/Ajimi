@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { WebSocketServer } from "ws";
-import type { CreateSessionRequest } from "@wis/protocol";
+import type { CreateSessionRequest, JoinRequest } from "@wis/protocol";
 import type { SessionManager } from "./sessions.ts";
 
 const mime: Record<string, string> = {
@@ -57,12 +57,13 @@ function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse):
 /**
  * Session Manager の HTTP と WebSocket。
  * - `/api/health`: 誰でも
+ * - `/api/join`: 誰でも（`join` が有効なときだけ）。端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
  * - `/api/sessions`: 管理トークン（Bearer）が要る（ADR 0007）
  * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる
  * - それ以外: Web クライアント
  */
-export function createHttpServer(options: { sessions: SessionManager; adminToken: string; webDir: string }): Server {
-  const { sessions, adminToken, webDir } = options;
+export function createHttpServer(options: { sessions: SessionManager; adminToken: string; webDir: string; join: boolean }): Server {
+  const { sessions, adminToken, webDir, join } = options;
 
   const api = async (req: IncomingMessage, res: ServerResponse, pathname: string) => {
     if (req.headers.authorization !== `Bearer ${adminToken}`) throw new HttpError(401, "管理トークンが違う");
@@ -81,7 +82,16 @@ export function createHttpServer(options: { sessions: SessionManager; adminToken
   const server = createServer(async (req, res) => {
     try {
       const { pathname } = new URL(req.url ?? "/", "http://x");
-      if (pathname === "/api/health") return json(res, 200, { ok: true });
+      if (pathname === "/api/health") return json(res, 200, { ok: true, join });
+      if (pathname === "/api/join" && req.method === "POST") {
+        if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
+        return json(res, 201, await sessions.join((await readJson(req)) as JoinRequest));
+      }
+      const ticket = pathname.match(/^\/api\/join\/([\w-]+)$/);
+      if (ticket && req.method === "GET") {
+        if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
+        return json(res, 200, sessions.status(ticket[1]!));
+      }
       if (pathname.startsWith("/api/")) return await api(req, res, pathname);
       serveStatic(webDir, req, res);
     } catch (error) {

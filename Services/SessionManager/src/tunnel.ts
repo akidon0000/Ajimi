@@ -9,7 +9,21 @@ export type Tunnel = { url: string; process: ChildProcess };
  * この Mac の DNS に「無い」がキャッシュされ、しばらく引けなくなる（外からは引ける）。
  */
 export async function startQuickTunnel(localPort: number, timeoutMs = 60_000): Promise<Tunnel> {
-  const { tunnel, metrics } = await spawnTunnel(localPort, timeoutMs);
+  const { tunnel, metrics } = await spawnTunnel(["--url", `http://127.0.0.1:${localPort}`], /https:\/\/[a-z0-9-]+\.trycloudflare\.com/, timeoutMs);
+  return await ready(tunnel, metrics, timeoutMs);
+}
+
+/**
+ * 名前付きトンネル（URL が固定、ADR 0012）。Cloudflare の Zero Trust で作ったトンネルのトークンで動かす。
+ * 転送先（http://127.0.0.1:<PORT>）と公開するホスト名はトンネル側（ダッシュボード）で決めてある。
+ * 返す url は空。URL は PUBLIC_URL で渡す。
+ */
+export async function startNamedTunnel(token: string, timeoutMs = 60_000): Promise<Tunnel> {
+  const { tunnel, metrics } = await spawnTunnel(["run", "--token", token], /./, timeoutMs, false);
+  return await ready(tunnel, metrics, timeoutMs);
+}
+
+async function ready(tunnel: Tunnel, metrics: string, timeoutMs: number): Promise<Tunnel> {
   try {
     await waitUntilReady(`http://${metrics}/ready`, timeoutMs);
   } catch (error) {
@@ -20,9 +34,9 @@ export async function startQuickTunnel(localPort: number, timeoutMs = 60_000): P
   return tunnel;
 }
 
-function spawnTunnel(localPort: number, timeoutMs: number): Promise<{ tunnel: Tunnel; metrics: string }> {
+function spawnTunnel(args: string[], urlPattern: RegExp, timeoutMs: number, needUrl = true): Promise<{ tunnel: Tunnel; metrics: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn("cloudflared", ["tunnel", "--no-autoupdate", "--url", `http://127.0.0.1:${localPort}`], {
+    const child = spawn("cloudflared", ["tunnel", "--no-autoupdate", ...args], {
       stdio: ["ignore", "ignore", "pipe"],
     });
     const fail = (error: Error) => {
@@ -34,14 +48,14 @@ function spawnTunnel(localPort: number, timeoutMs: number): Promise<{ tunnel: Tu
     let log = "";
     child.stderr!.on("data", (chunk: Buffer) => {
       log += chunk.toString();
-      const url = log.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/)?.[0];
+      const url = needUrl ? log.match(urlPattern)?.[0] : "";
       const metrics = log.match(/metrics server on (127\.0\.0\.1:\d+)/)?.[1];
-      if (!url || !metrics) return;
+      if ((needUrl && !url) || !metrics) return;
       clearTimeout(timer);
       child.removeAllListeners("exit");
       child.stderr!.removeAllListeners("data");
       child.stderr!.resume();
-      resolve({ tunnel: { url, process: child }, metrics });
+      resolve({ tunnel: { url: url ?? "", process: child }, metrics });
     });
     child.once("error", (error) => fail(new Error(`cloudflared を起動できない: ${error.message}（brew install cloudflared）`)));
     child.once("exit", (code) => fail(new Error(`cloudflared が終了した（コード ${code}）\n${log.slice(-500)}`)));

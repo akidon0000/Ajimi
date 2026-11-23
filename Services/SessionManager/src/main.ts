@@ -2,12 +2,16 @@ import { AgentClient } from "./agent.ts";
 import { config } from "./config.ts";
 import { createHttpServer } from "./http.ts";
 import { SessionManager } from "./sessions.ts";
-import { startQuickTunnel } from "./tunnel.ts";
+import { startNamedTunnel, startQuickTunnel } from "./tunnel.ts";
 
 let publicUrl = config.publicUrl ?? `http://localhost:${config.port}`;
-const agent = new AgentClient(config.agentPort, config.agentBinary);
-const sessions = new SessionManager(agent, () => publicUrl, { idleSeconds: config.idleSeconds });
-const server = createHttpServer({ sessions, adminToken: config.adminToken, webDir: config.webDir });
+// 端末のスロットごとに Agent を 1 つ起動する。ポートは agentPort + スロット番号（ADR 0011）。
+const sessions = new SessionManager((slot) => new AgentClient(config.agentPort + slot, config.agentBinary), () => publicUrl, {
+  idleSeconds: config.idleSeconds,
+  maxSessions: config.maxSessions,
+  joinDefaults: config.joinDefaults,
+});
+const server = createHttpServer({ sessions, adminToken: config.adminToken, webDir: config.webDir, join: config.join });
 
 await new Promise<void>((done) => server.listen(config.port, "127.0.0.1", done));
 console.log(`Session Manager: http://127.0.0.1:${config.port}`);
@@ -15,9 +19,15 @@ console.log(`Session Manager: http://127.0.0.1:${config.port}`);
 if (config.tunnel) {
   console.log("外へ公開するトンネルを張っている…");
   try {
-    const tunnel = await startQuickTunnel(config.port);
-    publicUrl = tunnel.url;
-    process.on("exit", () => tunnel.process.kill());
+    if (config.tunnelToken) {
+      if (!config.publicUrl) throw new Error("TUNNEL_TOKEN を使うときは PUBLIC_URL（トンネルに割り当てた https://〇〇）も要る");
+      const tunnel = await startNamedTunnel(config.tunnelToken);
+      process.on("exit", () => tunnel.process.kill());
+    } else {
+      const tunnel = await startQuickTunnel(config.port);
+      publicUrl = tunnel.url;
+      process.on("exit", () => tunnel.process.kill());
+    }
   } catch (error) {
     // トンネルが張れなくても、同じネットワークからは使える。URL はローカルのままにして続ける。
     console.warn(`警告: 外部公開のトンネルを張れなかった。${error instanceof Error ? error.message : error}`);
@@ -26,6 +36,7 @@ if (config.tunnel) {
 }
 
 console.log(`管理画面: ${publicUrl}/#admin=${config.adminToken}`);
+if (config.join) console.log(`\n=== 参加 URL（開いた人に端末を 1 台ずつ割り当てる。同時に ${config.maxSessions} 台まで）===\n${publicUrl}/\n`);
 
 if (config.autoSession) {
   const info = await sessions.create(config.autoSession);
@@ -34,7 +45,6 @@ if (config.autoSession) {
 
 const shutdown = () => {
   sessions.shutdown();
-  agent.close();
   server.close();
   process.exit(0);
 };

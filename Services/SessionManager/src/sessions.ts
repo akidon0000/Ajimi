@@ -1,8 +1,29 @@
 import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
-import type { AgentEvent, CreateSessionRequest, InputEvent, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
+import type { AgentEvent, CreateSessionRequest, InputEvent, JoinRequest, JoinResult, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
 import type { AgentClient } from "./agent.ts";
 import { HttpError } from "./http.ts";
+
+/** 待機列に入っている人。端末が空いたら、順番に session を割り当てる（ADR 0014）。 */
+type Waiter = {
+  id: string;
+  lastSeen: number;
+  /** 割り当て中（端末を起動している最中）。二重に割り当てないための印 */
+  assigning: boolean;
+  sessionId?: string;
+  /** 割り当ての結果。失敗したら error が入り、列からも外す */
+  assignment?: Promise<void>;
+  error?: string;
+};
+
+/** 待っている人が、ページを開いたままで再確認に来なくなったら、この時間で列から外す（ミリ秒） */
+const waiterTimeoutMs = 30_000;
+
+/** 終わった端末が初期化を終えるのを待つ上限（ミリ秒）。初期化の合図が来なくてもここで枠を空ける。 */
+const cleaningTimeoutMs = 180_000;
+
+/** 待機列と空き枠を確かめる間隔（ミリ秒） */
+const scheduleIntervalMs = 5_000;
 
 type Session = {
   id: string;
@@ -10,12 +31,17 @@ type Session = {
   message?: string;
   createdAt: Date;
   viewers: Set<WebSocket>;
+  /** 使っている端末のスロット（0 から）。スロットごとに Agent と端末が 1 つ（ADR 0011） */
+  slot: number;
+  agent: AgentClient;
   screen?: { width: number; height: number };
   lastFrame?: Buffer;
   /** 作ってからの上限（ttlSeconds） */
   ttlTimer?: NodeJS.Timeout;
   /** 参加者が全員抜けてからの上限（idleSeconds） */
   idleTimer?: NodeJS.Timeout;
+  /** 最後に操作があった時刻（ミリ秒）。作った、つないだ、操作したときに更新する */
+  lastActivity: number;
 };
 
 /** 遅いブラウザにはこれ以上ためない。超えたらフレームを捨てる（遅延をためない）。 */
@@ -23,71 +49,238 @@ const maxBufferedBytes = 1_000_000;
 
 const send = (viewer: WebSocket, event: ServerEvent) => viewer.send(JSON.stringify(event));
 
-/** セッションの作成・状態・終了を持つ。今は Mac 1 台で 1 セッション（設計書 6）。状態遷移は Docs/Overview.md。 */
-export class SessionManager {
-  private current?: Session;
+/** 端末の機種。全部この機種にそろえる（ADR 0011）。DEVICE_TYPE で変えられる。 */
+export const defaultDeviceType = "iPhone 17 Pro";
 
-  private readonly agent: AgentClient;
+/** 端末のスロットの名前。シミュレーターの一覧で、これ用の端末だと分かるようにする（例: WebIOSSim iPhone 17 Pro #1）。 */
+export const slotDeviceName = (slot: number, deviceType: string) => `WebIOSSim ${deviceType} #${slot + 1}`;
+
+/** 終わったセッションを覚えておく数（再読み込みで「終了した」と出せるように） */
+const keepFinished = 20;
+
+/** セッションの作成・状態・終了を持つ。同時に動かせるのは maxSessions 個で、1 セッションに 1 台の端末を割り当てる（ADR 0011）。状態遷移は Docs/Overview.md。 */
+export class SessionManager {
+  private readonly sessions = new Map<string, Session>();
+  private readonly agents = new Map<number, AgentClient>();
+  /** 待機列。先に来た人から順に並ぶ */
+  private readonly waiters: Waiter[] = [];
+  /** 初期化の最中のスロット。終わるまで次の人に渡さない（スロット → 上限タイマー） */
+  private readonly cleaning = new Map<number, NodeJS.Timeout>();
+  private scheduler?: NodeJS.Timeout;
+
+  private readonly createAgent: (slot: number) => AgentClient;
   private readonly publicUrl: () => string;
   private readonly idleSeconds: number;
+  private readonly maxSessions: number;
+  private readonly joinDefaults: CreateSessionRequest;
 
-  constructor(agent: AgentClient, publicUrl: () => string, options: { idleSeconds: number }) {
-    this.agent = agent;
+  constructor(
+    createAgent: (slot: number) => AgentClient,
+    publicUrl: () => string,
+    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest },
+  ) {
+    this.createAgent = createAgent;
     this.publicUrl = publicUrl;
     this.idleSeconds = options.idleSeconds;
-    agent.handlers = {
-      onEvent: (event) => this.onAgentEvent(event),
-      onFrame: (jpeg) => this.onFrame(jpeg),
-      onClose: () => {
-        const session = this.live();
-        if (session) this.finish(session, "FAILED", "Simulator Agent との接続が切れた");
-      },
-    };
+    this.maxSessions = options.maxSessions;
+    this.joinDefaults = options.joinDefaults ?? {};
+    // 定期的に、待機列と空き枠を確かめる（終わった直後の確認は finish で別に行う）
+    this.scheduler = setInterval(() => {
+      this.expireIdle();
+      this.pump();
+    }, scheduleIntervalMs);
+    this.scheduler.unref();
   }
 
   list(): SessionInfo[] {
-    return this.current ? [this.info(this.current)] : [];
+    return [...this.sessions.values()].reverse().map((session) => this.info(session));
   }
 
   get(id: string): Session | undefined {
-    return this.current?.id === id ? this.current : undefined;
+    return this.sessions.get(id);
   }
 
-  async create(request: CreateSessionRequest): Promise<SessionInfo> {
-    if (this.live()) throw new HttpError(409, "セッションが 1 つ動いている。終了してから作る");
+  /**
+   * 参加者用。前のセッションがまだ生きていればそれを返す。空いている端末があり、待っている人がいなければすぐ作る。
+   * そうでなければ待機列の最後に入れる（ADR 0014）。
+   */
+  async join(request: JoinRequest): Promise<JoinResult> {
+    const previous = request.resume ? this.sessions.get(request.resume) : undefined;
+    if (previous && !this.finished(previous)) return { kind: "session", session: this.info(previous) };
+
+    const waiter: Waiter = { id: randomBytes(12).toString("base64url"), lastSeen: Date.now(), assigning: false };
+    this.waiters.push(waiter);
+    this.pump();
+    // 空いていてすぐ割り当てられるときは、起動を待ってからセッションを返す（待ち時間を見せない）
+    if (waiter.assignment) await waiter.assignment;
+    if (waiter.error) throw new HttpError(503, waiter.error);
+    return this.resultFor(waiter);
+  }
+
+  /** 待機列の人が、自分の順番や割り当てを再確認する。 */
+  status(ticket: string): JoinResult {
+    this.expireWaiters();
+    const waiter = this.waiters.find((w) => w.id === ticket);
+    if (!waiter) throw new HttpError(404, "待機列に居ない（時間切れ）。もう一度開く");
+    waiter.lastSeen = Date.now();
+    return this.resultFor(waiter);
+  }
+
+  async create(request: CreateSessionRequest, options: { idleFromStart?: boolean } = {}): Promise<SessionInfo> {
+    const slot = this.freeSlot();
+    if (slot === undefined) throw new HttpError(503, `満員（同時に ${this.maxSessions} 台まで）。しばらくしてからもう一度開く`);
+    const agent = this.agentFor(slot);
     const session: Session = {
       id: randomBytes(16).toString("base64url"),
       state: "CREATED",
       createdAt: new Date(),
       viewers: new Set(),
+      slot,
+      agent,
+      lastActivity: Date.now(),
     };
-    this.current = session;
+    this.sessions.set(session.id, session);
+    this.prune();
+    agent.handlers = {
+      onEvent: (event) => this.onAgentEvent(session, event),
+      onFrame: (jpeg) => this.onFrame(session, jpeg),
+      onClose: () => {
+        if (!this.finished(session)) this.finish(session, "FAILED", "Simulator Agent との接続が切れた");
+      },
+    };
     try {
-      await this.agent.connect();
+      await agent.connect();
     } catch (error) {
       this.finish(session, "FAILED", error instanceof Error ? error.message : String(error));
       throw error;
     }
     this.setState(session, "STARTING", "Simulator を起動している");
-    this.agent.send({ type: "start", appPath: request.appPath, bundleId: request.bundleId, deviceType: request.deviceType });
+    const deviceType = request.deviceType ?? defaultDeviceType;
+    agent.send({
+      type: "start",
+      deviceName: slotDeviceName(slot, deviceType),
+      appPath: request.appPath,
+      bundleId: request.bundleId,
+      deviceType,
+    });
     const ttl = request.ttlSeconds ?? 0;
     if (ttl > 0) session.ttlTimer = setTimeout(() => void this.terminate(session.id), ttl * 1000);
+    // 参加 URL から作ったセッションは、誰も入ってこなければ端末を返す（端末は数に限りがある）
+    if (options.idleFromStart) session.idleTimer = setTimeout(() => void this.terminate(session.id), this.idleSeconds * 1000);
     return this.info(session);
   }
 
   async terminate(id: string): Promise<boolean> {
     const session = this.get(id);
     if (!session || this.finished(session)) return false;
-    this.agent.send({ type: "stop", reset: true });
+    // 端末を初期化する。終わった合図（stopped）が来るまで、そのスロットは次の人に渡さない。
+    session.agent.send({ type: "stop", reset: true });
+    this.startCleaning(session.slot);
     this.finish(session, "TERMINATED", "セッションを終了した");
     return true;
   }
 
   /** プロセスを止めるとき。端末は消さずに残す（次の起動が速い）。 */
   shutdown(): void {
-    this.agent.send({ type: "stop", reset: false });
-    const session = this.live();
-    if (session) this.finish(session, "TERMINATED", "サーバーを止めた");
+    if (this.scheduler) clearInterval(this.scheduler);
+    for (const session of this.sessions.values()) {
+      if (this.finished(session)) continue;
+      session.agent.send({ type: "stop", reset: false });
+      this.finish(session, "TERMINATED", "サーバーを止めた");
+    }
+    for (const agent of this.agents.values()) agent.close();
+  }
+
+  /**
+   * 使われていない端末を落とす（ADR 0015）。誰もつないでいないか、操作が止まったまま idleSeconds を過ぎたら、
+   * 終了して端末を初期化する（シミュレーターも止まる）。
+   */
+  private expireIdle(): void {
+    const limit = this.idleSeconds * 1000;
+    const now = Date.now();
+    for (const session of this.sessions.values()) {
+      if (this.finished(session)) continue;
+      if (session.state !== "CONNECTED" && session.state !== "READY" && session.state !== "DISCONNECTED") continue;
+      if (now - session.lastActivity > limit) void this.terminate(session.id);
+    }
+  }
+
+  /** 使っていないスロットのうち、一番若い番号。初期化の最中のスロットは数えない。 */
+  private freeSlot(): number | undefined {
+    const used = new Set([...this.sessions.values()].filter((s) => !this.finished(s)).map((s) => s.slot));
+    for (let slot = 0; slot < this.maxSessions; slot++) if (!used.has(slot) && !this.cleaning.has(slot)) return slot;
+    return undefined;
+  }
+
+  /** 待機列を確かめて、空いている端末を順番に割り当てる。 */
+  private pump(): void {
+    this.expireWaiters();
+    for (const waiter of this.waiters) {
+      if (waiter.assigning || waiter.sessionId) continue;
+      if (this.freeSlot() === undefined) break;
+      waiter.assigning = true;
+      waiter.assignment = this.create(this.joinDefaults, { idleFromStart: true }).then(
+        (info) => {
+          waiter.sessionId = info.id;
+          waiter.assigning = false;
+        },
+        (error: unknown) => {
+          // 起動できなかったら、この人は列から外す（次の人の割り当てを止めないため）
+          waiter.error = error instanceof Error ? error.message : String(error);
+          waiter.assigning = false;
+          const index = this.waiters.indexOf(waiter);
+          if (index >= 0) this.waiters.splice(index, 1);
+          console.warn(`[待機] 割り当てられなかった: ${waiter.error}`);
+        },
+      );
+    }
+  }
+
+  private resultFor(waiter: Waiter): JoinResult {
+    if (waiter.sessionId) {
+      const session = this.sessions.get(waiter.sessionId);
+      if (session) return { kind: "session", session: this.info(session) };
+    }
+    const ahead = this.waiters.filter((w) => !w.sessionId && !w.assigning).indexOf(waiter);
+    return { kind: "waiting", ticket: waiter.id, position: ahead < 0 ? 1 : ahead + 1 };
+  }
+
+  /** 再確認に来なくなった人を外す。割り当て済みの人は、受け取るまで残す。 */
+  private expireWaiters(): void {
+    const now = Date.now();
+    for (let i = this.waiters.length - 1; i >= 0; i--) {
+      const waiter = this.waiters[i]!;
+      if (!waiter.assigning && now - waiter.lastSeen > waiterTimeoutMs) this.waiters.splice(i, 1);
+    }
+  }
+
+  /** 初期化の合図を待つ。来ないときも、上限の時間で枠を空ける。 */
+  private startCleaning(slot: number): void {
+    const timer = setTimeout(() => this.releaseSlot(slot), cleaningTimeoutMs);
+    this.cleaning.set(slot, timer);
+  }
+
+  private releaseSlot(slot: number): void {
+    const timer = this.cleaning.get(slot);
+    if (timer) clearTimeout(timer);
+    this.cleaning.delete(slot);
+    console.log(`[slot ${slot + 1}] 空いた`);
+    this.pump();
+  }
+
+  private agentFor(slot: number): AgentClient {
+    let agent = this.agents.get(slot);
+    if (!agent) {
+      agent = this.createAgent(slot);
+      this.agents.set(slot, agent);
+    }
+    return agent;
+  }
+
+  /** 終わったセッションは新しいものから keepFinished 個だけ残す */
+  private prune(): void {
+    const finished = [...this.sessions.values()].filter((s) => this.finished(s));
+    for (const session of finished.slice(0, Math.max(0, finished.length - keepFinished))) this.sessions.delete(session.id);
   }
 
   // MARK: ブラウザ
@@ -99,6 +292,7 @@ export class SessionManager {
       return;
     }
     session.viewers.add(viewer);
+    session.lastActivity = Date.now();
     clearTimeout(session.idleTimer);
     if (session.screen) send(viewer, { type: "screen", ...session.screen });
     if (session.lastFrame) viewer.send(session.lastFrame, { binary: true });
@@ -106,8 +300,9 @@ export class SessionManager {
 
     viewer.on("message", (data, isBinary) => {
       if (isBinary || session.state !== "CONNECTED") return;
+      session.lastActivity = Date.now();
       try {
-        this.agent.send(JSON.parse(data.toString()) as InputEvent);
+        session.agent.send(JSON.parse(data.toString()) as InputEvent);
       } catch {
         // 壊れたメッセージは捨てる
       }
@@ -122,9 +317,13 @@ export class SessionManager {
 
   // MARK: Agent
 
-  private onAgentEvent(event: AgentEvent): void {
-    const session = this.live();
-    if (!session) return;
+  private onAgentEvent(session: Session, event: AgentEvent): void {
+    // 初期化が終わった合図。終わったセッションの端末でも、ここで枠を空ける（ADR 0014）
+    if (event.type === "stopped") {
+      this.releaseSlot(session.slot);
+      return;
+    }
+    if (this.finished(session)) return;
     switch (event.type) {
       case "status":
         session.message = event.message;
@@ -146,9 +345,8 @@ export class SessionManager {
     }
   }
 
-  private onFrame(jpeg: Buffer): void {
-    const session = this.live();
-    if (!session) return;
+  private onFrame(session: Session, jpeg: Buffer): void {
+    if (this.finished(session)) return;
     session.lastFrame = jpeg;
     for (const viewer of session.viewers) {
       if (viewer.bufferedAmount < maxBufferedBytes) viewer.send(jpeg, { binary: true });
@@ -156,10 +354,6 @@ export class SessionManager {
   }
 
   // MARK: 状態
-
-  private live(): Session | undefined {
-    return this.current && !this.finished(this.current) ? this.current : undefined;
-  }
 
   private finished(session: Session): boolean {
     return session.state === "TERMINATED" || session.state === "FAILED";
@@ -183,6 +377,8 @@ export class SessionManager {
     for (const viewer of session.viewers) viewer.close(1000, state.toLowerCase());
     session.viewers.clear();
     session.lastFrame = undefined;
+    // 待っている人がいれば、すぐ確かめる（定期確認を待たない）
+    setTimeout(() => this.pump(), 0);
   }
 
   private setState(session: Session, state: SessionState, message?: string): void {

@@ -1,0 +1,22 @@
+#!/bin/bash
+# ログイン時に launchd から呼ばれ、固定 URL のトンネルで make tunnel を起動する。
+# トークンは hq の secrets/（git に入らない）から読む。手で動かすときも、このスクリプトを使ってよい。
+set -euo pipefail
+
+REPO="$HOME/ghq/github.com/akidon0000/web-ios-simulator"
+TOKEN_FILE="${TUNNEL_TOKEN_FILE:-$HOME/ghq/github.com/akidon0000/hq/secrets/web-ios-simulator/tunnel-token}"
+
+if [[ ! -r "$TOKEN_FILE" ]]; then
+  echo "トークンのファイルが無い: $TOKEN_FILE" >&2
+  exit 1
+fi
+
+# launchd の PATH には Homebrew が入らないので、cloudflared と node を見つけられるように足す
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+
+cd "$REPO"
+export TUNNEL_TOKEN="$(cat "$TOKEN_FILE")"
+export PUBLIC_URL="https://web-ios-simulator.akidon0000.com"
+export PORT=8788
+
+exec make tunnel

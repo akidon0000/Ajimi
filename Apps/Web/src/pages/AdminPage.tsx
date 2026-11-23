@@ -37,7 +37,7 @@ export function AdminPage() {
     return () => clearInterval(timer);
   }, [refresh]);
 
-  const active = sessions.find((s) => s.state !== "TERMINATED" && s.state !== "FAILED");
+  const actives = sessions.filter((s) => s.state !== "TERMINATED" && s.state !== "FAILED");
   const last = sessions[0];
 
   async function create() {
@@ -52,11 +52,10 @@ export function AdminPage() {
     }
   }
 
-  async function end() {
-    if (!active) return;
+  async function end(id: string) {
     setBusy(true);
     try {
-      await api.end(token, active.id);
+      await api.end(token, id);
       await refresh();
     } finally {
       setBusy(false);
@@ -106,8 +105,7 @@ export function AdminPage() {
 
       {error && <p className="error">{error}</p>}
 
-      {!active && (
-        <section>
+      <section>
           <h2>新しいセッション</h2>
           <label>
             バンドル ID（任意）
@@ -121,10 +119,9 @@ export function AdminPage() {
             セッションを作る
           </button>
         </section>
-      )}
 
-      {active && (
-        <section>
+      {actives.map((active) => (
+        <section key={active.id}>
           <h2>
             セッション <span className={`badge ${active.state}`}>{stateLabel[active.state] ?? active.state}</span>
           </h2>
@@ -137,14 +134,14 @@ export function AdminPage() {
             <a className="button" href={active.url} target="_blank" rel="noreferrer">
               自分で開く
             </a>
-            <button className="danger" disabled={busy} onClick={end}>
+            <button className="danger" disabled={busy} onClick={() => end(active.id)}>
               終了する
             </button>
           </div>
         </section>
-      )}
+      ))}
 
-      {!active && last && (
+      {actives.length === 0 && last && (
         <p className="muted">
           前のセッション: {stateLabel[last.state] ?? last.state}
           {last.message ? `（${last.message}）` : ""}

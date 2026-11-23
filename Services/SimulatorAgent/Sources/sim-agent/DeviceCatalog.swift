@@ -1,8 +1,9 @@
 import Foundation
 
-/// セッション用の端末を選ぶ・作る・整える。専用の端末（名前 `WebIOSSim`）を 1 台使い回す（ADR 0008）。
+/// セッション用の端末を選ぶ・作る・整える。専用の端末（名前 `WebIOSSim`、複数なら `WebIOSSim-2` …）を使い回す（ADR 0008、0011）。
 enum DeviceCatalog {
     static let dedicatedName = "WebIOSSim"
+    static let defaultDeviceType = "iPhone 17 Pro"
 
     struct Device: Decodable {
         var udid: String
@@ -46,9 +47,10 @@ enum DeviceCatalog {
         return found
     }
 
-    /// 専用の端末。なければ作る。`deviceType` は「iPhone 17 Pro」のような名前（省略可）。
-    static func dedicatedDevice(deviceType: String?) throws -> Device {
-        if let found = try devices().first(where: { $0.name == dedicatedName && $0.isAvailable }) {
+    /// 専用の端末。なければ作る。`name` は省略すると `WebIOSSim`。`deviceType` は「iPhone 17 Pro」のような名前（省略可）。
+    static func dedicatedDevice(name: String?, deviceType: String?) throws -> Device {
+        let name = name ?? dedicatedName
+        if let found = try devices().first(where: { $0.name == name && $0.isAvailable }) {
             return found
         }
         let runtimes = try JSONDecoder().decode(RuntimeList.self, from: simctl(["list", "runtimes", "-j"])).runtimes
@@ -57,15 +59,17 @@ enum DeviceCatalog {
         if let wanted = ProcessInfo.processInfo.environment["WIS_RUNTIME"], !wanted.isEmpty {
             ios = ios.filter { $0.identifier.contains(wanted) }
         }
-        guard let runtime = ios.max(by: { $0.version.compare($1.version, options: .numeric) == .orderedAscending }) else {
-            throw ShellError(description: "使える iOS ランタイムが見つからない")
+        // 機種は iPhone 17 Pro に固定する（ADR 0011）。一覧の先頭を黙って使うと、iPhone Duo のような 2 画面の端末に当たる。
+        // その機種に対応した、いちばん新しい OS を使う（iOS 27.1 のように、特定の機種しか入っていない OS がある）。
+        let wanted = deviceType ?? defaultDeviceType
+        let supporting = ios.filter { runtime in
+            runtime.supportedDeviceTypes.contains { $0.productFamily == "iPhone" && $0.name == wanted }
         }
-        let iPhones = runtime.supportedDeviceTypes.filter { $0.productFamily == "iPhone" }
-        // 指定がなければ、そのランタイムの標準の iPhone（一覧の先頭）
-        guard let type = iPhones.first(where: { $0.name == deviceType }) ?? iPhones.first else {
-            throw ShellError(description: "\(runtime.identifier) で使える iPhone の機種がない")
+        guard let runtime = supporting.max(by: { $0.version.compare($1.version, options: .numeric) == .orderedAscending }),
+              let type = runtime.supportedDeviceTypes.first(where: { $0.productFamily == "iPhone" && $0.name == wanted }) else {
+            throw ShellError(description: "機種「\(wanted)」に対応した iOS ランタイムが見つからない（DEVICE_TYPE で機種を、WIS_RUNTIME で OS を変えられる）")
         }
-        let output = try simctl(["create", dedicatedName, type.identifier, runtime.identifier])
+        let output = try simctl(["create", name, type.identifier, runtime.identifier])
         let udid = String(data: output, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return try device(udid: udid)
     }

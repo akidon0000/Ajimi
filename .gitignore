@@ -24,3 +24,6 @@ apm_modules/
 node_modules/
 dist/
 .build/
+
+# 集計データ（ADR 0020）
+.data/

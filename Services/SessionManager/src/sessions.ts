@@ -4,6 +4,7 @@ import type { AgentEvent, ClientSignal, CreateSessionRequest, InputEvent, JoinRe
 import type { AgentClient } from "./agent.ts";
 import type { AgentFrame } from "./frames.ts";
 import { HttpError } from "./http.ts";
+import type { Stats } from "./stats.ts";
 import { stunOnly, type IceServersProvider } from "./ice.ts";
 import { createViewerPeer, type PeerFactory, type ViewerPeerLike } from "./peer.ts";
 
@@ -17,6 +18,8 @@ type Waiter = {
   /** 割り当ての結果。失敗したら error が入り、列からも外す */
   assignment?: Promise<void>;
   error?: string;
+  /** 集計用の匿名 ID（Stats.visit が返したもの） */
+  visitor?: string;
 };
 
 /** 待っている人が、ページを開いたままで再確認に来なくなったら、この時間で列から外す（ミリ秒） */
@@ -39,7 +42,7 @@ type Session = {
   message?: string;
   createdAt: Date;
   viewers: Set<WebSocket>;
-  /** WebRTC の閲覧者ごとの接続（閲覧者の WebSocket が鍵。ADR 0020） */
+  /** WebRTC の閲覧者ごとの接続（閲覧者の WebSocket が鍵。ADR 0021） */
   peers: Map<WebSocket, ViewerPeerLike>;
   /** 使っている端末のスロット（0 から）。スロットごとに Agent と端末が 1 つ（ADR 0011） */
   slot: number;
@@ -83,6 +86,7 @@ export class SessionManager {
   private readonly idleSeconds: number;
   private readonly maxSessions: number;
   private readonly joinDefaults: CreateSessionRequest;
+  private readonly stats?: Stats;
   private readonly createPeer: PeerFactory;
   /** 端末の名前の番号をずらす。同じ Mac で別のインスタンスを動かすとき、端末が衝突しないようにする */
   private readonly deviceSlotOffset: number;
@@ -91,13 +95,14 @@ export class SessionManager {
   constructor(
     createAgent: (slot: number) => AgentClient,
     publicUrl: () => string,
-    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest; createPeer?: PeerFactory; iceServers?: IceServersProvider; deviceSlotOffset?: number },
+    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest; createPeer?: PeerFactory; iceServers?: IceServersProvider; deviceSlotOffset?: number; stats?: Stats },
   ) {
     this.createAgent = createAgent;
     this.publicUrl = publicUrl;
     this.idleSeconds = options.idleSeconds;
     this.maxSessions = options.maxSessions;
     this.joinDefaults = options.joinDefaults ?? {};
+    this.stats = options.stats;
     this.createPeer = options.createPeer ?? createViewerPeer;
     this.deviceSlotOffset = options.deviceSlotOffset ?? 0;
     this.iceServers = options.iceServers ?? stunOnly;
@@ -121,11 +126,11 @@ export class SessionManager {
    * 参加者用。前のセッションがまだ生きていればそれを返す。空いている端末があり、待っている人がいなければすぐ作る。
    * そうでなければ待機列の最後に入れる（ADR 0014）。
    */
-  async join(request: JoinRequest): Promise<JoinResult> {
+  async join(request: JoinRequest, ip = ""): Promise<JoinResult> {
     const previous = request.resume ? this.sessions.get(request.resume) : undefined;
     if (previous && !this.finished(previous)) return { kind: "session", session: this.info(previous) };
 
-    const waiter: Waiter = { id: randomBytes(12).toString("base64url"), lastSeen: Date.now(), assigning: false };
+    const waiter: Waiter = { id: randomBytes(12).toString("base64url"), lastSeen: Date.now(), assigning: false, visitor: this.stats?.visit(ip) };
     this.waiters.push(waiter);
     this.pump();
     // 空いていてすぐ割り当てられるときは、起動を待ってからセッションを返す（待ち時間を見せない）
@@ -243,6 +248,7 @@ export class SessionManager {
       waiter.assignment = this.create(this.joinDefaults, { idleFromStart: true }).then(
         (info) => {
           waiter.sessionId = info.id;
+          this.stats?.use(waiter.visitor);
           waiter.assigning = false;
         },
         (error: unknown) => {

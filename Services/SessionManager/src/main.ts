@@ -3,8 +3,10 @@ import { config } from "./config.ts";
 import { createHttpServer } from "./http.ts";
 import { cloudflareTurn, stunOnly } from "./ice.ts";
 import { SessionManager } from "./sessions.ts";
+import { Stats } from "./stats.ts";
 import { startNamedTunnel, startQuickTunnel } from "./tunnel.ts";
 
+const stats = new Stats(config.statsFile);
 let publicUrl = config.publicUrl ?? `http://localhost:${config.port}`;
 // 端末のスロットごとに Agent を 1 つ起動する。ポートは agentPort + スロット番号（ADR 0011）。
 const sessions = new SessionManager((slot) => new AgentClient(config.agentPort + slot, config.agentBinary), () => publicUrl, {
@@ -13,8 +15,9 @@ const sessions = new SessionManager((slot) => new AgentClient(config.agentPort +
   deviceSlotOffset: config.deviceSlotOffset,
   iceServers: config.turnKeyId && config.turnApiToken ? cloudflareTurn({ keyId: config.turnKeyId, apiToken: config.turnApiToken }) : stunOnly,
   joinDefaults: config.joinDefaults,
+  stats,
 });
-const server = createHttpServer({ sessions, adminToken: config.adminToken, webDir: config.webDir, join: config.join });
+const server = createHttpServer({ sessions, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats });
 
 await new Promise<void>((done) => server.listen(config.port, "127.0.0.1", done));
 console.log(`Session Manager: http://127.0.0.1:${config.port}`);
@@ -47,6 +50,7 @@ if (config.autoSession) {
 }
 
 const shutdown = () => {
+  stats.flush();
   sessions.shutdown();
   server.close();
   process.exit(0);

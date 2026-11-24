@@ -31,6 +31,7 @@
 | 0018 | 同時に使う端末は 1 台にする（MAX_SESSIONS の既定を 1 にする） | Accepted | 2 人目以降は待機列で順番に使う。0014 の 2 台の部分を置き換える | [0018-use-one-device-at-a-time.md](0018-use-one-device-at-a-time.md) |
 | 0019 | 終わった端末は消去せず、起動したまま次の人に渡す | Accepted | 消去と消去の待ちをやめる。0008 と 0014 の一部を置き換える（サンプル運用） | [0019-keep-device-booted-on-handover.md](0019-keep-device-booted-on-handover.md) |
 | 0020 | 映像は H.264 の WebRTC で送り、JPEG の WebSocket はフォールバックとして残す | Accepted | 遅延を減らすため。Agent は H.264 を渡し、Session Manager が配る。0005 の「後で決める」を置き換える | [0020-send-video-over-webrtc.md](0020-send-video-over-webrtc.md) |
+| 0021 | アクセス数を、訪問と利用に分けて日別に数える | Accepted | join と割り当てを数え、IP は日替わりのハッシュで重複を除く。管理画面に出す | [0021-count-visits-and-uses-per-day.md](0021-count-visits-and-uses-per-day.md) |
 
 ### 状態
 

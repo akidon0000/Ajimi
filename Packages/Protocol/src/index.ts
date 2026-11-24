@@ -93,3 +93,17 @@ export type SessionInfo = {
 export type JoinResult =
   | { kind: "session"; session: SessionInfo }
   | { kind: "waiting"; ticket: string; ahead: number };
+
+/** 1 日分の集計。訪問は /api/join に新しく来た回数、セッションは端末を割り当てた回数（ADR 0020） */
+export type StatsDay = {
+  visits: number;
+  uniqueVisitors: number;
+  sessions: number;
+  uniqueUsers: number;
+};
+
+/** GET /api/stats（管理トークンが要る）。total の unique は日別の合計（日をまたぐ重複は除けない） */
+export type StatsResponse = {
+  total: StatsDay;
+  days: (StatsDay & { date: string })[];
+};

@@ -4,6 +4,7 @@ import { extname, join, normalize } from "node:path";
 import { WebSocketServer } from "ws";
 import type { CreateSessionRequest, JoinRequest } from "@wis/protocol";
 import type { SessionManager } from "./sessions.ts";
+import type { Stats } from "./stats.ts";
 
 const mime: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -23,6 +24,12 @@ export class HttpError extends Error {
     super(message);
     this.status = status;
   }
+}
+
+/** 接続元の IP。Cloudflare のトンネル越しなら CF-Connecting-IP に入っている */
+function clientIp(req: IncomingMessage): string {
+  const forwarded = req.headers["cf-connecting-ip"];
+  return (Array.isArray(forwarded) ? forwarded[0] : forwarded) ?? req.socket.remoteAddress ?? "";
 }
 
 function json(res: ServerResponse, status: number, body: unknown): void {
@@ -58,15 +65,17 @@ function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse):
  * Session Manager の HTTP と WebSocket。
  * - `/api/health`: 誰でも
  * - `/api/join`: 誰でも（`join` が有効なときだけ）。端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
+ * - `/api/stats`: 管理トークン（Bearer）が要る。訪問と利用の集計（ADR 0020）
  * - `/api/sessions`: 管理トークン（Bearer）が要る（ADR 0007）
  * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる
  * - それ以外: Web クライアント
  */
-export function createHttpServer(options: { sessions: SessionManager; adminToken: string; webDir: string; join: boolean }): Server {
-  const { sessions, adminToken, webDir, join } = options;
+export function createHttpServer(options: { sessions: SessionManager; adminToken: string; webDir: string; join: boolean; stats: Stats }): Server {
+  const { sessions, adminToken, webDir, join, stats } = options;
 
   const api = async (req: IncomingMessage, res: ServerResponse, pathname: string) => {
     if (req.headers.authorization !== `Bearer ${adminToken}`) throw new HttpError(401, "管理トークンが違う");
+    if (pathname === "/api/stats" && req.method === "GET") return json(res, 200, stats.summary());
     if (pathname === "/api/sessions" && req.method === "GET") return json(res, 200, sessions.list());
     if (pathname === "/api/sessions" && req.method === "POST") {
       return json(res, 201, await sessions.create((await readJson(req)) as CreateSessionRequest));
@@ -85,7 +94,7 @@ export function createHttpServer(options: { sessions: SessionManager; adminToken
       if (pathname === "/api/health") return json(res, 200, { ok: true, join });
       if (pathname === "/api/join" && req.method === "POST") {
         if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
-        return json(res, 201, await sessions.join((await readJson(req)) as JoinRequest));
+        return json(res, 201, await sessions.join((await readJson(req)) as JoinRequest, clientIp(req)));
       }
       const ticket = pathname.match(/^\/api\/join\/([\w-]+)$/);
       if (ticket && req.method === "GET") {

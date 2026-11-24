@@ -3,6 +3,7 @@ import type WebSocket from "ws";
 import type { AgentEvent, CreateSessionRequest, InputEvent, JoinRequest, JoinResult, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
 import type { AgentClient } from "./agent.ts";
 import { HttpError } from "./http.ts";
+import type { Stats } from "./stats.ts";
 
 /** 待機列に入っている人。端末が空いたら、順番に session を割り当てる（ADR 0014）。 */
 type Waiter = {
@@ -14,6 +15,8 @@ type Waiter = {
   /** 割り当ての結果。失敗したら error が入り、列からも外す */
   assignment?: Promise<void>;
   error?: string;
+  /** 集計用の匿名 ID（Stats.visit が返したもの） */
+  visitor?: string;
 };
 
 /** 待っている人が、ページを開いたままで再確認に来なくなったら、この時間で列から外す（ミリ秒） */
@@ -78,17 +81,19 @@ export class SessionManager {
   private readonly idleSeconds: number;
   private readonly maxSessions: number;
   private readonly joinDefaults: CreateSessionRequest;
+  private readonly stats?: Stats;
 
   constructor(
     createAgent: (slot: number) => AgentClient,
     publicUrl: () => string,
-    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest },
+    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest; stats?: Stats },
   ) {
     this.createAgent = createAgent;
     this.publicUrl = publicUrl;
     this.idleSeconds = options.idleSeconds;
     this.maxSessions = options.maxSessions;
     this.joinDefaults = options.joinDefaults ?? {};
+    this.stats = options.stats;
     // 定期的に、待機列と空き枠を確かめる（終わった直後の確認は finish で別に行う）
     this.scheduler = setInterval(() => {
       this.expireIdle();
@@ -109,11 +114,11 @@ export class SessionManager {
    * 参加者用。前のセッションがまだ生きていればそれを返す。空いている端末があり、待っている人がいなければすぐ作る。
    * そうでなければ待機列の最後に入れる（ADR 0014）。
    */
-  async join(request: JoinRequest): Promise<JoinResult> {
+  async join(request: JoinRequest, ip = ""): Promise<JoinResult> {
     const previous = request.resume ? this.sessions.get(request.resume) : undefined;
     if (previous && !this.finished(previous)) return { kind: "session", session: this.info(previous) };
 
-    const waiter: Waiter = { id: randomBytes(12).toString("base64url"), lastSeen: Date.now(), assigning: false };
+    const waiter: Waiter = { id: randomBytes(12).toString("base64url"), lastSeen: Date.now(), assigning: false, visitor: this.stats?.visit(ip) };
     this.waiters.push(waiter);
     this.pump();
     // 空いていてすぐ割り当てられるときは、起動を待ってからセッションを返す（待ち時間を見せない）
@@ -227,6 +232,7 @@ export class SessionManager {
       waiter.assignment = this.create(this.joinDefaults, { idleFromStart: true }).then(
         (info) => {
           waiter.sessionId = info.id;
+          this.stats?.use(waiter.visitor);
           waiter.assigning = false;
         },
         (error: unknown) => {

@@ -21,6 +21,8 @@ export const config = {
   /** 同時に動かせるセッション（端末）の数。1 台あたり数 GB のメモリを使う（ADR 0011） */
   maxSessions: number(env.MAX_SESSIONS, 1),
   /** 1 にすると、トップ（/）を開いた人に端末を 1 台ずつ割り当てる */
+  /** 集計の保存先（ADR 0020） */
+  statsFile: env.STATS_FILE ?? join(repositoryRoot, "Services/SessionManager/.data/stats.json"),
   join: env.JOIN === "1",
   /** 名前付きトンネルのトークン（Cloudflare の Zero Trust で作る）。あれば PUBLIC_URL も要る（ADR 0012） */
   tunnelToken: env.TUNNEL_TOKEN,

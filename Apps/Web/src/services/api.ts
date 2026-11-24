@@ -1,4 +1,4 @@
-import type { CreateSessionRequest, JoinRequest, JoinResult, SessionInfo } from "@wis/protocol";
+import type { CreateSessionRequest, JoinRequest, JoinResult, SessionInfo, StatsResponse } from "@wis/protocol";
 
 const KEY = "wis-admin-token";
 
@@ -29,6 +29,7 @@ async function call<T>(token: string, method: string, path: string, body?: unkno
 }
 
 export const api = {
+  stats: (token: string) => call<StatsResponse>(token, "GET", "/api/stats"),
   list: (token: string) => call<SessionInfo[]>(token, "GET", "/api/sessions"),
   create: (token: string, request: CreateSessionRequest) => call<SessionInfo>(token, "POST", "/api/sessions", request),
   end: (token: string, id: string) => call<{ ok: true }>(token, "DELETE", `/api/sessions/${id}`),

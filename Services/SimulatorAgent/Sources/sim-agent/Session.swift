@@ -15,6 +15,7 @@ final class Session {
     enum Outgoing {
         case json([String: Any])
         case frame(Data)
+        case video(H264Frame)
     }
 
     private let options: Options
@@ -23,6 +24,7 @@ final class Session {
     private var stopped = false
     private var frames: FrameStream?
     private var input: InputInjector?
+    private var wantsVideo = false
 
     private(set) var udid = ""
 
@@ -59,7 +61,8 @@ final class Session {
             device: simulator,
             options: options.frames,
             onScreen: { [weak self] width, height in self?.send(.json(["type": "screen", "width": width, "height": height])) },
-            onFrame: { [weak self] jpeg in self?.send(.frame(jpeg)) }
+            onFrame: { [weak self] jpeg in self?.send(.frame(jpeg)) },
+            onVideo: { [weak self] frame in self?.send(.video(frame)) }
         )
 
         lock.lock()
@@ -70,7 +73,9 @@ final class Session {
         }
         self.input = input
         self.frames = frames
+        // start() で動き出してから H.264 を有効にする（動く前だと、最初のキーフレームが出ない）
         frames.start()
+        frames.setVideo(wantsVideo)
     }
 
     func stop(reset: Bool) {
@@ -88,6 +93,21 @@ final class Session {
             _ = try? simctl(["shutdown", udid])
             _ = try? simctl(["erase", udid])
         }
+    }
+
+    func setVideo(_ enabled: Bool) {
+        lock.lock()
+        wantsVideo = enabled
+        let frames = self.frames
+        lock.unlock()
+        frames?.setVideo(enabled)
+    }
+
+    func requestKeyframe() {
+        lock.lock()
+        let frames = self.frames
+        lock.unlock()
+        frames?.requestKeyframe()
     }
 
     func handleInput(_ message: [String: Any]) {

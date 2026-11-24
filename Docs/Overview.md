@@ -19,9 +19,9 @@ flowchart LR
     CF["cloudflared<br/>クイックトンネル"]
   end
 
-  Web -- "HTTPS / WSS" --> CF
+  Web -- "HTTPS / WSS（映像は WebRTC に切り替わる。UDP）" --> CF
   CF -- "HTTP / WS" --> SM
-  SM -- "WS（JSON と JPEG）" --> Agent
+  SM -- "WS（JSON、JPEG、H.264）" --> Agent
   Agent --> Bridge
   Bridge -- "IOSurface（画面）<br/>dtuhidd（タッチ・キー）" --> Sim
 ```
@@ -124,8 +124,9 @@ stateDiagram-v2
 |---|---|---|
 | ブラウザ → Manager | テキスト（JSON） | `touch`（tap / touchStart / touchMove / touchEnd / swipe）、`keyDown` / `keyUp`、`textInput`、`button`。座標は 0〜1 の正規化座標 |
 | Manager → ブラウザ | テキスト（JSON） | `session`（状態）、`screen`（画素の大きさ）、`error` |
-| Manager → ブラウザ | バイナリ | 画面の JPEG 1 枚 |
-| Manager ↔ Agent | 上と同じ | Agent 側は `start` / `stop` を受け、`status` / `ready` / `screen` / `error` を返す |
+| Manager → ブラウザ | バイナリ | 画面の JPEG 1 枚（WebRTC の映像が流れている閲覧者には送らない） |
+| ブラウザ ↔ Manager | テキスト（JSON） | WebRTC の取り決め。ブラウザ → Manager は `rtcStart` / `rtcStop` / `answer` / `candidate`、Manager → ブラウザは `offer` / `candidate` / `rtc`（`connected` か `failed`）。映像は H.264 の WebRTC で、10 秒以内に流れなければ JPEG のまま（ADR 0020） |
+| Manager ↔ Agent | 上と同じ | Agent 側は `start` / `stop` / `video` / `keyframe` を受け、`status` / `ready` / `screen` / `error` を返す。バイナリは 1 バイト目が種類（0 = JPEG、1 = H.264）。H.264 は `video` で有効にした間だけ出る |
 
 型の正本は `Packages/Protocol/src/index.ts`。Agent 側の実装は `Services/SimulatorAgent/Sources/sim-agent/InputInjector.swift`。
 

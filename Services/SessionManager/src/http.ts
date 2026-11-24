@@ -65,7 +65,7 @@ function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse):
  * Session Manager の HTTP と WebSocket。
  * - `/api/health`: 誰でも
  * - `/api/join`: 誰でも（`join` が有効なときだけ）。端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
- * - `/api/stats`: 管理トークン（Bearer）が要る。訪問と利用の集計（ADR 0020）
+ * - `/api/stats`: 管理トークン（Bearer）が要る。訪問と利用の集計（ADR 0021）
  * - `/api/sessions`: 管理トークン（Bearer）が要る（ADR 0007）
  * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる
  * - それ以外: Web クライアント

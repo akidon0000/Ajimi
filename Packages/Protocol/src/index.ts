@@ -36,7 +36,11 @@ export type AgentCommand =
       fps?: number;
     }
   | { type: "stop"; reset?: boolean }
-  | { type: "ping" };
+  | { type: "ping" }
+  /** H.264 を出すか。WebRTC の閲覧者がいる間だけ true（ADR 0021） */
+  | { type: "video"; enabled: boolean }
+  /** 次のフレームをキーフレームにする。画面が止まっていても、今の画面を 1 枚出す */
+  | { type: "keyframe" };
 
 /** Agent → Session Manager（バイナリのメッセージは画面の JPEG 1 枚） */
 export type AgentEvent =
@@ -57,11 +61,25 @@ export type SessionState =
   | "TERMINATED"
   | "FAILED";
 
+/** WebRTC で使う ICE サーバー（ブラウザの RTCIceServer と同じ形） */
+export type RtcIceServer = { urls: string[]; username?: string; credential?: string };
+
 /** Session Manager → ブラウザ（テキスト）。画面の JPEG はバイナリで流れる。 */
 export type ServerEvent =
   | { type: "session"; state: SessionState; message?: string }
   | { type: "screen"; width: number; height: number }
-  | { type: "error"; message: string };
+  | { type: "error"; message: string }
+  | { type: "offer"; sdp: string; iceServers: RtcIceServer[] }
+  | { type: "candidate"; candidate: string; mid: string }
+  /** WebRTC の映像が流れ始めた、または失敗した（JPEG に戻る） */
+  | { type: "rtc"; state: "connected" | "failed" };
+
+/** ブラウザ → Session Manager。WebRTC の取り決め。操作の InputEvent とは別に扱う。 */
+export type ClientSignal =
+  | { type: "rtcStart" }
+  | { type: "rtcStop" }
+  | { type: "answer"; sdp: string }
+  | { type: "candidate"; candidate: string; mid: string };
 
 /** 主催者が使う API */
 export type CreateSessionRequest = {
@@ -94,7 +112,7 @@ export type JoinResult =
   | { kind: "session"; session: SessionInfo }
   | { kind: "waiting"; ticket: string; ahead: number };
 
-/** 1 日分の集計。訪問は /api/join に新しく来た回数、セッションは端末を割り当てた回数（ADR 0020） */
+/** 1 日分の集計。訪問は /api/join に新しく来た回数、セッションは端末を割り当てた回数（ADR 0021） */
 export type StatsDay = {
   visits: number;
   uniqueVisitors: number;

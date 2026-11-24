@@ -15,7 +15,7 @@ const localDate = (now: Date) => now.toLocaleDateString("sv");
 const emptyDay = (): StatsDay => ({ visits: 0, uniqueVisitors: 0, sessions: 0, uniqueUsers: 0 });
 
 /**
- * アクセス数の集計（ADR 0020）。「訪問」は /api/join に新しく来た回数、「利用」は端末を割り当てられた回数。
+ * アクセス数の集計（ADR 0021）。「訪問」は /api/join に新しく来た回数、「利用」は端末を割り当てられた回数。
  * 同じ人の重複は、IP を日替わりでハッシュにして除く。IP そのものは保存しない。
  */
 export class Stats {

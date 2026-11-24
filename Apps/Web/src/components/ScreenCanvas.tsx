@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { InputEvent } from "@wis/protocol";
+import { latencyMeter } from "../rtc/latencyMeter";
 
 type Props = {
   width: number;
@@ -39,6 +40,7 @@ export function ScreenCanvas({ width, height, registerFrameSink, send, onMouseDo
               canvas.height = bitmap.height;
             }
             canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+            latencyMeter.markFrame();
           }
           bitmap.close();
         }
@@ -84,6 +86,7 @@ export function ScreenCanvas({ width, height, registerFrameSink, send, onMouseDo
         const p = normalized(event);
         activeRef.current = { id: event.pointerId, ...p };
         if (event.pointerType === "mouse") onMouseDown();
+        latencyMeter.markTap();
         send({ type: "touch", action: "touchStart", ...p, timestamp: Date.now() });
       }}
       onPointerMove={(event) => {

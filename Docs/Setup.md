@@ -81,6 +81,16 @@ flowchart TD
 
    `PORT` を変えているときは、ステップ 2 の転送先も同じポートにする。
 
+## WebRTC の中継（TURN）を使う
+
+映像は WebRTC で送り、つながらないときは JPEG に戻る（[ADR 0020](adr/0020-send-video-over-webrtc.md)）。会社の回線など、直接つながらない相手にも WebRTC で届けるには、Cloudflare の TURN を使う。無くても、STUN だけで動く。
+
+1. Cloudflare のダッシュボードの Realtime > TURN Server で、キーを作る。Key ID と API Token を控える。
+2. トンネルのトークンと同じ場所（`hq/secrets/web-ios-simulator/`）に、`turn-key-id` と `turn-api-token` を権限 600 で保存する。リポジトリにもチャットにも書かない。
+3. `Tools/run-tunnel.sh` から起動すると、2 つのファイルがあれば環境変数 `CLOUDFLARE_TURN_KEY_ID` と `CLOUDFLARE_TURN_API_TOKEN` として渡る。手で動かすときは、同じ環境変数を渡す。
+
+資格情報は、閲覧者が WebRTC を始めるたびに Session Manager が短命のものを発行する。発行できなかったときは、STUN だけで続ける。
+
 ## 人がやること（パスワードが要る）
 
 エージェントはこれらを行わない。必要になったら頼む。

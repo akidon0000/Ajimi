@@ -17,6 +17,14 @@ final class FrameStream {
     private let options: Options
     private let onScreen: (Int, Int) -> Void
     private let onFrame: (Data) -> Void
+    private let onVideo: (H264Frame) -> Void
+    private var encoder: H264Encoder?
+    private var videoEnabled = false
+    private var lastVideoAt = Date.distantPast
+    private var videoPending = false
+    private var keepaliveScheduled = false
+    /// 画面が止まっていても、このくらいの間隔で今の画面をキーフレームにして出す（取りこぼしからの回復）
+    private let keyframeInterval: TimeInterval = 2
     private let queue = DispatchQueue(label: "session.frames")
 
     private var lastFrameAt = Date.distantPast
@@ -24,11 +32,12 @@ final class FrameStream {
     private var lastSize = CGSize.zero
     private var running = false
 
-    init(device: AXSBDevice, options: Options, onScreen: @escaping (Int, Int) -> Void, onFrame: @escaping (Data) -> Void) throws {
+    init(device: AXSBDevice, options: Options, onScreen: @escaping (Int, Int) -> Void, onFrame: @escaping (Data) -> Void, onVideo: @escaping (H264Frame) -> Void) throws {
         framebuffer = try AXSBFramebuffer(device: device, pointSize: Self.screenPointSize(of: device))
         self.options = options
         self.onScreen = onScreen
         self.onFrame = onFrame
+        self.onVideo = onVideo
     }
 
     /// アクセシビリティのツリーの根の大きさ（端末のポイント単位）。
@@ -46,7 +55,10 @@ final class FrameStream {
     func start() {
         queue.sync { running = true }
         framebuffer.frameHandler = { [weak self] in
-            self?.queue.async { self?.pump() }
+            self?.queue.async {
+                self?.encodeVideo()
+                self?.pump()
+            }
         }
         framebuffer.start()
         queue.async { [weak self] in self?.pump(force: true) }
@@ -56,6 +68,71 @@ final class FrameStream {
         queue.sync { running = false }
         framebuffer.frameHandler = nil
         framebuffer.stop()
+        queue.sync {
+            encoder?.invalidate()
+            encoder = nil
+        }
+    }
+
+    /// WebRTC の閲覧者がいる間だけ H.264 を出す（ADR 0020）。入るときは、すぐキーフレームを 1 枚出す。
+    func setVideo(_ enabled: Bool) {
+        queue.async { [weak self] in
+            guard let self else { return }
+            videoEnabled = enabled
+            if enabled {
+                if encoder == nil { encoder = H264Encoder(maxLongSide: options.maxLongSide, onFrame: onVideo) }
+                encoder?.requestKeyframe()
+                encodeVideo(force: true)
+            } else {
+                encoder?.invalidate()
+                encoder = nil
+            }
+        }
+    }
+
+    /// 次のフレームをキーフレームにして、止まっている画面でも、今の画面を 1 枚出す。
+    func requestKeyframe() {
+        queue.async { [weak self] in
+            guard let self, videoEnabled else { return }
+            encoder?.requestKeyframe()
+            encodeVideo(force: true)
+        }
+    }
+
+    private func encodeVideo(force: Bool = false) {
+        guard running, videoEnabled, let encoder, let surface = framebuffer.surface else { return }
+        let now = Date()
+        let wait = 0.9 / Double(options.fps) - now.timeIntervalSince(lastVideoAt)
+        if !force, wait > 0 {
+            // 間引いた更新は捨てずに、1 枚にまとめてあとで出す（アニメーションの最後の更新が映像に残らないのを防ぐ）
+            guard !videoPending else { return }
+            videoPending = true
+            queue.asyncAfter(deadline: .now() + wait) { [weak self] in
+                self?.videoPending = false
+                self?.encodeVideo()
+            }
+            return
+        }
+        lastVideoAt = now
+        encoder.encode(surface: surface)
+        scheduleKeepalive()
+    }
+
+    /// 更新が無いまま keyframeInterval 経ったら、今の画面をもう 1 回出す（キーフレームは encoder が同じ間隔で付ける）。
+    /// タイマーは 1 つだけ。更新が続いている間は、残りの時間で張り直す。
+    private func scheduleKeepalive() {
+        guard !keepaliveScheduled else { return }
+        keepaliveScheduled = true
+        queue.asyncAfter(deadline: .now() + keyframeInterval) { [weak self] in
+            guard let self else { return }
+            keepaliveScheduled = false
+            guard videoEnabled, running else { return }
+            if Date().timeIntervalSince(lastVideoAt) >= keyframeInterval - 0.05 {
+                encodeVideo(force: true)
+            } else {
+                scheduleKeepalive()
+            }
+        }
     }
 
     private func pump(force: Bool = false) {

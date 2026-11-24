@@ -20,8 +20,13 @@ export const config = {
   idleSeconds: number(env.IDLE_SECONDS, 60),
   /** 同時に動かせるセッション（端末）の数。1 台あたり数 GB のメモリを使う（ADR 0011） */
   maxSessions: number(env.MAX_SESSIONS, 1),
+  /** 端末の名前の番号をずらす（既定 0）。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うために使う */
+  deviceSlotOffset: number(env.DEVICE_SLOT_OFFSET, 0),
+  /** Cloudflare の TURN（ADR 0021）。両方あれば使う。無ければ STUN だけ。 */
+  turnKeyId: env.CLOUDFLARE_TURN_KEY_ID,
+  turnApiToken: env.CLOUDFLARE_TURN_API_TOKEN,
   /** 1 にすると、トップ（/）を開いた人に端末を 1 台ずつ割り当てる */
-  /** 集計の保存先（ADR 0020） */
+  /** 集計の保存先（ADR 0021） */
   statsFile: env.STATS_FILE ?? join(repositoryRoot, "Services/SessionManager/.data/stats.json"),
   join: env.JOIN === "1",
   /** 名前付きトンネルのトークン（Cloudflare の Zero Trust で作る）。あれば PUBLIC_URL も要る（ADR 0012） */

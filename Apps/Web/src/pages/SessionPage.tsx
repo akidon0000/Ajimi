@@ -40,10 +40,16 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
     sinkRef.current = sink;
     if (lastFrameRef.current) sink(lastFrameRef.current);
   }, []);
-  const { state, message, screen, send, video } = useSimulatorSocket(sessionId, (jpeg) => {
-    lastFrameRef.current = jpeg;
-    sinkRef.current?.(jpeg);
-  });
+  // ?watch=1 は見るだけ。入力もキーボードも出さない（ADR 0022）
+  const watch = new URLSearchParams(window.location.search).get("watch") === "1";
+  const { state, message, screen, send, video } = useSimulatorSocket(
+    sessionId,
+    (jpeg) => {
+      lastFrameRef.current = jpeg;
+      sinkRef.current?.(jpeg);
+    },
+    watch,
+  );
   const keyboardRef = useRef<HTMLTextAreaElement>(null);
 
   const finished = state === "TERMINATED" || state === "FAILED";
@@ -96,7 +102,8 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
         )}
       </div>
 
-      {!finished && (
+      {watch && !finished && <div className="controls"><span className="muted">見るだけ</span><span className={`dot ${state}`} title={label[state] ?? state} /></div>}
+      {!watch && !finished && (
         <div className="controls">
           <DeviceButtonBar
             send={send}
@@ -115,7 +122,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
           <span className={`dot ${state}`} title={label[state] ?? state} />
         </div>
       )}
-      <KeyboardCatcher ref={keyboardRef} send={send} />
+      {!watch && <KeyboardCatcher ref={keyboardRef} send={send} />}
     </div>
   );
 }

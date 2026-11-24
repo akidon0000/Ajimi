@@ -42,6 +42,8 @@ type Session = {
   message?: string;
   createdAt: Date;
   viewers: Set<WebSocket>;
+  /** viewers のうち、見るだけの人（ADR 0022）。端末の状態・操作時刻・終了の判断には数えない */
+  watchers: Set<WebSocket>;
   /** WebRTC の閲覧者ごとの接続（閲覧者の WebSocket が鍵。ADR 0021） */
   peers: Map<WebSocket, ViewerPeerLike>;
   /** 使っている端末のスロット（0 から）。スロットごとに Agent と端末が 1 つ（ADR 0011） */
@@ -157,6 +159,7 @@ export class SessionManager {
       state: "CREATED",
       createdAt: new Date(),
       viewers: new Set(),
+      watchers: new Set(),
       peers: new Map(),
       slot,
       agent,
@@ -314,10 +317,14 @@ export class SessionManager {
 
   // MARK: ブラウザ
 
-  attach(session: Session, viewer: WebSocket): void {
+  attach(session: Session, viewer: WebSocket, watch = false): void {
     send(viewer, { type: "session", state: session.state, message: session.message });
     if (this.finished(session)) {
       viewer.close(1000, "finished");
+      return;
+    }
+    if (watch) {
+      this.attachWatcher(session, viewer);
       return;
     }
     session.viewers.add(viewer);
@@ -358,10 +365,31 @@ export class SessionManager {
     viewer.on("close", () => {
       this.stopPeer(session, viewer);
       session.viewers.delete(viewer);
-      if (session.viewers.size > 0 || session.state !== "CONNECTED") return;
+      if (this.participants(session) > 0 || session.state !== "CONNECTED") return;
       this.setState(session, "DISCONNECTED");
       // タブを閉じた人の端末は、すぐ空けて待っている人に回す（再読み込みの猶予だけ残す）
       session.idleTimer = setTimeout(() => void this.terminate(session.id, leaveReason), leaveGraceMs);
+    });
+  }
+
+  /** つないで操作する人の数（見るだけの人を除く） */
+  private participants(session: Session): number {
+    return session.viewers.size - session.watchers.size;
+  }
+
+  /**
+   * 見るだけの人（ADR 0022）。画面（JPEG）と状態は受け取るが、入力は捨てる。
+   * 操作時刻・状態・終了のタイマーには触らない。WebRTC も使わない（キーフレームの要求などで操作している人に影響しないため）。
+   */
+  private attachWatcher(session: Session, viewer: WebSocket): void {
+    session.viewers.add(viewer);
+    session.watchers.add(viewer);
+    if (session.screen) send(viewer, { type: "screen", ...session.screen });
+    if (session.lastFrame) viewer.send(session.lastFrame, { binary: true });
+    viewer.on("message", () => {}); // 何が来ても無視する
+    viewer.on("close", () => {
+      session.viewers.delete(viewer);
+      session.watchers.delete(viewer);
     });
   }
 
@@ -380,7 +408,7 @@ export class SessionManager {
         this.broadcast(session, { type: "session", state: session.state, message: event.message });
         break;
       case "ready":
-        this.setState(session, session.viewers.size > 0 ? "CONNECTED" : "READY", "接続できる");
+        this.setState(session, this.participants(session) > 0 ? "CONNECTED" : "READY", "接続できる");
         break;
       case "screen":
         session.screen = { width: event.width, height: event.height };
@@ -504,6 +532,7 @@ export class SessionManager {
     session.peers.clear();
     for (const viewer of session.viewers) viewer.close(1000, state.toLowerCase());
     session.viewers.clear();
+    session.watchers.clear();
     session.lastFrame = undefined;
     // 待っている人がいれば、すぐ確かめる（定期確認を待たない）
     setTimeout(() => this.pump(), 0);

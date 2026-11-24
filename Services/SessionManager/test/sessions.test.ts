@@ -93,7 +93,12 @@ async function setup(t: TestContext) {
     manager.attach(session, v as unknown as WebSocket);
     return v;
   };
-  return { agent, peers, manager, session, viewer };
+  const watcher = () => {
+    const v = new FakeViewer();
+    manager.attach(session, v as unknown as WebSocket, true);
+    return v;
+  };
+  return { agent, peers, manager, session, viewer, watcher };
 }
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
@@ -275,4 +280,54 @@ test("I3: peer が failed になって JPEG に戻るときも、最新の画面
   peers[0]!.connected = false;
   peers[0]!.events.onState("failed");
   assert.deepEqual(v.jpegs().map((b) => [...(b as Buffer)]), [[9]]);
+});
+
+test("ADR 0022: 見るだけの人は、画面を受け取るが、入力は端末に渡さない", async (t) => {
+  const { agent, session, viewer, watcher } = await setup(t);
+  viewer();
+  const w = watcher();
+  const before = agent.commands("touch").length;
+  w.say({ type: "touch", action: "tap", x: 0.5, y: 0.5 });
+  w.say({ type: "button", name: "home" });
+  assert.equal(agent.commands("touch").length, before);
+  assert.equal(agent.commands("button").length, 0);
+  assert.equal(session.watchers.size, 1);
+});
+
+test("ADR 0022: 見るだけの人は、操作時刻・状態・WebRTC に触らない", async (t) => {
+  const { session, peers, viewer, watcher } = await setup(t);
+  const v = viewer();
+  session.lastActivity = 12345;
+  const w = watcher();
+  w.say({ type: "rtcStart" });
+  await tick();
+  assert.equal(session.lastActivity, 12345);
+  assert.equal(session.state, "CONNECTED");
+  assert.equal(peers.length, 0);
+  v.say({ type: "touch", action: "tap", x: 0, y: 0 });
+  assert.notEqual(session.lastActivity, 12345);
+});
+
+test("ADR 0022: 操作している人が抜けたら、見るだけの人が残っていても端末を空ける方に進む", async (t) => {
+  const { session, viewer, watcher } = await setup(t);
+  const v = viewer();
+  watcher();
+  v.close();
+  assert.equal(session.state, "DISCONNECTED");
+  assert.ok(session.idleTimer);
+});
+
+test("ADR 0022: 見るだけの人が抜けても、操作している人の状態は変わらない", async (t) => {
+  const { session, viewer, watcher } = await setup(t);
+  viewer();
+  const w = watcher();
+  w.close();
+  assert.equal(session.state, "CONNECTED");
+  assert.equal(session.viewers.size, 1);
+});
+
+test("ADR 0022: 見るだけの人だけでは、READY のまま CONNECTED にならない", async (t) => {
+  const { session, watcher } = await setup(t);
+  watcher();
+  assert.equal(session.state, "READY");
 });

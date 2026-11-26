@@ -167,6 +167,9 @@ export function AdminPage() {
             <a className="button" href={active.url} target="_blank" rel="noreferrer">
               自分で開く
             </a>
+            <a className="button" href={`${active.url}?watch=1`} target="_blank" rel="noreferrer" title="入力は送らない。操作している人に影響しない">
+              見るだけ
+            </a>
             <button className="danger" disabled={busy} onClick={() => end(active.id)}>
               終了する
             </button>

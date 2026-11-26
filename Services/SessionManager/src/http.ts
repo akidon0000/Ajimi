@@ -67,7 +67,7 @@ function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse):
  * - `/api/join`: 誰でも（`join` が有効なときだけ）。端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
  * - `/api/stats`: 管理トークン（Bearer）が要る。訪問と利用の集計（ADR 0021）
  * - `/api/sessions`: 管理トークン（Bearer）が要る（ADR 0007）
- * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる
+ * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる。`?watch=1` は見るだけ（入力は捨てる。ADR 0022）
  * - それ以外: Web クライアント
  */
 export function createHttpServer(options: { sessions: SessionManager; adminToken: string; webDir: string; join: boolean; stats: Stats }): Server {
@@ -111,13 +111,14 @@ export function createHttpServer(options: { sessions: SessionManager; adminToken
 
   const viewers = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
   server.on("upgrade", (req, socket, head) => {
-    const match = new URL(req.url ?? "/", "http://x").pathname.match(/^\/ws\/([\w-]+)$/);
+    const url = new URL(req.url ?? "/", "http://x");
+    const match = url.pathname.match(/^\/ws\/([\w-]+)$/);
     const session = match ? sessions.get(match[1]!) : undefined;
     if (!session) {
       socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
       return;
     }
-    viewers.handleUpgrade(req, socket, head, (ws) => sessions.attach(session, ws));
+    viewers.handleUpgrade(req, socket, head, (ws) => sessions.attach(session, ws, url.searchParams.get("watch") === "1"));
   });
 
   return server;

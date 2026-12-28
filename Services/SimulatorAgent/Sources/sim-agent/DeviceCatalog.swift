@@ -13,6 +13,7 @@ enum DeviceCatalog {
         var dataPath: String?
 
         var booted: Bool { state == "Booted" }
+        var isShutdown: Bool { state == "Shutdown" }
     }
 
     private struct DeviceList: Decodable {

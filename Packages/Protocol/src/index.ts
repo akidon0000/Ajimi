@@ -24,6 +24,8 @@ export type InputEvent = TouchEvent | KeyEvent | TextInputEvent | ButtonEvent;
 
 /** Session Manager → Agent */
 export type AgentCommand =
+  /** 端末を消去し、起動とアプリの導入まで済ませる。アプリは起動しない（ADR 0023）。結果は同じ requestId で返る */
+  | { type: "prepare"; requestId: string; deviceName: string; deviceType?: string; appPath?: string }
   | {
       type: "start";
       /** 使う端末の名前。省略すると WebIOSSim（ADR 0011） */
@@ -35,7 +37,8 @@ export type AgentCommand =
       quality?: number;
       fps?: number;
     }
-  | { type: "stop"; reset?: boolean }
+  /** 映像と入力を止める。端末の消去は prepare で行う */
+  | { type: "stop" }
   | { type: "ping" }
   /** H.264 を出すか。WebRTC の閲覧者がいる間だけ true（ADR 0021） */
   | { type: "video"; enabled: boolean }
@@ -49,6 +52,8 @@ export type AgentEvent =
   | { type: "screen"; width: number; height: number }
   | { type: "error"; message: string; fatal?: boolean }
   | { type: "stopped" }
+  | { type: "prepared"; requestId: string; udid: string }
+  | { type: "prepareFailed"; requestId: string; message: string }
   | { type: "pong" };
 
 /** セッションの状態（設計書 5.1） */
@@ -125,3 +130,12 @@ export type StatsResponse = {
   total: StatsDay;
   days: (StatsDay & { date: string })[];
 };
+
+/**
+ * 端末 1 台の状態（ADR 0023）。貸せるのは AVAILABLE だけ。
+ * RESETTING は消去の順番待ち、PREPARING は消去・起動・導入の最中、BROKEN は続けて失敗して止めた端末。
+ */
+export type SlotState = "PREPARING" | "AVAILABLE" | "IN_USE" | "RESETTING" | "BROKEN";
+
+/** GET /api/slots（管理トークンが要る） */
+export type SlotInfo = { slot: number; state: SlotState; deviceName: string; since: string; message?: string };

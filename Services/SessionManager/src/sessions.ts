@@ -204,7 +204,7 @@ export class SessionManager {
     const session = this.get(id);
     if (!session || this.finished(session)) return false;
     // 端末は消去せず、起動したまま次の人に渡す（ADR 0019）。サンプル運用で Mac mini の負荷を抑えるため。
-    session.agent.send({ type: "stop", reset: false });
+    session.agent.send({ type: "stop" });
     this.finish(session, "TERMINATED", reason);
     this.releaseSlot(session.slot);
     return true;
@@ -215,7 +215,7 @@ export class SessionManager {
     if (this.scheduler) clearInterval(this.scheduler);
     for (const session of this.sessions.values()) {
       if (this.finished(session)) continue;
-      session.agent.send({ type: "stop", reset: false });
+      session.agent.send({ type: "stop" });
       this.finish(session, "TERMINATED", "サーバー停止のためセッション終了");
     }
     for (const agent of this.agents.values()) agent.close();

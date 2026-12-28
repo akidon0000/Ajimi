@@ -38,9 +38,9 @@
 
 ## 作業
 
-- [ ] 1. `lease.ts`、`localHost.ts` を作り、`sessions.ts` から端末と WebRTC の処理を移す。既存のテストの確かめる内容は変えない
-- [ ] 2. `balance.ts` と `machine.ts`
-- [ ] 3. `fleet.ts`。`sessions.ts` は `Fleet` から借りる
-- [ ] 4. `hostRegistry.ts`、`remoteHost.ts`、`hostLink.ts`、`join.ts`。本物の WebSocket で受付と Mac をつなぐテスト。偽の Mac 10 台、100 端末で、同じ端末を 2 人に渡さないことを確かめる
-- [ ] 5. API（`/api/hosts`、割り当て停止、無効化）と管理画面
-- [ ] 6. 同じ Mac で受付とホストを別々に動かし、実機の端末で確かめる。記録を直す
+- [x] 1. `lease.ts`、`localHost.ts` を作り、`sessions.ts` から端末と WebRTC の処理を移す。既存のテストの確かめる内容は変えない
+- [x] 2. `balance.ts` と `machine.ts`
+- [x] 3. `fleet.ts`。`sessions.ts` は `Fleet` から借りる
+- [x] 4. `hostRegistry.ts`、`remoteHost.ts`、`hostLink.ts`、`join.ts`。本物の WebSocket で受付と Mac をつなぐテスト。偽の Mac 10 台、100 端末で、同じ端末を 2 人に渡さないことを確かめる
+- [x] 5. API（`/api/hosts`、割り当て停止、無効化）と管理画面
+- [x] 6. 同じ Mac で受付とホストを別々に動かし、実機の端末で確かめる。記録を直す

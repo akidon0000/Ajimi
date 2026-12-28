@@ -1,3 +1,4 @@
+import { once } from "node:events";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import WebSocket from "ws";
@@ -29,7 +30,10 @@ export class AgentClient {
     await this.ensureProcess();
     await new Promise<void>((resolveOpen, reject) => {
       const socket = new WebSocket(`ws://127.0.0.1:${this.port}`);
-      socket.once("open", () => resolveOpen());
+      socket.once("open", () => {
+        this.socket = socket;
+        resolveOpen();
+      });
       socket.once("error", reject);
       socket.on("message", (data, isBinary) => {
         if (isBinary) {
@@ -43,10 +47,11 @@ export class AgentClient {
         }
       });
       socket.on("close", () => {
-        if (this.socket === socket) this.socket = undefined;
+        // 自分から閉じた接続や、つながらなかった接続の切断は知らせない（次の接続の切断と取り違えるため）
+        if (this.socket !== socket) return;
+        this.socket = undefined;
         this.handlers.onClose();
       });
-      this.socket = socket;
     });
   }
 
@@ -54,12 +59,18 @@ export class AgentClient {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify(command));
   }
 
+  /** 閉じて、起動した Agent を止める。このあと connect すると、新しい Agent を起動する。onClose は呼ばない */
   close(): void {
-    this.socket?.close();
+    const socket = this.socket;
+    this.socket = undefined;
+    socket?.close();
     this.child?.kill();
   }
 
   private async ensureProcess(): Promise<void> {
+    const stopping = this.child?.killed ? this.child : undefined;
+    // 止めている途中の Agent につながないよう、終わるのを待つ
+    if (stopping) await once(stopping, "exit");
     if (await this.reachable()) return;
     if (!existsSync(this.binary)) {
       throw new Error(`sim-agent が見つからない: ${this.binary}\n  make agent でビルドしてください`);

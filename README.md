@@ -27,8 +27,9 @@ http://localhost:8787/s/<セッション ID>
 
 - 管理画面でセッションを作り直せる。デモ URL が相手に渡すもの。セッション ID は推測できない長さで、終了すると使えなくなる。
 - 対象のアプリは、`make run APP_PATH=/path/to/MyApp.app`（Simulator 向けビルド）か `BUNDLE_ID=com.example.app`（入っているアプリ）で指定する。省略すると、ホーム画面から始まる。
-- 設定: `PORT`（既定 8787）、`TTL_SECONDS`（セッションの最大時間）、`IDLE_SECONDS`（つないでいる人の操作が止まったままの時間。過ぎたら終了し、端末は消去せず起動したまま待機列の次の人に渡す（ADR 0019）。既定 60。誰もつないでいなくなった場合は、別に 60 秒の猶予のあと同じように渡す）、`WIS_RUNTIME`（`iOS-27-0` のように OS を固定）、`JOIN=1`（トップを開いた人に端末を 1 台ずつ割り当てる。`make tunnel` は有効）、`MAX_SESSIONS`（同時の端末の数、既定 1）、`DEVICE_TYPE`（機種、既定 `iPhone 17 Pro`）、`TUNNEL_TOKEN` と `PUBLIC_URL`（URL を固定する。Docs/Setup.md）、`STATS_FILE`（アクセス数の保存先。管理画面に出る。ADR 0021）、`CLOUDFLARE_TURN_KEY_ID` と `CLOUDFLARE_TURN_API_TOKEN`（WebRTC の中継に使う Cloudflare の TURN。無ければ STUN だけ。ADR 0021）、`DEVICE_SLOT_OFFSET`（端末の名前の番号をずらす。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うため。既定 0）。
-- 専用の端末（名前 `WebIOSSim`）を 1 台作って使う。キーボードは英語だけにし、終了時に初期化する。
+- 設定: `PORT`（既定 8787）、`TTL_SECONDS`（セッションの最大時間）、`IDLE_SECONDS`（つないでいる人の操作が止まったままの時間。過ぎたら終了し、端末を消去する（ADR 0023）。既定 60。誰もつないでいなくなった場合は、別に 60 秒の猶予のあと同じように終了する）、`WIS_RUNTIME`（`iOS-27-0` のように OS を固定）、`JOIN=1`（トップを開いた人に端末を 1 台ずつ割り当てる。`make tunnel` は有効）、`MAX_SESSIONS`（同時の端末の数、既定 1。2 以上にすると、返却された端末の準備を待たずに次の人へ渡せる）、`DEVICE_TYPE`（機種、既定 `iPhone 17 Pro`）、`TUNNEL_TOKEN` と `PUBLIC_URL`（URL を固定する。Docs/Setup.md）、`STATS_FILE`（アクセス数の保存先。管理画面に出る。ADR 0021）、`CLOUDFLARE_TURN_KEY_ID` と `CLOUDFLARE_TURN_API_TOKEN`（WebRTC の中継に使う Cloudflare の TURN。無ければ STUN だけ。ADR 0021）、`DEVICE_SLOT_OFFSET`（端末の名前の番号をずらす。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うため。既定 0）。
+- 専用の端末（名前 `WebIOSSim iPhone 17 Pro #1` など）を `MAX_SESSIONS` 台作って使う。起動時と、使い終わるたびに消去する。消去から貸せるようになるまで 1 台ずつ約 80 秒かかる（M4 の Mac mini の実測）。
+- `BUNDLE_ID` は、Safari（`com.apple.mobilesafari`）のような標準アプリだけに使える。自分で端末に入れたアプリは、消去で消える。自作のアプリは `APP_PATH` で指定する。
 - 日本語は、参加者の端末の IME で確定させた文字が、入力欄の末尾に入る（[ADR 0009](Docs/adr/0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md)）。
 - `make tunnel` の URL は、この Mac からは DNS が追いつくまで数分開けないことがある。外の端末からは開ける（[ADR 0010](Docs/adr/0010-publish-with-cloudflare-quick-tunnel.md)）。
 
@@ -41,7 +42,7 @@ http://localhost:8787/s/<セッション ID>
 | `Apps/Web/` | React + TypeScript。参加者の画面と主催者の画面 |
 | `Packages/Protocol/` | 3 者が共有するメッセージの型 |
 
-動作確認用に、`node Services/SessionManager/scripts/probe.ts <セッション URL> --tap 0.5,0.5` でターミナルからつなげる。
+動作確認用に、`node Services/SessionManager/scripts/probe.ts <セッション URL> --tap 0.5,0.5` でターミナルからつなげる。`scripts/reset-check.ts` は前の人のデータが残らないこと、`scripts/load-check.ts` は使用中の負荷を確かめる。
 
 ### 注意
 

@@ -50,3 +50,29 @@ button.danger { color: var(--danger); }
 .screen-box { position: relative; display: inline-flex; height: 100%; max-width: 100%; max-height: 100%; }
 /* WebRTC の映像は、下の Canvas と同じ箱に重ねる（入力は Canvas が受ける）。Canvas と同じ contain で見せる */
 .screen-box .live { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 28px; pointer-events: none; background: #000; }
+
+/* 管理画面の、Mac と端末の一覧 */
+.host + .host {
+  margin-top: 16px;
+}
+.host .row { align-items: center; }
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.slots li {
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  opacity: 0.6;
+}
+.slots .IN_USE,
+.slots .BROKEN {
+  opacity: 1;
+  font-weight: 600;
+}

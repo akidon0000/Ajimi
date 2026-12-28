@@ -41,7 +41,13 @@ flowchart LR
 | Session Manager | `main.ts` | 部品の組み立てと起動の順番 |
 | | `config.ts` | 環境変数の読み込み |
 | | `http.ts` | API、WebSocket の受け口、静的ファイル |
-| | `sessions.ts` | セッションの状態、タイマー、フレームの配信 |
+| | `sessions.ts` | セッションの状態、待機列、タイマー、JPEG の配信 |
+| | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
+| | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
+| | `localHost.ts` | 同じ Mac の端末。sim-agent と WebRTC の送信を束ねる |
+| | `machine.ts` | CPU、メモリ、電池の状態の読み取り |
+| | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
+| | `join.ts`、`hostLink.ts` | `make join` の側。受付につなぎ、命令どおりに端末を貸す |
 | | `slots.ts` | 端末の状態。返却された端末の消去と準備、貸し出し |
 | | `agent.ts` | sim-agent の起動と接続 |
 | | `tunnel.ts` | cloudflared の起動と、つながるまでの待ち |
@@ -51,6 +57,31 @@ flowchart LR
 | | `DeviceCatalog.swift` | 専用端末の作成、英語キーボードの設定 |
 | | `FrameStream.swift` | 画面の間引きと JPEG |
 | | `InputInjector.swift` | タッチ、ボタン、キー、文字入力 |
+
+## 複数の Mac
+
+端末は、受付（`make tunnel`）の Mac だけでなく、`make join` で参加した Mac にも載る（[ADR 0024](adr/0024-balance-by-load-across-macs.md)、[0025](adr/0025-hosts-connect-out-to-the-server.md)）。
+
+```mermaid
+flowchart LR
+  P["参加者のブラウザ"]
+  subgraph S["受付の Mac（make tunnel）"]
+    SM["sessions.ts<br/>セッション・待機列"] --> FL["fleet.ts / balance.ts<br/>貸す Mac を選ぶ"]
+    FL --> LH["localHost.ts<br/>この Mac の端末"]
+    FL --> RH["remoteHost.ts<br/>別の Mac の写し"]
+  end
+  subgraph M["別の Mac（make join）"]
+    HL["hostLink.ts"] --> LH2["localHost.ts<br/>この Mac の端末"]
+  end
+  P -- "操作・取り決め・JPEG" --> SM
+  HL -- "wss でつなぎに行く" --> RH
+  LH2 -. "映像（WebRTC）は直接" .-> P
+  LH -. "映像（WebRTC）" .-> P
+```
+
+- セッションは、端末がどの Mac にあるかを知らない。`lease.ts` の `Lease` を借りて使う。
+- 受付は、命令に番号を付ける。Mac が「ここまで処理した」と返すまで、その端末を空きとみなさない。古い報告で同じ端末を 2 人に貸さないため。
+- 接続が切れたら、新しい割り当てをすぐ止める。60 秒以内に戻ればセッションは続く。
 
 ## 文字入力
 
@@ -137,7 +168,7 @@ stateDiagram-v2
   AVAILABLE --> IN_USE: セッションに貸した
   IN_USE --> RESETTING: セッションが終了、または失敗
   AVAILABLE --> RESETTING: Agent との接続が切れた
-  BROKEN --> RESETTING: POST /api/slots/<番号>/retry
+  BROKEN --> RESETTING: POST /api/hosts/〈Mac〉/slots/〈番号〉/retry
 ```
 
 ## 通信の中身
@@ -163,5 +194,6 @@ flowchart TB
 
 - 管理トークンは起動のたびに作り、起動時に端末へ出す。
 - セッション ID は 128bit の乱数。終了したセッションには入れない。
+- 別の Mac は、参加用トークンで一度だけ登録し、以後は Mac ごとの鍵でつなぐ。受付には鍵のハッシュだけを置く。トークンは `.data/hosts.json`（本人だけが読める）にあり、ログには出さない。
 - Agent は 127.0.0.1 でしか待たないので、外からは Manager 経由でしか届かない。
 - 詳しい判断は [ADR 0007](adr/0007-protect-sessions-with-unguessable-url-and-admin-token.md)。

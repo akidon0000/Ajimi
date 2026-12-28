@@ -107,6 +107,8 @@ export type SessionInfo = {
   url: string;
   createdAt: string;
   message?: string;
+  /** 使っている端末（例: mac-mini #1）。管理者の一覧にだけ入る */
+  device?: string;
 };
 
 /**
@@ -139,3 +141,28 @@ export type SlotState = "PREPARING" | "AVAILABLE" | "IN_USE" | "RESETTING" | "BR
 
 /** GET /api/slots（管理トークンが要る） */
 export type SlotInfo = { slot: number; state: SlotState; deviceName: string; since: string; message?: string };
+
+/** 端末を載せる Mac の状態。割り当て先を決めるのに使う（ADR 0024） */
+export type MachineStatus = {
+  cores: number;
+  memoryGB: number;
+  /** CPU の使用率（0〜1） */
+  cpu: number;
+  /** メモリの空き（0〜1） */
+  memoryFree: number;
+  /** 電池で動いているときの残り（0〜1）。電源につながっていれば無い */
+  battery?: number;
+};
+
+/** 端末を載せる Mac 1 台（GET /api/hosts。管理トークンが要る） */
+export type HostInfo = {
+  id: string;
+  name: string;
+  /** 受付と同じ Mac */
+  local: boolean;
+  connected: boolean;
+  /** 割り当て停止。使用中の人は続けられるが、新しい人には貸さない */
+  paused: boolean;
+  slots: SlotInfo[];
+  machine: MachineStatus;
+};

@@ -1,4 +1,4 @@
-.PHONY: bootstrap setup install agent web run tunnel dev typecheck
+.PHONY: bootstrap setup install agent web run tunnel join dev typecheck
 
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
 
@@ -37,6 +37,11 @@ run: $(AGENT_BIN) Apps/Web/dist/index.html
 # URL を固定するには TUNNEL_TOKEN と PUBLIC_URL を渡す（名前付きトンネル。Docs/Setup.md）。
 tunnel: $(AGENT_BIN) Apps/Web/dist/index.html
 	TUNNEL=1 JOIN=1 caffeinate -dimsu node Services/SessionManager/src/main.ts
+
+# この Mac の端末を、別の Mac で動いている受付（make tunnel）に貸し出す。例: make join URL=https://ios.example.com
+# 載せる台数は、コアとメモリから決める。変えるときは DEVICES=2 を付ける。
+join: $(AGENT_BIN)
+	Tools/join.sh "$(URL)"
 
 # Web クライアントの開発サーバー（Session Manager は別に `node Services/SessionManager/src/main.ts` で動かす）。
 dev:

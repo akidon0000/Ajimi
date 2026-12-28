@@ -1,23 +1,29 @@
-import { AgentClient } from "./agent.ts";
 import { config } from "./config.ts";
 import { createHttpServer } from "./http.ts";
 import { cloudflareTurn, stunOnly } from "./ice.ts";
+import { Fleet } from "./fleet.ts";
+import { HostGateway } from "./hostGateway.ts";
+import { HostRegistry } from "./hostRegistry.ts";
+import { LocalHost } from "./localHost.ts";
+import { readMachine } from "./machine.ts";
 import { SessionManager } from "./sessions.ts";
 import { Stats } from "./stats.ts";
 import { startNamedTunnel, startQuickTunnel } from "./tunnel.ts";
 
 const stats = new Stats(config.statsFile);
 let publicUrl = config.publicUrl ?? `http://localhost:${config.port}`;
-// 端末のスロットごとに Agent を 1 つ起動する。ポートは agentPort + スロット番号（ADR 0011）。
-const sessions = new SessionManager((slot) => new AgentClient(config.agentPort + slot, config.agentBinary), () => publicUrl, {
+const fleet = new Fleet();
+const sessions = new SessionManager(fleet, () => publicUrl, {
   idleSeconds: config.idleSeconds,
-  maxSessions: config.maxSessions,
-  deviceSlotOffset: config.deviceSlotOffset,
+  deviceType: config.deviceType,
   iceServers: config.turnKeyId && config.turnApiToken ? cloudflareTurn({ keyId: config.turnKeyId, apiToken: config.turnApiToken }) : stunOnly,
-  joinDefaults: config.joinDefaults,
   stats,
 });
-const server = createHttpServer({ sessions, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats });
+if (config.maxSessions > 0) fleet.add(new LocalHost({ ...config.localHost, size: config.maxSessions, readMachine }).start());
+const registry = new HostRegistry(config.hostsFile);
+const gateway = new HostGateway({ fleet, registry, deviceType: config.deviceType });
+gateway.setPaused("local", registry.isPaused("local"));
+const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats });
 
 await new Promise<void>((done) => server.listen(config.port, "127.0.0.1", done));
 console.log(`Session Manager: http://127.0.0.1:${config.port}`);
@@ -42,7 +48,11 @@ if (config.tunnel) {
 }
 
 console.log(`管理画面: ${publicUrl}/#admin=${config.adminToken}`);
-if (config.join) console.log(`\n=== 参加 URL（開いた人に端末を 1 台ずつ割り当てる。同時に ${config.maxSessions} 台まで）===\n${publicUrl}/\n`);
+if (config.join) console.log(`\n=== 参加 URL（開いた人に端末を 1 台ずつ割り当てる。この Mac の端末は ${config.maxSessions} 台）===\n${publicUrl}/\n`);
+if (publicUrl.startsWith("https:")) {
+  // トークンはログに残さず、置き場所だけを出す
+  console.log(`別の Mac を足すには、その Mac で: make join URL=${publicUrl}\n  （初回だけ聞かれる参加用トークンは、この Mac で: jq -r .joinToken ${config.hostsFile}）\n`);
+}
 
 if (config.autoSession) {
   console.log("端末を準備している（20 秒ほどかかる）…");

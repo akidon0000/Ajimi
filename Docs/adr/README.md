@@ -27,13 +27,15 @@
 | 0014 | 同時に使う端末は 2 台までとし、超えた人は待機列に入れ、端末は初期化してから次の人に渡す | Accepted | 満員の 503 を待機列に置き換える（0011 の一部）。空きは 5 秒ごとに確かめる | [0014-queue-beyond-two-devices-and-reset-before-handover.md](0014-queue-beyond-two-devices-and-reset-before-handover.md) |
 | 0015 | 使われていない端末は 30 分で終了し、初期化してシミュレーターを止める | Superseded（操作の部分は 0016） | 誰もつないでいない、または入力が 30 分止まったら初期化 | [0015-shut-down-idle-devices-after-thirty-minutes.md](0015-shut-down-idle-devices-after-thirty-minutes.md) |
 | 0016 | つないでいる人の操作が 1 分止まったら、端末を初期化して次の待ち人に渡す | Accepted | 操作が 1 分止まると初期化して次の人へ。`IDLE_SECONDS` 既定 60 | [0016-hand-over-after-one-minute-without-input.md](0016-hand-over-after-one-minute-without-input.md) |
-| 0017 | 常時動かすのは、自宅の Mac mini の 1 台に絞る | Accepted | 複数の Mac に分けない。追加の費用もコードの変更も無い | [0017-run-on-one-always-on-mac-mini-at-home.md](0017-run-on-one-always-on-mac-mini-at-home.md) |
+| 0017 | 常時動かすのは、自宅の Mac mini の 1 台に絞る | Superseded（0024） | 複数の Mac に分けない。追加の費用もコードの変更も無い | [0017-run-on-one-always-on-mac-mini-at-home.md](0017-run-on-one-always-on-mac-mini-at-home.md) |
 | 0018 | 同時に使う端末は 1 台にする（MAX_SESSIONS の既定を 1 にする） | Accepted | 2 人目以降は待機列で順番に使う。0014 の 2 台の部分を置き換える | [0018-use-one-device-at-a-time.md](0018-use-one-device-at-a-time.md) |
 | 0019 | 終わった端末は消去せず、起動したまま次の人に渡す | Superseded（0023） | 消去と消去の待ちをやめる。0008 と 0014 の一部を置き換える（サンプル運用） | [0019-keep-device-booted-on-handover.md](0019-keep-device-booted-on-handover.md) |
 | 0020 | 映像は H.264 の WebRTC で送り、JPEG の WebSocket はフォールバックとして残す | Accepted | 遅延を減らすため。Agent は H.264 を渡し、Session Manager が配る。0005 の「後で決める」を置き換える | [0020-send-video-over-webrtc.md](0020-send-video-over-webrtc.md) |
 | 0021 | アクセス数を、訪問と利用に分けて日別に数える | Accepted | join と割り当てを数え、IP は日替わりのハッシュで重複を除く。管理画面に出す | [0021-count-visits-and-uses-per-day.md](0021-count-visits-and-uses-per-day.md) |
 | 0022 | 稼働中のセッションを、見るだけで観戦できるようにする | Accepted | `?watch=1` は入力を捨て、操作時刻・状態・WebRTC に触らない。管理画面にリンクを置く | [0022-watch-sessions-read-only.md](0022-watch-sessions-read-only.md) |
 | 0023 | 端末は返却のたびに消去し、準備の済んだ端末を渡す | Accepted | 0019 を置き換える。複製はデータが原本に漏れるので使わない | [0023-erase-and-prewarm-devices.md](0023-erase-and-prewarm-devices.md) |
+| 0024 | 複数の Mac で端末を貸し、使用中の割合と CPU の空きで振り分ける | Accepted | 0017 を置き換える。電池の Mac は最後に使い、メモリや電池が足りない Mac は避ける | [0024-balance-by-load-across-macs.md](0024-balance-by-load-across-macs.md) |
+| 0025 | 端末を載せる Mac から受付へつなぎ、Mac ごとの鍵で確かめる | Accepted | `make join`。映像は各 Mac から直接送る。切れて 60 秒で消去する | [0025-hosts-connect-out-to-the-server.md](0025-hosts-connect-out-to-the-server.md) |
 
 ### 状態
 

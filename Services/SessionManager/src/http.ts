@@ -3,6 +3,9 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { WebSocketServer } from "ws";
 import type { CreateSessionRequest, JoinRequest } from "@wis/protocol";
+import type { Fleet } from "./fleet.ts";
+import type { HostGateway } from "./hostGateway.ts";
+import { hostPath } from "./hostProtocol.ts";
 import type { SessionManager } from "./sessions.ts";
 import type { Stats } from "./stats.ts";
 
@@ -67,12 +70,13 @@ function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse):
  * - `/api/join`: 誰でも（`join` が有効なときだけ）。端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
  * - `/api/stats`: 管理トークン（Bearer）が要る。訪問と利用の集計（ADR 0021）
  * - `/api/sessions`: 管理トークン（Bearer）が要る（ADR 0007）
- * - `/api/slots`: 管理トークンが要る。端末の状態と、故障した端末のやり直し（ADR 0023）
+ * - `/api/hosts`: 管理トークンが要る。Mac と端末の状態、割り当て停止、登録の取り消し、故障した端末のやり直し（ADR 0023、0024）
+ * - `/hosts/connect`: 端末を載せる Mac がつなぐ WebSocket。Mac ごとの鍵が要る（ADR 0025）
  * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる。`?watch=1` は見るだけ（入力は捨てる。ADR 0022）
  * - それ以外: Web クライアント
  */
-export function createHttpServer(options: { sessions: SessionManager; adminToken: string; webDir: string; join: boolean; stats: Stats }): Server {
-  const { sessions, adminToken, webDir, join, stats } = options;
+export function createHttpServer(options: { sessions: SessionManager; fleet: Fleet; gateway: HostGateway; adminToken: string; webDir: string; join: boolean; stats: Stats }): Server {
+  const { sessions, fleet, gateway, adminToken, webDir, join, stats } = options;
 
   const api = async (req: IncomingMessage, res: ServerResponse, pathname: string) => {
     if (req.headers.authorization !== `Bearer ${adminToken}`) throw new HttpError(401, "管理トークンが違う");
@@ -81,10 +85,19 @@ export function createHttpServer(options: { sessions: SessionManager; adminToken
     if (pathname === "/api/sessions" && req.method === "POST") {
       return json(res, 201, await sessions.create((await readJson(req)) as CreateSessionRequest));
     }
-    if (pathname === "/api/slots" && req.method === "GET") return json(res, 200, sessions.slots());
-    const retry = pathname.match(/^\/api\/slots\/(\d+)\/retry$/);
+    if (pathname === "/api/hosts" && req.method === "GET") return json(res, 200, fleet.list());
+    const retry = pathname.match(/^\/api\/hosts\/([\w-]+)\/slots\/(\d+)\/retry$/);
     if (retry && req.method === "POST") {
-      if (!sessions.retrySlot(Number(retry[1]))) throw new HttpError(409, "故障した端末ではない");
+      if (!fleet.get(retry[1]!)?.retry(Number(retry[2]))) throw new HttpError(409, "故障した端末ではない");
+      return json(res, 200, { ok: true });
+    }
+    const host = pathname.match(/^\/api\/hosts\/([\w-]+)(?:\/(pause|resume))?$/);
+    if (host && req.method === "POST" && host[2]) {
+      if (!gateway.setPaused(host[1]!, host[2] === "pause")) throw new HttpError(404, "Mac がない");
+      return json(res, 200, { ok: true });
+    }
+    if (host && req.method === "DELETE" && !host[2]) {
+      if (!gateway.revoke(host[1]!)) throw new HttpError(404, "登録した Mac がない");
       return json(res, 200, { ok: true });
     }
     const match = pathname.match(/^\/api\/sessions\/([\w-]+)$/);
@@ -119,6 +132,7 @@ export function createHttpServer(options: { sessions: SessionManager; adminToken
   const viewers = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
   server.on("upgrade", (req, socket, head) => {
     const url = new URL(req.url ?? "/", "http://x");
+    if (url.pathname === hostPath) return gateway.handleUpgrade(req, socket, head);
     const match = url.pathname.match(/^\/ws\/([\w-]+)$/);
     const session = match ? sessions.get(match[1]!) : undefined;
     if (!session) {

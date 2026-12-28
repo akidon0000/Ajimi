@@ -60,6 +60,9 @@ type Session = {
 /** 遅いブラウザにはこれ以上ためない。超えたらフレームを捨てる（遅延をためない）。 */
 const maxBufferedBytes = 1_000_000;
 
+/** 参加者のブラウザから、Agent に渡してよい種類 */
+const inputTypes = new Set<string>(["touch", "keyDown", "keyUp", "textInput", "button"] satisfies InputEvent["type"][]);
+
 const send = (viewer: WebSocket, event: ServerEvent) => viewer.send(JSON.stringify(event));
 
 /** 端末の機種。全部この機種にそろえる（ADR 0011）。DEVICE_TYPE で変えられる。 */
@@ -331,12 +334,13 @@ export class SessionManager {
     const signalTypes = new Set(["rtcStart", "rtcStop", "answer", "candidate"]);
     viewer.on("message", (data, isBinary) => {
       if (isBinary) return;
-      let message: { type?: string };
+      let message: { type?: string } | null;
       try {
-        message = JSON.parse(data.toString()) as { type?: string };
+        message = JSON.parse(data.toString()) as { type?: string } | null;
       } catch {
         return; // 壊れたメッセージは捨てる
       }
+      if (!message) return;
       // WebRTC の取り決めは、入力とは別に扱う（Agent には渡さない）
       if (message.type && signalTypes.has(message.type)) {
         const signal = message as Record<string, unknown>;
@@ -352,7 +356,8 @@ export class SessionManager {
         });
         return;
       }
-      if (session.state !== "CONNECTED") return;
+      // 操作だけを渡す。Agent は端末を消す命令（prepare）なども受けるので、知らない種類は通さない
+      if (session.state !== "CONNECTED" || !inputTypes.has(message.type ?? "")) return;
       session.lastActivity = Date.now();
       session.agent.send(message as InputEvent);
     });

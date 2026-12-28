@@ -410,3 +410,18 @@ test("準備した機種と違う機種は、断る", async (t) => {
   await assert.rejects(manager.create({ deviceType: "iPhone Air" }), /iPhone 17 Pro/);
   assert.equal(manager.slots()[0]!.state, "AVAILABLE");
 });
+
+test("参加者が送れるのは操作の入力だけ。端末の準備や終了の命令は Agent に渡さない", async (t) => {
+  const { agent, viewer } = await setup(t);
+  const v = viewer();
+  const before = agent.sent.length;
+  v.say({ type: "prepare", requestId: "x", deviceName: "iPhone 17" });
+  v.say({ type: "start", appPath: "/tmp/x.app" });
+  v.say({ type: "stop" });
+  v.say({ type: "video", enabled: false });
+  v.say({ type: "ping" });
+  v.say(null);
+  assert.equal(agent.sent.length, before);
+  for (const type of ["touch", "keyDown", "keyUp", "textInput", "button"]) v.say({ type });
+  assert.equal(agent.sent.length, before + 5);
+});

@@ -43,6 +43,7 @@ export const config = {
   localHost: {
     name: env.HOST_NAME ?? hostname().replace(/\.local$/, ""),
     createAgent: (slot: number) => new AgentClient(agentPort + slot, agentBinary),
+    exclusive: (slot: number) => `agent-port ${agentPort + slot}`,
     deviceType: env.DEVICE_TYPE,
     /** 端末の名前の番号をずらす（既定 0）。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うために使う */
     deviceSlotOffset: number(env.DEVICE_SLOT_OFFSET, 0),

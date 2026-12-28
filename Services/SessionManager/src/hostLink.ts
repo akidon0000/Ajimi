@@ -1,13 +1,12 @@
 import WebSocket from "ws";
 import { closeCodes, encodeJpeg, hostPath, hostProtocolVersion, joinTokenHeader, type HostCommand, type HostMessage } from "./hostProtocol.ts";
+import { LatestFrameSender } from "./latestFrame.ts";
 import type { Lease, LeasePeer } from "./lease.ts";
 import type { LocalHost } from "./localHost.ts";
 
 const aliveIntervalMs = 5_000;
 const staleMs = 15_000;
 const maxRetryMs = 10_000;
-/** 受付への送信がこれ以上たまったら、JPEG を捨てる（遅延をためない） */
-const maxBufferedBytes = 1_000_000;
 
 /** 受付の URL から、つなぐ先を作る。別の Mac とは、暗号化した接続でしかつながない */
 export function hostUrl(base: string): string {
@@ -41,11 +40,14 @@ type Held = {
   peers: Map<string, LeasePeer>;
   /** 受付が必ず知るべき出来事（種類ごとの最新）。切れる直前に送った分は届いたか分からないので、つなぎ直したら送り直す */
   latest: Map<string, HostMessage>;
+  frames: LatestFrameSender;
 };
 
 /** 端末を載せる Mac の側。受付へつなぎ、命令どおりに手元の端末を貸す（ADR 0025） */
 export class HostLink {
   private readonly options: HostLinkOptions;
+  /** 登録が済んだら捨てる。持ち続けると、登録を取り消されても自分で登録し直してしまう */
+  private joinToken?: string;
   private readonly held = new Map<string, Held>();
   private socket?: WebSocket;
   /** welcome を受けた。これまでは、hello のほかは送らない */
@@ -60,6 +62,7 @@ export class HostLink {
 
   constructor(options: HostLinkOptions) {
     this.options = options;
+    this.joinToken = options.joinToken;
   }
 
   start(): void {
@@ -87,9 +90,9 @@ export class HostLink {
   }
 
   private connect(): void {
-    const { url, key, joinToken, onFatal } = this.options;
+    const { url, key, onFatal } = this.options;
     const headers: Record<string, string> = { authorization: `Bearer ${key}` };
-    if (joinToken) headers[joinTokenHeader] = joinToken;
+    if (this.joinToken) headers[joinTokenHeader] = this.joinToken;
     const socket = new WebSocket(hostUrl(url), { headers, handshakeTimeout: 10_000 });
     this.socket = socket;
     this.lastSeen = Date.now();
@@ -143,6 +146,7 @@ export class HostLink {
       case "welcome":
         clearTimeout(this.releaseTimer);
         this.ready = true;
+        this.joinToken = undefined;
         this.failures = 0;
         this.ack = 0;
         console.log("[受付] つながった");
@@ -173,6 +177,7 @@ export class HostLink {
       case "input":
         return held.lease.input(command.event);
       case "jpeg":
+        if (!command.enabled) held.frames.cancel();
         return held.lease.setJpeg(command.enabled);
       case "peerOpen":
         return this.openPeer(command, held);
@@ -190,12 +195,18 @@ export class HostLink {
   private lend(id: string, slot: number): void {
     const lease = this.options.host.acquire(slot);
     if (!lease) return this.push({ type: "lost", lease: id, message: "端末が使えなくなっていた" });
+    const frames = new LatestFrameSender({
+      buffered: () => this.socket?.bufferedAmount ?? 0,
+      send: (jpeg) => {
+        if (this.ready) this.socket!.send(encodeJpeg(id, jpeg));
+      },
+    });
     const latest: Held["latest"] = new Map();
     const remember = (kind: string, message: HostMessage) => {
       latest.set(kind, message);
       this.push(message);
     };
-    this.held.set(id, { slot, lease, peers: new Map(), latest });
+    this.held.set(id, { slot, lease, peers: new Map(), latest, frames });
     lease.handlers = {
       onEvent: (event) => {
         const message: HostMessage = { type: "event", lease: id, event };
@@ -203,9 +214,7 @@ export class HostLink {
         else this.push(message);
       },
       onLost: (message) => remember("lost", { type: "lost", lease: id, message }),
-      onJpeg: (jpeg) => {
-        if (this.ready && this.socket!.bufferedAmount < maxBufferedBytes) this.socket!.send(encodeJpeg(id, jpeg));
-      },
+      onJpeg: (jpeg) => frames.push(jpeg),
     };
   }
 
@@ -228,6 +237,7 @@ export class HostLink {
   private release(id: string): void {
     const held = this.held.get(id);
     this.held.delete(id);
+    held?.frames.cancel();
     held?.lease.release();
   }
 

@@ -131,6 +131,9 @@ export function createHttpServer(options: { sessions: SessionManager; fleet: Fle
 
   const viewers = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
   server.on("upgrade", (req, socket, head) => {
+    // 誰でも送れるので、おかしな要求や切断で例外を出してプロセスを落とさない
+    socket.on("error", () => socket.destroy());
+    if (!URL.canParse(req.url ?? "/", "http://x")) return void socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
     const url = new URL(req.url ?? "/", "http://x");
     if (url.pathname === hostPath) return gateway.handleUpgrade(req, socket, head);
     const match = url.pathname.match(/^\/ws\/([\w-]+)$/);
@@ -139,7 +142,10 @@ export function createHttpServer(options: { sessions: SessionManager; fleet: Fle
       socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
       return;
     }
-    viewers.handleUpgrade(req, socket, head, (ws) => sessions.attach(session, ws, url.searchParams.get("watch") === "1"));
+    viewers.handleUpgrade(req, socket, head, (ws) => {
+      ws.on("error", (error) => console.warn(`[ws] 閲覧者の接続を切る: ${error.message}`)); // 続けて close が来る
+      sessions.attach(session, ws, url.searchParams.get("watch") === "1");
+    });
   });
 
   return server;

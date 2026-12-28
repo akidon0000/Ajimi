@@ -3,13 +3,14 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "
 import { dirname } from "node:path";
 
 type Stored = {
-  /** 新しい Mac を登録するときに 1 回だけ使う */
+  /** 新しい Mac を登録するときに要る。Mac の登録を取り消すと、新しいものに変わる */
   joinToken: string;
   hosts: { id: string; name: string; keyHash: string }[];
   /** 割り当て停止にした Mac の id */
   paused: string[];
 };
 
+const newJoinToken = () => randomBytes(24).toString("base64url");
 const sha256 = (value: string) => createHash("sha256").update(value).digest();
 
 /** 登録した Mac と、割り当て停止の保存（ADR 0025）。鍵はハッシュだけを持つ */
@@ -24,7 +25,7 @@ export class HostRegistry {
     if (file && existsSync(file)) {
       this.data = JSON.parse(readFileSync(file, "utf8")) as Stored;
     } else {
-      this.data = { joinToken: randomBytes(24).toString("base64url"), hosts: [], paused: [] };
+      this.data = { joinToken: newJoinToken(), hosts: [], paused: [] };
       this.save();
     }
   }
@@ -61,6 +62,8 @@ export class HostRegistry {
     const index = this.data.hosts.findIndex((h) => h.id === id);
     if (index < 0) return false;
     this.data.hosts.splice(index, 1);
+    // 取り消した Mac が、前のトークンで登録し直せないようにする
+    this.data.joinToken = newJoinToken();
     this.data.paused = this.data.paused.filter((p) => p !== id);
     this.save();
     return true;

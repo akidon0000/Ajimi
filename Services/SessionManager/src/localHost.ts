@@ -1,6 +1,7 @@
 import type { ClientSignal, HostInfo, InputEvent, MachineStatus, RtcIceServer } from "@wis/protocol";
 import type { AgentClient } from "./agent.ts";
 import { noHandlers, type DeviceHost, type Lease, type LeasePeer, type PeerHandlers } from "./lease.ts";
+import { claimDevices } from "./deviceLocks.ts";
 import { createViewerPeer, type PeerFactory, type ViewerPeerLike } from "./peer.ts";
 import { SlotPool } from "./slots.ts";
 
@@ -25,6 +26,8 @@ export type LocalHostOptions = {
   /** 貸したときに起動するアプリ */
   bundleId?: string;
   createPeer?: PeerFactory;
+  /** 端末とポートを、この Mac でこのプロセスだけが使うようにする名前。省くと確かめない（テスト用） */
+  exclusive?: (slot: number) => string;
   /** Mac の状態の読み取り。省くと、いつも空いていることにする（テスト用） */
   readMachine?: () => Promise<MachineStatus>;
 };
@@ -39,6 +42,7 @@ export class LocalHost implements DeviceHost {
   private readonly options: LocalHostOptions;
   private readonly deviceType: string;
   private machine: MachineStatus = { cores: 1, memoryGB: 1, cpu: 0, memoryFree: 1 };
+  private readonly unlock?: () => void;
   private readonly machineTimer?: NodeJS.Timeout;
 
   constructor(options: LocalHostOptions) {
@@ -46,10 +50,13 @@ export class LocalHost implements DeviceHost {
     this.id = options.id ?? "local";
     this.name = options.name ?? this.id;
     this.deviceType = options.deviceType ?? defaultDeviceType;
+    const slots = Array.from({ length: options.size }, (_, slot) => slot);
+    const deviceName = (slot: number) => slotDeviceName(slot + (options.deviceSlotOffset ?? 0), this.deviceType);
+    if (options.exclusive) this.unlock = claimDevices(slots.flatMap((slot) => [deviceName(slot), options.exclusive!(slot)]));
     this.pool = new SlotPool({
       size: options.size,
       createAgent: options.createAgent,
-      deviceName: (slot) => slotDeviceName(slot + (options.deviceSlotOffset ?? 0), this.deviceType),
+      deviceName,
       deviceType: this.deviceType,
       appPath: options.appPath,
       onChange: () => this.onChange(),
@@ -93,6 +100,7 @@ export class LocalHost implements DeviceHost {
   shutdown(): void {
     clearInterval(this.machineTimer);
     this.pool.shutdown();
+    this.unlock?.();
   }
 
   private async refreshMachine(): Promise<void> {

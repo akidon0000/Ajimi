@@ -45,6 +45,8 @@ flowchart LR
 | | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
 | | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
 | | `localHost.ts` | 同じ Mac の端末。sim-agent と WebRTC の送信を束ねる |
+| | `deviceLocks.ts` | 同じ Mac の別のプロセスと、端末やポートが重ならないようにする |
+| | `latestFrame.ts` | 遅い相手に、途中の画面を捨てて最後の 1 枚を届ける |
 | | `machine.ts` | CPU、メモリ、電池の状態の読み取り |
 | | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
 | | `join.ts`、`hostLink.ts` | `make join` の側。受付につなぎ、命令どおりに端末を貸す |
@@ -146,6 +148,8 @@ stateDiagram-v2
   CONNECTED --> TERMINATED: 終了、または TTL
   CREATED --> FAILED
   STARTING --> FAILED: 端末や Agent のエラー
+  STARTING --> FAILED: 90 秒たっても起動しない
+  READY --> TERMINATED: 参加者が 60 秒いない
   READY --> FAILED: Agent との接続が切れた
   CONNECTED --> FAILED: Agent との接続が切れた
   TERMINATED --> [*]

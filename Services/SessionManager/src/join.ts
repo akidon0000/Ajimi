@@ -11,7 +11,7 @@ import { LocalHost } from "./localHost.ts";
 import { readMachine } from "./machine.ts";
 
 const url = process.argv[2];
-const usage = (message: string) => {
+const usage = (message: string): never => {
   console.error(message);
   process.exit(1);
 };
@@ -31,7 +31,13 @@ function loadKey(file: string): string {
 }
 
 const size = config.devices ?? recommendedDevices(cpus().length, totalmem() / 1024 ** 3);
-const host = new LocalHost({ ...config.localHost, size, readMachine });
+const host = (() => {
+  try {
+    return new LocalHost({ ...config.localHost, size, readMachine });
+  } catch (error) {
+    return usage(error instanceof Error ? error.message : String(error));
+  }
+})();
 const link = new HostLink({
   url: url!,
   key: loadKey(config.hostKeyFile),

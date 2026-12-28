@@ -354,3 +354,16 @@ test("返却の前に出た古い報告で「空き」と言われても、も�
   status("AVAILABLE", 2);
   assert.ok(host.acquire());
 });
+
+test("切れている間に登録を取り消した Mac は、参加用トークンを持っていても戻れない", async (t) => {
+  const { fleet, registry, gateway, url } = await startServer(t);
+  const token = registry.joinToken;
+  const { link, errors } = startHost(t, url, token);
+  await until(() => free(fleet) === 1, "登録");
+  link.disconnect();
+  await until(() => !fleet.list()[0]!.connected, "切断");
+  assert.equal(gateway.revoke(fleet.list()[0]!.id), true);
+  await until(() => errors.length === 1, "断られる");
+  assert.equal(fleet.list().length, 0);
+  assert.equal(registry.authenticate("another-key", token), undefined, "前のトークンでは、別の鍵でも登録できない");
+});

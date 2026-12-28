@@ -428,3 +428,68 @@ test("全員に WebRTC の映像が流れている間は、JPEG を受け取ら�
   w.close();
   assert.equal(session.jpeg, false);
 });
+
+test("起動中にタブを閉じた人の端末も、60 秒で空ける", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  agent.prepared();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const id = sessionId(await manager.join({}));
+  const v = new FakeViewer();
+  manager.attach(manager.get(id)!, v as unknown as WebSocket);
+  v.close();
+  agent.reply({ type: "ready", udid: "u" });
+  t.mock.timers.tick(60_000);
+  assert.equal(manager.get(id)!.state, "TERMINATED");
+});
+
+test("起動が終わらないセッションは、時間で失敗にして端末を空ける", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  agent.prepared();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const id = sessionId(await manager.join({}));
+  manager.attach(manager.get(id)!, new FakeViewer() as unknown as WebSocket);
+  t.mock.timers.tick(90_000);
+  assert.equal(manager.get(id)!.state, "FAILED");
+});
+
+test("起動が済んだら、起動の時間切れでは終わらない", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  agent.prepared();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const id = sessionId(await manager.join({}));
+  manager.attach(manager.get(id)!, new FakeViewer() as unknown as WebSocket);
+  agent.reply({ type: "ready", udid: "u" });
+  t.mock.timers.tick(90_000);
+  assert.equal(manager.get(id)!.state, "CONNECTED");
+});
+
+test("この Mac の端末を待つときは、別の Mac が空いても進まない", async (t) => {
+  const { agent, fleet, manager } = await setupPool(t, 1);
+  const other = new FakeAgent();
+  const remote = new LocalHost({ id: "other", size: 1, createAgent: () => other as unknown as AgentClient });
+  const info = remote.info.bind(remote);
+  remote.info = () => ({ ...info(), local: false });
+  fleet.add(remote.start());
+  await tick();
+  let ready = false;
+  void manager.whenAvailable(true).then(() => (ready = true));
+  other.prepared();
+  await tick();
+  assert.equal(ready, false);
+  agent.prepared();
+  await tick();
+  assert.equal(ready, true);
+});
+
+test("遅い閲覧者には途中の画面を捨てるが、最後の 1 枚は届ける", async (t) => {
+  const { agent, viewer } = await setup(t);
+  const v = viewer();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  v.bufferedAmount = 2_000_000;
+  agent.handlers.onFrame(jpegFrame(1));
+  agent.handlers.onFrame(jpegFrame(2));
+  assert.equal(v.jpegs().length, 0);
+  v.bufferedAmount = 0;
+  t.mock.timers.tick(200);
+  assert.deepEqual(v.jpegs().map((b) => [...(b as Buffer)]), [[2]]);
+});

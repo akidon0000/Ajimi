@@ -139,7 +139,7 @@ export type StatsResponse = {
  */
 export type SlotState = "PREPARING" | "AVAILABLE" | "IN_USE" | "RESETTING" | "BROKEN";
 
-/** GET /api/slots（管理トークンが要る） */
+/** 端末 1 台。GET /api/hosts の slots に入る */
 export type SlotInfo = { slot: number; state: SlotState; deviceName: string; since: string; message?: string };
 
 /** 端末を載せる Mac の状態。割り当て先を決めるのに使う（ADR 0024） */

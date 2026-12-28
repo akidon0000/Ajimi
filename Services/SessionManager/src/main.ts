@@ -55,8 +55,8 @@ if (publicUrl.startsWith("https:")) {
 }
 
 if (config.autoSession) {
-  console.log("端末を準備している（20 秒ほどかかる）…");
-  await sessions.whenAvailable();
+  console.log("端末を準備している（1 分半ほどかかる）…");
+  await sessions.whenAvailable(config.autoSession.appPath !== undefined);
   const info = await sessions.create(config.autoSession);
   console.log(`\n=== デモ URL（この URL を開くと操作できる）===\n${info.url}\n`);
 }

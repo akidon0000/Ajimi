@@ -20,13 +20,13 @@ async function setup(t: TestContext, size = 1) {
 }
 const total = (agents: FakeAgent[]) => agents.reduce((sum, a) => sum + a.prepares().length, 0);
 
-test("起動すると全部を準備し、同時は 2 台まで", async (t) => {
-  const { agents } = await setup(t, 3);
-  assert.equal(total(agents), 2);
+test("起動すると全部を順に準備し、同時は 1 台だけ", async (t) => {
+  const { agents } = await setup(t, 2);
+  assert.equal(total(agents), 1);
   agents[0]!.prepared();
   await tick();
-  assert.equal(total(agents), 3);
-  assert.equal(agents[2]!.prepares()[0]!.deviceName, "device 3");
+  assert.equal(total(agents), 2);
+  assert.equal(agents[1]!.prepares()[0]!.deviceName, "device 2");
 });
 
 test("準備が済むまで貸さない", async (t) => {
@@ -110,7 +110,7 @@ test("時間切れは失敗に数え、Agent を閉じる。遅れて届いた�
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { agent, state } = await setup(t);
   const old = agent.prepares()[0]!;
-  t.mock.timers.tick(180_000);
+  t.mock.timers.tick(300_000);
   await tick();
   assert.equal(agent.closed, 1);
   assert.equal(agent.prepares().length, 2);

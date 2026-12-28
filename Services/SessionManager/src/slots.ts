@@ -22,6 +22,7 @@ export type SlotPoolOptions = {
   appPath?: string;
   /** 端末の状態が変わるたびに呼ぶ */
   onChange: () => void;
+  /** 同時に準備する台数。準備中の端末は CPU を何コアも使うので、既定は 1 */
   maxPreparing?: number;
   maxFailures?: number;
   prepareTimeoutMs?: number;
@@ -41,9 +42,9 @@ export class SlotPool {
 
   constructor(options: SlotPoolOptions) {
     this.options = options;
-    this.maxPreparing = options.maxPreparing ?? 2;
+    this.maxPreparing = options.maxPreparing ?? 1;
     this.maxFailures = options.maxFailures ?? 3;
-    this.prepareTimeoutMs = options.prepareTimeoutMs ?? 180_000;
+    this.prepareTimeoutMs = options.prepareTimeoutMs ?? 300_000;
     this.slots = Array.from({ length: options.size }, (_, slot) => ({
       slot,
       state: "RESETTING" as const,
@@ -71,7 +72,7 @@ export class SlotPool {
   /** 返す。消去と準備が終わるまで、次の人には貸さない */
   release(index: number): void {
     const slot = this.slots[index];
-    if (slot?.state !== "IN_USE") return;
+    if (slot?.state !== "IN_USE" || this.stopped) return;
     this.watch(slot);
     // 準備の順番を待つ間も、映像と入力は止めておく
     slot.agent.send({ type: "stop" });

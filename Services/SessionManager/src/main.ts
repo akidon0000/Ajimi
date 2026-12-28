@@ -45,6 +45,8 @@ console.log(`管理画面: ${publicUrl}/#admin=${config.adminToken}`);
 if (config.join) console.log(`\n=== 参加 URL（開いた人に端末を 1 台ずつ割り当てる。同時に ${config.maxSessions} 台まで）===\n${publicUrl}/\n`);
 
 if (config.autoSession) {
+  console.log("端末を準備している（20 秒ほどかかる）…");
+  await sessions.whenAvailable();
   const info = await sessions.create(config.autoSession);
   console.log(`\n=== デモ URL（この URL を開くと操作できる）===\n${info.url}\n`);
 }

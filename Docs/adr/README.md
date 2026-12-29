@@ -33,6 +33,7 @@
 | 0020 | 映像は H.264 の WebRTC で送り、JPEG の WebSocket はフォールバックとして残す | Accepted | 遅延を減らすため。Agent は H.264 を渡し、Session Manager が配る。0005 の「後で決める」を置き換える | [0020-send-video-over-webrtc.md](0020-send-video-over-webrtc.md) |
 | 0021 | アクセス数を、訪問と利用に分けて日別に数える | Accepted | join と割り当てを数え、IP は日替わりのハッシュで重複を除く。管理画面に出す | [0021-count-visits-and-uses-per-day.md](0021-count-visits-and-uses-per-day.md) |
 | 0022 | 稼働中のセッションを、見るだけで観戦できるようにする | Accepted | `?watch=1` は入力を捨て、操作時刻・状態・WebRTC に触らない。管理画面にリンクを置く | [0022-watch-sessions-read-only.md](0022-watch-sessions-read-only.md) |
+| 0026 | サンプルアプリを同じリポジトリに置き、GitHub のブランチから取得する | Accepted | `Apps/Sample/` に置く。リポジトリ、ブランチ、フォルダで指定する。タグは追わない | [0026-keep-the-sample-app-in-this-repository.md](0026-keep-the-sample-app-in-this-repository.md) |
 
 ### 状態
 

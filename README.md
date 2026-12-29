@@ -39,6 +39,7 @@ http://localhost:8787/s/<セッション ID>
 | `Services/SimulatorAgent/` | Swift。Simulator の起動、画面（JPEG）、タッチ、キー入力。127.0.0.1 の WebSocket |
 | `Services/SessionManager/` | Node（TypeScript をそのまま実行）。HTTP、セッションの状態、トンネル |
 | `Apps/Web/` | React + TypeScript。参加者の画面と主催者の画面 |
+| `Apps/Sample/` | SwiftUI。push した変更が Web で触れることを見せるサンプルアプリ |
 | `Packages/Protocol/` | 3 者が共有するメッセージの型 |
 
 動作確認用に、`node Services/SessionManager/scripts/probe.ts <セッション URL> --tap 0.5,0.5` でターミナルからつなげる。

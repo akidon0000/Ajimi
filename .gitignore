@@ -20,6 +20,9 @@ apm_modules/
 # Serena MCP — ローカルのプロジェクト設定・キャッシュ
 /.serena/
 
+# Xcode の個人設定
+xcuserdata/
+
 # Node / Swift のビルド成果物
 node_modules/
 dist/

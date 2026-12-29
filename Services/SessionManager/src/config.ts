@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
 import { AgentClient } from "./agent.ts";
+import { AppStore } from "./appStore.ts";
 import { defaultDeviceType } from "./localHost.ts";
 
 /** リポジトリの直下 */
@@ -13,6 +14,8 @@ const number = (value: string | undefined, fallback: number) => (value ? Number(
 
 const agentPort = number(env.AGENT_PORT, 9100);
 const agentBinary = env.SIM_AGENT_BIN ?? join(repositoryRoot, "Services/SimulatorAgent/.build/release/sim-agent");
+
+const appStore = new AppStore(env.APP_STORE ?? join(repositoryRoot, "Services/SessionManager/.data/app"));
 
 /** 環境変数から読む設定。一覧と意味は README の「動かす」にある。 */
 export const config = {
@@ -47,9 +50,11 @@ export const config = {
     deviceType: env.DEVICE_TYPE,
     /** 端末の名前の番号をずらす（既定 0）。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うために使う */
     deviceSlotOffset: number(env.DEVICE_SLOT_OFFSET, 0),
-    appPath: env.APP_PATH,
+    /** APP_PATH があればそれを使い、無ければ make app でビルドしたものを使う（ADR 0027） */
+    app: env.APP_PATH ? { path: () => env.APP_PATH } : { path: () => appStore.current()?.path, watch: (onChange: () => void) => appStore.watch(onChange) },
     bundleId: env.BUNDLE_ID,
   },
+  appStore,
   deviceType: env.DEVICE_TYPE ?? defaultDeviceType,
   autoSession: env.AUTO_SESSION === "1"
     ? {

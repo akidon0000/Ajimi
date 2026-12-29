@@ -164,3 +164,102 @@ test("retry で故障から戻せる。そのほかの状態では何もしな�
   assert.equal(state(), "AVAILABLE");
   assert.equal(pool.retry(5), false);
 });
+
+/** アプリの版を差し替えられる組 */
+async function setupApp(t: TestContext, size = 1) {
+  const agents = Array.from({ length: size }, () => new FakeAgent());
+  let app = "/apps/1";
+  const pool = new SlotPool({
+    size,
+    createAgent: (slot) => agents[slot] as unknown as AgentClient,
+    deviceName: (slot) => `device ${slot + 1}`,
+    appPath: () => app,
+    onChange: () => {},
+  });
+  t.after(() => pool.shutdown());
+  pool.start();
+  await tick();
+  const finish = async (index: number) => {
+    agents[index]!.prepared();
+    await tick();
+  };
+  return {
+    agents,
+    pool,
+    finish,
+    states: () => pool.list().map((s) => s.state),
+    apps: (index: number) => agents[index]!.prepares().map((p) => p.appPath),
+    change: async (path: string) => {
+      app = path;
+      pool.appChanged();
+      await tick();
+    },
+  };
+}
+
+test("アプリが変わると、空いている端末を 1 台ずつ準備し直す。その間も、残りは貸せる", async (t) => {
+  const { pool, finish, states, apps, change } = await setupApp(t, 2);
+  await finish(0);
+  await finish(1);
+  await change("/apps/2");
+  assert.deepEqual(states(), ["PREPARING", "AVAILABLE"]);
+  await finish(0);
+  assert.deepEqual(states(), ["AVAILABLE", "PREPARING"]);
+  await finish(1);
+  assert.deepEqual(states(), ["AVAILABLE", "AVAILABLE"]);
+  assert.deepEqual([apps(0), apps(1)], [["/apps/1", "/apps/2"], ["/apps/1", "/apps/2"]]);
+  assert.equal(pool.acquire()!.appPath, "/apps/2");
+});
+
+test("使用中の端末は、アプリが変わっても触らない。返却されたら新しいアプリで準備する", async (t) => {
+  const { agents, pool, finish, states, apps, change } = await setupApp(t);
+  await finish(0);
+  assert.equal(pool.acquire()!.appPath, "/apps/1");
+  const sent = agents[0]!.sent.length;
+  await change("/apps/2");
+  assert.deepEqual(states(), ["IN_USE"]);
+  assert.equal(agents[0]!.sent.length, sent);
+  pool.release(0);
+  await tick();
+  assert.deepEqual(apps(0), ["/apps/1", "/apps/2"]);
+});
+
+test("準備の途中でアプリが変わったら、終わったあとに準備し直す", async (t) => {
+  const { finish, states, apps, change } = await setupApp(t);
+  await change("/apps/2");
+  assert.deepEqual(apps(0), ["/apps/1"]);
+  await finish(0);
+  assert.deepEqual(states(), ["PREPARING"]);
+  await finish(0);
+  assert.deepEqual(states(), ["AVAILABLE"]);
+  assert.deepEqual(apps(0), ["/apps/1", "/apps/2"]);
+});
+
+test("古いアプリの端末が残っていても、新しいアプリの端末から貸す", async (t) => {
+  const { pool, finish, change } = await setupApp(t, 3);
+  for (const slot of [0, 1, 2]) await finish(slot);
+  pool.acquire(0);
+  await change("/apps/2");
+  await finish(1);
+  pool.release(0);
+  await tick();
+  // 1 は新しい。2 は古いまま、または準備中
+  assert.equal(pool.acquire()!.appPath, "/apps/2");
+});
+
+test("新しいアプリを入れられずに故障したら、ほかの空き端末は古いアプリのまま残す。次のアプリで故障からも戻す", async (t) => {
+  const { agents, pool, finish, states, change } = await setupApp(t, 2);
+  await finish(0);
+  await finish(1);
+  await change("/apps/bad");
+  for (let i = 0; i < 3; i++) {
+    agents[0]!.prepareFailed("入れられない");
+    await tick();
+  }
+  assert.deepEqual(states(), ["BROKEN", "AVAILABLE"]);
+  assert.equal(pool.list()[0]!.message, "入れられない");
+  await change("/apps/3");
+  await finish(0);
+  await finish(1);
+  assert.deepEqual(states(), ["AVAILABLE", "AVAILABLE"]);
+});

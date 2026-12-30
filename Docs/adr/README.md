@@ -36,6 +36,7 @@
 | 0023 | 端末は返却のたびに消去し、準備の済んだ端末を渡す | Accepted | 0019 を置き換える。複製はデータが原本に漏れるので使わない | [0023-erase-and-prewarm-devices.md](0023-erase-and-prewarm-devices.md) |
 | 0024 | 複数の Mac で端末を貸し、使用中の割合と CPU の空きで振り分ける | Accepted | 0017 を置き換える。電池の Mac は最後に使い、メモリや電池が足りない Mac は避ける | [0024-balance-by-load-across-macs.md](0024-balance-by-load-across-macs.md) |
 | 0025 | 端末を載せる Mac から受付へつなぎ、Mac ごとの鍵で確かめる | Accepted | `make join`。映像は各 Mac から直接送る。切れて 60 秒で消去する | [0025-hosts-connect-out-to-the-server.md](0025-hosts-connect-out-to-the-server.md) |
+| 0027 | アプリの取得とビルドを受付と別のプロセスで行い、ファイルで切り替える | Accepted | `make app`。空いている端末から 1 台ずつ入れ替え、使用中の端末は返却されてから新しくなる | [0027-build-the-app-in-a-separate-process.md](0027-build-the-app-in-a-separate-process.md) |
 
 ### 状態
 

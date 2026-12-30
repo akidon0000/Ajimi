@@ -21,8 +21,8 @@ export type LocalHostOptions = {
   deviceType?: string;
   /** 端末の名前の番号をずらす。同じ Mac で別のインスタンスを動かすとき、端末が衝突しないようにする */
   deviceSlotOffset?: number;
-  /** 準備のときに入れるアプリ */
-  appPath?: string;
+  /** 準備のときに入れるアプリ。watch は、変わるたびに呼ぶ。戻り値を呼ぶとやめる */
+  app?: { path: () => string | undefined; watch?: (onChange: () => void) => () => void };
   /** 貸したときに起動するアプリ */
   bundleId?: string;
   createPeer?: PeerFactory;
@@ -44,6 +44,7 @@ export class LocalHost implements DeviceHost {
   private machine: MachineStatus = { cores: 1, memoryGB: 1, cpu: 0, memoryFree: 1 };
   private readonly unlock?: () => void;
   private readonly machineTimer?: NodeJS.Timeout;
+  private readonly unwatchApp?: () => void;
 
   constructor(options: LocalHostOptions) {
     this.options = options;
@@ -58,9 +59,10 @@ export class LocalHost implements DeviceHost {
       createAgent: options.createAgent,
       deviceName,
       deviceType: this.deviceType,
-      appPath: options.appPath,
+      appPath: options.app?.path,
       onChange: () => this.onChange(),
     });
+    this.unwatchApp = options.app?.watch?.(() => this.pool.appChanged());
     if (options.readMachine) {
       void this.refreshMachine();
       this.machineTimer = setInterval(() => void this.refreshMachine(), machineIntervalMs);
@@ -86,7 +88,7 @@ export class LocalHost implements DeviceHost {
       label: `${this.name} #${borrowed.slot + 1}`,
       deviceName: this.pool.list()[borrowed.slot]!.deviceName,
       deviceType: this.deviceType,
-      appPath: this.options.appPath,
+      appPath: borrowed.appPath,
       bundleId: this.options.bundleId,
       createPeer: this.options.createPeer ?? createViewerPeer,
       onRelease: () => this.pool.release(borrowed.slot),
@@ -99,6 +101,7 @@ export class LocalHost implements DeviceHost {
 
   shutdown(): void {
     clearInterval(this.machineTimer);
+    this.unwatchApp?.();
     this.pool.shutdown();
     this.unlock?.();
   }

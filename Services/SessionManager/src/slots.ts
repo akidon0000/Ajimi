@@ -8,6 +8,8 @@ type Slot = {
   since: Date;
   agent: AgentClient;
   message?: string;
+  /** 最後に準備したときのアプリ */
+  appPath?: string;
   /** 続けて失敗した回数。成功したら 0 に戻す */
   failures: number;
   /** 進めている準備。番号が違う返事は、時間切れになった古い準備のものなので無視する */
@@ -19,7 +21,8 @@ export type SlotPoolOptions = {
   createAgent: (slot: number) => AgentClient;
   deviceName: (slot: number) => string;
   deviceType?: string;
-  appPath?: string;
+  /** 準備のときに入れるアプリ。変わったら appChanged を呼ぶ */
+  appPath?: () => string | undefined;
   /** 端末の状態が変わるたびに呼ぶ */
   onChange: () => void;
   /** 同時に準備する台数。準備中の端末は CPU を何コアも使うので、既定は 1 */
@@ -61,12 +64,21 @@ export class SlotPool {
   }
 
   /** 準備の済んだ端末を 1 台貸す。番号を指定すると、その端末が空いているときだけ貸す。借りた側は agent.handlers を置き換えて使い、release で返す */
-  acquire(index?: number): { slot: number; agent: AgentClient } | undefined {
+  acquire(index?: number): { slot: number; agent: AgentClient; appPath?: string } | undefined {
     if (this.stopped) return undefined;
-    const slot = this.slots.find((s) => s.state === "AVAILABLE" && (index === undefined || s.slot === index));
+    const free = this.slots.filter((s) => s.state === "AVAILABLE" && (index === undefined || s.slot === index));
+    const slot = free.find((s) => !this.isStale(s)) ?? free[0];
     if (!slot) return undefined;
     this.setState(slot, "IN_USE");
-    return { slot: slot.slot, agent: slot.agent };
+    return { slot: slot.slot, agent: slot.agent, appPath: slot.appPath };
+  }
+
+  /** 入れるアプリが変わった。空いている端末から 1 台ずつ準備し直す。使用中の端末は、返却されたときに新しくなる */
+  appChanged(): void {
+    if (this.stopped) return;
+    // 前のアプリのせいで故障したのかもしれないので、やり直す
+    for (const slot of this.slots.filter((s) => s.state === "BROKEN" && this.isStale(s))) this.retry(slot.slot);
+    this.schedule();
   }
 
   /** 返す。消去と準備が終わるまで、次の人には貸さない */
@@ -132,12 +144,19 @@ export class SlotPool {
     this.schedule();
   }
 
-  /** 順番を待っている端末を、同時に maxPreparing 台まで準備する。返却の古いものから */
+  private isStale(slot: Slot): boolean {
+    return slot.appPath !== this.options.appPath?.();
+  }
+
+  /** 順番を待っている端末を、同時に maxPreparing 台まで準備する。返却の古いものから。手が空いたら、アプリの古い空き端末を準備し直す */
   private schedule(): void {
     if (this.stopped) return;
     const waiting = this.slots.filter((s) => s.state === "RESETTING").sort((a, b) => a.since.getTime() - b.since.getTime());
     const room = this.maxPreparing - this.slots.filter((s) => s.state === "PREPARING").length;
-    for (const slot of waiting.slice(0, Math.max(0, room))) void this.prepare(slot);
+    // 今のアプリで故障した端末があるなら、残りの空き端末まで壊さない
+    const failed = this.slots.some((s) => s.state === "BROKEN" && !this.isStale(s));
+    const stale = failed ? [] : this.slots.filter((s) => s.state === "AVAILABLE" && this.isStale(s));
+    for (const slot of [...waiting, ...stale].slice(0, Math.max(0, room))) void this.prepare(slot);
   }
 
   private async prepare(slot: Slot): Promise<void> {
@@ -150,6 +169,7 @@ export class SlotPool {
       this.fail(slot, "端末の準備が時間内に終わらなかった");
     }, this.prepareTimeoutMs);
     slot.attempt = { requestId, timer };
+    slot.appPath = this.options.appPath?.();
     this.setState(slot, "PREPARING", slot.message);
     try {
       await slot.agent.connect();
@@ -158,8 +178,8 @@ export class SlotPool {
       return;
     }
     if (slot.attempt?.requestId !== requestId) return;
-    const { deviceName, deviceType, appPath } = this.options;
-    slot.agent.send({ type: "prepare", requestId, deviceName: deviceName(slot.slot), deviceType, appPath });
+    const { deviceName, deviceType } = this.options;
+    slot.agent.send({ type: "prepare", requestId, deviceName: deviceName(slot.slot), deviceType, appPath: slot.appPath });
   }
 
   private fail(slot: Slot, message: string): void {

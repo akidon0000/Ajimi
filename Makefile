@@ -1,4 +1,4 @@
-.PHONY: bootstrap setup install agent web run tunnel join dev typecheck
+.PHONY: bootstrap setup install agent web run tunnel join app dev typecheck
 
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
 
@@ -42,6 +42,11 @@ tunnel: $(AGENT_BIN) Apps/Web/dist/index.html
 # 載せる台数は、コアとメモリから決める。変えるときは DEVICES=2 を付ける。
 join: $(AGENT_BIN)
 	Tools/join.sh "$(URL)"
+
+# GitHub のブランチの最新を取ってきてビルドし、端末に入れるアプリを切り替える。動いている受付は止めなくてよい。
+# 初回: make app APP_REPO=owner/name APP_BRANCH=main APP_DIR=.   2 回目から: make app
+app:
+	@node Services/SessionManager/src/updateApp.ts
 
 # Web クライアントの開発サーバー（Session Manager は別に `node Services/SessionManager/src/main.ts` で動かす）。
 dev:

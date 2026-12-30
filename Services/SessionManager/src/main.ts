@@ -6,6 +6,7 @@ import { HostGateway } from "./hostGateway.ts";
 import { HostRegistry } from "./hostRegistry.ts";
 import { LocalHost } from "./localHost.ts";
 import { readMachine } from "./machine.ts";
+import { PrService } from "./prService.ts";
 import { SessionManager } from "./sessions.ts";
 import { Stats } from "./stats.ts";
 import { startNamedTunnel, startQuickTunnel } from "./tunnel.ts";
@@ -23,7 +24,14 @@ if (config.maxSessions > 0) fleet.add(new LocalHost({ ...config.localHost, size:
 const registry = new HostRegistry(config.hostsFile);
 const gateway = new HostGateway({ fleet, registry, deviceType: config.deviceType });
 gateway.setPaused("local", registry.isPaused("local"));
-const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats });
+const prService = config.previews
+  ? new PrService({
+      ...config.previews,
+      sessions,
+      publicUrl: () => publicUrl,
+    })
+  : undefined;
+const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService });
 
 await new Promise<void>((done) => server.listen(config.port, "127.0.0.1", done));
 console.log(`Session Manager: http://127.0.0.1:${config.port}`);
@@ -54,6 +62,11 @@ if (publicUrl.startsWith("https:")) {
   console.log(`別の Mac を足すには、その Mac で: make join URL=${publicUrl}\n  （初回だけ聞かれる参加用トークンは、この Mac で: jq -r .joinToken ${config.hostsFile}）\n`);
 }
 
+if (prService) {
+  prService.start();
+  console.log(`\n=== PR プレビュー（${config.previews!.repo} の開いている PR を自動でビルド）===\n${publicUrl}/prs\n`);
+}
+
 if (config.autoSession) {
   console.log("端末を準備している（1 分半ほどかかる）…");
   await sessions.whenAvailable(config.autoSession.appPath !== undefined);
@@ -62,6 +75,7 @@ if (config.autoSession) {
 }
 
 const shutdown = () => {
+  prService?.stop();
   stats.flush();
   sessions.shutdown();
   server.close();

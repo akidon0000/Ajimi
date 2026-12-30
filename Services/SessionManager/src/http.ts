@@ -2,10 +2,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { WebSocketServer } from "ws";
-import type { CreateSessionRequest, JoinRequest } from "@wis/protocol";
+import type { CreateSessionRequest, JoinRequest, PrOpenRequest } from "@wis/protocol";
 import type { Fleet } from "./fleet.ts";
 import type { HostGateway } from "./hostGateway.ts";
 import { hostPath } from "./hostProtocol.ts";
+import type { PrService } from "./prService.ts";
 import type { SessionManager } from "./sessions.ts";
 import type { Stats } from "./stats.ts";
 
@@ -75,8 +76,17 @@ function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse):
  * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる。`?watch=1` は見るだけ（入力は捨てる。ADR 0022）
  * - それ以外: Web クライアント
  */
-export function createHttpServer(options: { sessions: SessionManager; fleet: Fleet; gateway: HostGateway; adminToken: string; webDir: string; join: boolean; stats: Stats }): Server {
-  const { sessions, fleet, gateway, adminToken, webDir, join, stats } = options;
+export function createHttpServer(options: {
+  sessions: SessionManager;
+  fleet: Fleet;
+  gateway: HostGateway;
+  adminToken: string;
+  webDir: string;
+  join: boolean;
+  stats: Stats;
+  prService?: PrService;
+}): Server {
+  const { sessions, fleet, gateway, adminToken, webDir, join, stats, prService } = options;
 
   const api = async (req: IncomingMessage, res: ServerResponse, pathname: string) => {
     if (req.headers.authorization !== `Bearer ${adminToken}`) throw new HttpError(401, "管理トークンが違う");
@@ -111,14 +121,30 @@ export function createHttpServer(options: { sessions: SessionManager; fleet: Fle
   const server = createServer(async (req, res) => {
     try {
       const { pathname } = new URL(req.url ?? "/", "http://x");
-      if (pathname === "/api/health") return json(res, 200, { ok: true, join });
+      if (pathname === "/api/health") return json(res, 200, { ok: true, join, previews: !!prService });
+      if (pathname === "/api/prs" && req.method === "GET") {
+        if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
+        return json(res, 200, prService.list());
+      }
+      const prOpen = pathname.match(/^\/api\/prs\/(\d+)\/open$/);
+      if (prOpen && req.method === "POST") {
+        if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
+        return json(res, 200, await prService.open(Number(prOpen[1]!), (await readJson(req)) as PrOpenRequest, clientIp(req)));
+      }
+      const prDetail = pathname.match(/^\/api\/prs\/(\d+)$/);
+      if (prDetail && req.method === "GET") {
+        if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
+        const info = prService.get(Number(prDetail[1]!));
+        if (!info) throw new HttpError(404, `PR #${prDetail[1]!} は見つからないか、すでに閉じています`);
+        return json(res, 200, info);
+      }
       if (pathname === "/api/join" && req.method === "POST") {
         if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
         return json(res, 201, await sessions.join((await readJson(req)) as JoinRequest, clientIp(req)));
       }
       const ticket = pathname.match(/^\/api\/join\/([\w-]+)$/);
       if (ticket && req.method === "GET") {
-        if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
+        if (!join && !prService) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
         return json(res, 200, sessions.status(ticket[1]!));
       }
       if (pathname.startsWith("/api/")) return await api(req, res, pathname);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { latencyMeter } from "../rtc/latencyMeter";
 import { DeviceButtonBar } from "../components/DeviceButtonBar";
 import { KeyboardCatcher, sendText } from "../components/KeyboardCatcher";
@@ -31,7 +31,7 @@ function StatsOverlay() {
   );
 }
 
-export function SessionPage({ sessionId }: { sessionId: string }) {
+export function SessionPage({ sessionId, header }: { sessionId: string; header?: ReactNode }) {
   const sinkRef = useRef<((jpeg: Blob) => void) | null>(null);
   // canvas ができる前に届いたフレーム（つないだ直後に再送される最後の 1 枚）を、sink の登録まで持っておく。
   // 画面が止まっていると次のフレームが来ないので、捨てると黒いままになる。
@@ -79,6 +79,7 @@ export function SessionPage({ sessionId }: { sessionId: string }) {
       className="stage"
       style={visible ? { position: "fixed", left: 0, right: 0, top: visible.top, height: visible.height } : undefined}
     >
+      {header}
       {new URLSearchParams(window.location.search).has("stats") && <StatsOverlay />}
       <div className="device">
         {screen && !finished ? (

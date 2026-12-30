@@ -1,4 +1,4 @@
-import type { CreateSessionRequest, HostInfo, JoinRequest, JoinResult, SessionInfo, StatsResponse } from "@wis/protocol";
+import type { CreateSessionRequest, HostInfo, JoinRequest, JoinResult, PrListResponse, PrOpenRequest, PrOpenResult, PrPreviewInfo, SessionInfo, StatsResponse } from "@wis/protocol";
 
 const KEY = "wis-admin-token";
 
@@ -41,9 +41,31 @@ export const api = {
 
 /** 認証の要らない API（参加者用）。 */
 export const publicApi = {
-  health: async (): Promise<{ ok: boolean; join?: boolean }> => {
+  health: async (): Promise<{ ok: boolean; join?: boolean; previews?: boolean }> => {
     const response = await fetch("/api/health");
     return response.json();
+  },
+  prs: async (): Promise<PrListResponse> => {
+    const response = await fetch("/api/prs");
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
+    return data as PrListResponse;
+  },
+  pr: async (number: number): Promise<PrPreviewInfo> => {
+    const response = await fetch(`/api/prs/${number}`);
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
+    return data as PrPreviewInfo;
+  },
+  openPr: async (number: number, request: PrOpenRequest): Promise<PrOpenResult> => {
+    const response = await fetch(`/api/prs/${number}/open`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    });
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
+    return data as PrOpenResult;
   },
   join: async (request: JoinRequest): Promise<JoinResult> => {
     const response = await fetch("/api/join", {

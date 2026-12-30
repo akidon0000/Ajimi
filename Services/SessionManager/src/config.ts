@@ -50,8 +50,12 @@ export const config = {
     deviceType: env.DEVICE_TYPE,
     /** 端末の名前の番号をずらす（既定 0）。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うために使う */
     deviceSlotOffset: number(env.DEVICE_SLOT_OFFSET, 0),
-    /** APP_PATH があればそれを使い、無ければ make app でビルドしたものを使う（ADR 0027） */
-    app: env.APP_PATH ? { path: () => env.APP_PATH } : { path: () => appStore.current()?.path, watch: (onChange: () => void) => appStore.watch(onChange) },
+    /** APP_PATH があればそれを使い、PR プレビュー時は未設定、無ければ make app でビルドしたものを使う（ADR 0027、0028） */
+    app: env.APP_PATH
+      ? { path: () => env.APP_PATH }
+      : env.PR_REPO
+        ? undefined
+        : { path: () => appStore.current()?.path, watch: (onChange: () => void) => appStore.watch(onChange) },
     bundleId: env.BUNDLE_ID,
   },
   appStore,
@@ -61,6 +65,18 @@ export const config = {
         appPath: env.APP_PATH,
         bundleId: env.BUNDLE_ID,
         ttlSeconds: number(env.TTL_SECONDS, 0),
+      }
+    : undefined,
+  /** PR ごとのプレビュー（ADR 0028）。PR_REPO=owner/name を指定すると有効になる */
+  previews: env.PR_REPO
+    ? {
+        repo: env.PR_REPO,
+        dir: env.PR_DIR ?? ".",
+        scheme: env.PR_SCHEME,
+        comment: env.PR_COMMENT === "1",
+        syncSeconds: number(env.PR_SYNC_SECONDS, 30),
+        keep: number(env.PR_KEEP, 100),
+        storeDir: env.PR_STORE ?? join(repositoryRoot, "Services/SessionManager/.data/previews"),
       }
     : undefined,
 };

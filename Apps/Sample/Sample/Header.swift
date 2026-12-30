@@ -23,6 +23,8 @@ struct Header<Accessory: View>: View {
         .padding(.bottom, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Theme.color, ignoresSafeAreaEdges: .top)
+        // Dark Mode の明るい色だと、白い文字が読みにくい。帯はいつもライトの色にする
+        .environment(\.colorScheme, .light)
     }
 }
 

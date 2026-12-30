@@ -16,9 +16,13 @@ struct SignInView: View {
                     SecureField("Password", text: $password)
                 }
                 if let message = account.errorMessage {
-                    Text(message)
-                        .font(.subheadline)
-                        .foregroundStyle(.red)
+                    Label {
+                        Text(message)
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle.fill")
+                            .foregroundStyle(.red)
+                    }
+                    .font(.subheadline)
                 }
                 Button {
                     account.signIn(name: name, password: password)
@@ -28,10 +32,10 @@ struct SignInView: View {
                         .foregroundStyle(Theme.onColor)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(Theme.color, in: .rect(cornerRadius: 14))
+                        .environment(\.colorScheme, .light)
                 }
                 Text("This is a demo account, already filled in. Don’t use your own password.")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
             }
             .padding(24)
         }

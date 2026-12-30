@@ -23,8 +23,11 @@ struct DrawingView: View {
 
     private var canvas: some View {
         Canvas { context, _ in
+            let style = StrokeStyle(lineWidth: 12, lineCap: .round, lineJoin: .round)
+            // 初めて線を描くときは準備に時間がかかり、その間の指の動きが抜ける。背景と同じ色の線で、先に済ませておく
+            context.stroke(path([CGPoint(x: 20, y: 20), CGPoint(x: 40, y: 30), CGPoint(x: 60, y: 20)]), with: .color(Color(.systemBackground)), style: style)
             for stroke in drawing.strokes {
-                context.stroke(path(stroke.points), with: .color(stroke.ink.color), style: .init(lineWidth: 12, lineCap: .round, lineJoin: .round))
+                context.stroke(path(stroke.points), with: .color(stroke.ink.color), style: style)
             }
         }
         .contentShape(.rect)
@@ -63,7 +66,7 @@ struct DrawingView: View {
                     Circle()
                         .fill(choice.color)
                         .padding(6)
-                        .overlay { if ink == choice { Circle().strokeBorder(.primary, lineWidth: 2.5) } }
+                        .overlay { if ink == choice { Circle().strokeBorder(Color.primary, lineWidth: 2.5) } }
                         .frame(width: 52, height: 52)
                 }
                 .accessibilityLabel(choice.rawValue)

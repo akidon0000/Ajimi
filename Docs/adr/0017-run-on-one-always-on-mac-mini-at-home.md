@@ -1,6 +1,6 @@
 ---
 title: "常時動かすのは、自宅の Mac mini の 1 台に絞る"
-status: Accepted
+status: Superseded
 proposed: 2026-11-23
 accepted: 2026-11-23
 supersedes:
@@ -36,3 +36,4 @@ supersedes:
 ## References（参照）
 
 - 関連 ADR: 0004（Agent と Session Manager の分離）、0011（1 台 1 人）、0013（固定 URL のトンネル）
+- 置き換え先: [0024](0024-balance-by-load-across-macs.md)

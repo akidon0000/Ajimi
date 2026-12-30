@@ -140,7 +140,9 @@ final class InputInjector {
         guard let focusedID = tree["focusedElementID"] as? String, let field = Self.find(focusedID, in: tree) else {
             throw ShellError(description: "文字を入れる欄が見つからない。入力欄をタップしてから打つ")
         }
-        let current = field["value"] as? String ?? ""
+        // 空の欄は、見本の文字（プレースホルダー）が値として返る
+        let value = field["value"] as? String ?? ""
+        let current = value == field["placeholder"] as? String ? "" : value
         try accessibility.setValue(current + text, onElement: focusedID)
     }
 

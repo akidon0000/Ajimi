@@ -41,14 +41,51 @@ flowchart LR
 | Session Manager | `main.ts` | 部品の組み立てと起動の順番 |
 | | `config.ts` | 環境変数の読み込み |
 | | `http.ts` | API、WebSocket の受け口、静的ファイル |
-| | `sessions.ts` | セッションの状態、タイマー、フレームの配信 |
+| | `sessions.ts` | セッションの状態、待機列、タイマー、JPEG の配信 |
+| | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
+| | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
+| | `localHost.ts` | 同じ Mac の端末。sim-agent と WebRTC の送信を束ねる |
+| | `deviceLocks.ts` | 同じ Mac の別のプロセスと、端末やポートが重ならないようにする |
+| | `latestFrame.ts` | 遅い相手に、途中の画面を捨てて最後の 1 枚を届ける |
+| | `machine.ts` | CPU、メモリ、電池の状態の読み取り |
+| | `updateApp.ts`、`appBuilder.ts` | `make app`。GitHub からの取得とビルド（受付とは別のプロセス） |
+| | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
+| | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
+| | `join.ts`、`hostLink.ts` | `make join` の側。受付につなぎ、命令どおりに端末を貸す |
+| | `slots.ts` | 端末の状態。返却された端末の消去と準備、貸し出し |
 | | `agent.ts` | sim-agent の起動と接続 |
 | | `tunnel.ts` | cloudflared の起動と、つながるまでの待ち |
 | sim-agent | `Server.swift` | Session Manager との WebSocket |
-| | `Session.swift` | 端末の準備と起動、終了と初期化 |
+| | `DevicePreparer.swift` | 端末の消去、起動、アプリの導入、落ち着くまでの待ち |
+| | `Session.swift` | アプリの起動、画面と入力の開始と停止 |
 | | `DeviceCatalog.swift` | 専用端末の作成、英語キーボードの設定 |
 | | `FrameStream.swift` | 画面の間引きと JPEG |
 | | `InputInjector.swift` | タッチ、ボタン、キー、文字入力 |
+
+## 複数の Mac
+
+端末は、受付（`make tunnel`）の Mac だけでなく、`make join` で参加した Mac にも載る（[ADR 0024](adr/0024-balance-by-load-across-macs.md)、[0025](adr/0025-hosts-connect-out-to-the-server.md)）。
+
+```mermaid
+flowchart LR
+  P["参加者のブラウザ"]
+  subgraph S["受付の Mac（make tunnel）"]
+    SM["sessions.ts<br/>セッション・待機列"] --> FL["fleet.ts / balance.ts<br/>貸す Mac を選ぶ"]
+    FL --> LH["localHost.ts<br/>この Mac の端末"]
+    FL --> RH["remoteHost.ts<br/>別の Mac の写し"]
+  end
+  subgraph M["別の Mac（make join）"]
+    HL["hostLink.ts"] --> LH2["localHost.ts<br/>この Mac の端末"]
+  end
+  P -- "操作・取り決め・JPEG" --> SM
+  HL -- "wss でつなぎに行く" --> RH
+  LH2 -. "映像（WebRTC）は直接" .-> P
+  LH -. "映像（WebRTC）" .-> P
+```
+
+- セッションは、端末がどの Mac にあるかを知らない。`lease.ts` の `Lease` を借りて使う。
+- 受付は、命令に番号を付ける。Mac が「ここまで処理した」と返すまで、その端末を空きとみなさない。古い報告で同じ端末を 2 人に貸さないため。
+- 接続が切れたら、新しい割り当てをすぐ止める。60 秒以内に戻ればセッションは続く。
 
 ## 文字入力
 
@@ -75,10 +112,13 @@ sequenceDiagram
   participant AG as sim-agent
   participant SIM as iOS Simulator
 
+  SM->>AG: prepare（端末ごとに、起動時と返却のたび）
+  AG->>SIM: erase、boot、install、落ち着くまで待つ
+  AG-->>SM: prepared（ここで貸せるようになる）
   Host->>SM: POST /api/sessions（管理トークン）
   SM->>AG: start（appPath / bundleId）
   SM-->>Host: セッション URL（/s/<ID>）
-  AG->>SIM: boot、install、launch
+  AG->>SIM: launch
   AG-->>SM: ready
   Host->>Guest: URL を共有
   Guest->>SM: WebSocket /ws/<ID>
@@ -92,7 +132,7 @@ sequenceDiagram
   SM->>AG: 入力イベント
   AG->>SIM: dtuhidd へ注入
   Host->>SM: DELETE /api/sessions/<ID>
-  SM->>AG: stop（端末を初期化）
+  SM->>AG: stop、続けて prepare（端末を消去して準備）
 ```
 
 ## セッションの状態
@@ -110,6 +150,8 @@ stateDiagram-v2
   CONNECTED --> TERMINATED: 終了、または TTL
   CREATED --> FAILED
   STARTING --> FAILED: 端末や Agent のエラー
+  STARTING --> FAILED: 90 秒たっても起動しない
+  READY --> TERMINATED: 参加者が 60 秒いない
   READY --> FAILED: Agent との接続が切れた
   CONNECTED --> FAILED: Agent との接続が切れた
   TERMINATED --> [*]
@@ -117,6 +159,23 @@ stateDiagram-v2
 ```
 
 入力は `CONNECTED` のときだけ Agent へ渡す。終了・失敗したセッションには、ブラウザも WebSocket をつなぎ直さない。
+
+## 端末の状態
+
+端末の状態は、セッションとは別に `slots.ts` が持つ（[ADR 0023](adr/0023-erase-and-prewarm-devices.md)）。貸すのは `AVAILABLE` だけ。
+
+```mermaid
+stateDiagram-v2
+  [*] --> RESETTING: Session Manager の起動
+  RESETTING --> PREPARING: 順番が来た（同時に 1 台）
+  PREPARING --> AVAILABLE: 消去・起動・導入が済み、CPU が落ち着いた
+  PREPARING --> RESETTING: 失敗、または 300 秒の時間切れ
+  PREPARING --> BROKEN: 3 回続けて失敗
+  AVAILABLE --> IN_USE: セッションに貸した
+  IN_USE --> RESETTING: セッションが終了、または失敗
+  AVAILABLE --> RESETTING: Agent との接続が切れた
+  BROKEN --> RESETTING: POST /api/hosts/〈Mac〉/slots/〈番号〉/retry
+```
 
 ## 通信の中身
 
@@ -126,7 +185,7 @@ stateDiagram-v2
 | Manager → ブラウザ | テキスト（JSON） | `session`（状態）、`screen`（画素の大きさ）、`error` |
 | Manager → ブラウザ | バイナリ | 画面の JPEG 1 枚（WebRTC の映像が流れている閲覧者には送らない） |
 | ブラウザ ↔ Manager | テキスト（JSON） | WebRTC の取り決め。ブラウザ → Manager は `rtcStart` / `rtcStop` / `answer` / `candidate`、Manager → ブラウザは `offer` / `candidate` / `rtc`（`connected` か `failed`）。映像は H.264 の WebRTC で、10 秒以内に流れなければ JPEG のまま（ADR 0020） |
-| Manager ↔ Agent | 上と同じ | Agent 側は `start` / `stop` / `video` / `keyframe` を受け、`status` / `ready` / `screen` / `error` を返す。バイナリは 1 バイト目が種類（0 = JPEG、1 = H.264）。H.264 は `video` で有効にした間だけ出る |
+| Manager ↔ Agent | 上と同じ | Agent 側は `prepare` / `start` / `stop` / `video` / `keyframe` を受け、`prepared` / `prepareFailed` / `status` / `ready` / `screen` / `error` を返す。バイナリは 1 バイト目が種類（0 = JPEG、1 = H.264）。H.264 は `video` で有効にした間だけ出る |
 
 型の正本は `Packages/Protocol/src/index.ts`。Agent 側の実装は `Services/SimulatorAgent/Sources/sim-agent/InputInjector.swift`。
 
@@ -141,5 +200,6 @@ flowchart TB
 
 - 管理トークンは起動のたびに作り、起動時に端末へ出す。
 - セッション ID は 128bit の乱数。終了したセッションには入れない。
+- 別の Mac は、参加用トークンで一度だけ登録し、以後は Mac ごとの鍵でつなぐ。受付には鍵のハッシュだけを置く。トークンは `.data/hosts.json`（本人だけが読める）にあり、ログには出さない。
 - Agent は 127.0.0.1 でしか待たないので、外からは Manager 経由でしか届かない。
 - 詳しい判断は [ADR 0007](adr/0007-protect-sessions-with-unguessable-url-and-admin-token.md)。

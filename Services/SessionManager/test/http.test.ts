@@ -81,3 +81,22 @@ test("端末の一覧とやり直しの API は、管理トークンが要る", 
   await call("/api/hosts/local/pause", "POST");
   assert.equal(JSON.stringify(await (await fetch(`${base}/api/join`, { method: "POST" })).json()).includes("local"), false);
 });
+
+test("参加する人は、端末に入れるアプリの場所を指定できない", async (t) => {
+  const agent = new FakeAgent({ autoPrepare: true });
+  const fleet = new Fleet();
+  const sessions = new SessionManager(fleet, () => "http://test", { idleSeconds: 60 });
+  fleet.add(new LocalHost({ size: 1, createAgent: () => agent as unknown as AgentClient }).start());
+  const gateway = new HostGateway({ fleet, registry: new HostRegistry(), deviceType: "iPhone 17 Pro" });
+  const server = createHttpServer({ sessions, fleet, gateway, adminToken: "secret", webDir: "/nonexistent", join: true, stats: new Stats() });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => {
+    server.close();
+    sessions.shutdown();
+  });
+  await sessions.whenAvailable();
+  const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const response = await fetch(`${base}/api/join`, { method: "POST", body: JSON.stringify({ appPath: "/Users/someone/Secret.app" }) });
+  const { session } = (await response.json()) as { session: { id: string } };
+  assert.equal(sessions.get(session.id)?.appPath, undefined);
+});

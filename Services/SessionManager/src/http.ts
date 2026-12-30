@@ -244,7 +244,9 @@ export function createHttpServer(options: {
       }
       if (pathname === "/api/join" && req.method === "POST") {
         if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
-        return json(res, 201, await sessions.join((await readJson(req)) as JoinRequest, clientIp(req)));
+        // 決めた項目だけを渡す。そのまま渡すと、この Mac の .app の場所（appPath）まで外から指定できてしまう
+        const { resume } = (await readJson(req)) as JoinRequest;
+        return json(res, 201, await sessions.join({ resume }, clientIp(req)));
       }
       const ticket = pathname.match(/^\/api\/join\/([\w-]+)$/);
       if (ticket && req.method === "GET") {

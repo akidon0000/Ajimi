@@ -2,8 +2,9 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { WebSocketServer } from "ws";
-import type { CreateSessionRequest, JoinRequest, PrOpenRequest } from "@wis/protocol";
+import type { CreateGitHubManifestRequest, CreateSessionRequest, JoinRequest, PrOpenRequest } from "@wis/protocol";
 import type { Fleet } from "./fleet.ts";
+import { parseWebhookEvent, verifyWebhookSignature, type GitHubAppStore } from "./githubApp.ts";
 import type { HostGateway } from "./hostGateway.ts";
 import { hostPath } from "./hostProtocol.ts";
 import type { PrService } from "./prService.ts";
@@ -21,6 +22,8 @@ const mime: Record<string, string> = {
   ".map": "application/json",
 };
 
+const maxWebhookBytes = 5 * 1024 * 1024;
+
 /** HTTP エラーを状態コード付きで投げる */
 export class HttpError extends Error {
   readonly status: number;
@@ -36,15 +39,39 @@ function clientIp(req: IncomingMessage): string {
   return (Array.isArray(forwarded) ? forwarded[0] : forwarded) ?? req.socket.remoteAddress ?? "";
 }
 
+function headerValue(req: IncomingMessage, name: string): string | undefined {
+  const raw = req.headers[name];
+  return Array.isArray(raw) ? raw[0] : raw;
+}
+
 function json(res: ServerResponse, status: number, body: unknown): void {
   res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
   res.end(JSON.stringify(body));
 }
 
-async function readJson(req: IncomingMessage): Promise<unknown> {
+function html(res: ServerResponse, status: number, body: string): void {
+  res.writeHead(status, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
+  res.end(body);
+}
+
+function escapeHtml(text: string): string {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+async function readRawBody(req: IncomingMessage, maxBytes = 1024 * 1024): Promise<Buffer> {
   const chunks: Buffer[] = [];
-  for await (const chunk of req) chunks.push(chunk as Buffer);
-  const text = Buffer.concat(chunks).toString();
+  let total = 0;
+  for await (const chunk of req) {
+    const buf = chunk as Buffer;
+    total += buf.length;
+    if (total > maxBytes) throw new HttpError(413, "リクエストが大きすぎます");
+    chunks.push(buf);
+  }
+  return Buffer.concat(chunks);
+}
+
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  const text = (await readRawBody(req)).toString();
   return text ? JSON.parse(text) : {};
 }
 
@@ -65,9 +92,45 @@ function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse):
   res.end(readFileSync(file));
 }
 
+function manifestSuccessHtml(appName: string, installUrl: string): string {
+  const safeName = escapeHtml(appName);
+  const safeInstall = escapeHtml(installUrl);
+  return `<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GitHub App を作成しました</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; background: #0f1115; color: #f3f4f6; display: grid; place-items: center; min-height: 100vh; margin: 0; padding: 24px; }
+    main { max-width: 520px; background: #181b22; border: 1px solid #2a2f3a; border-radius: 14px; padding: 28px; }
+    h1 { font-size: 20px; margin: 0 0 12px; }
+    p { color: #9ca3af; line-height: 1.6; margin: 0 0 20px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+    a.btn { display: inline-block; padding: 10px 16px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 14px; }
+    a.primary { background: #2563eb; color: #fff; }
+    a.secondary { background: #262b36; color: #e5e7eb; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>GitHub App「${safeName}」を作成しました</h1>
+    <p>秘密鍵と Webhook Secret をこの Mac に保存しました。続けて、PR プレビューを有効にしたいリポジトリへこの App をインストールしてください。</p>
+    <div class="actions">
+      <a class="btn primary" href="${safeInstall}" target="_blank" rel="noreferrer">1. リポジトリにインストールする</a>
+      <a class="btn secondary" href="/">2. 管理画面へ戻る</a>
+    </div>
+  </main>
+</body>
+</html>`;
+}
+
 /**
  * Session Manager の HTTP と WebSocket。
  * - `/api/health`: 誰でも
+ * - `/api/github/webhook`: GitHub からの Webhook（X-Hub-Signature-256 で検証。ADR 0029）
+ * - `/api/github/manifest/callback`: GitHub App Manifest 作成後のリダイレクト受け口（1 回限りの state で検証。ADR 0029）
+ * - `/api/github/app`, `/api/github/manifest`: 管理トークン（Bearer）が要る（ADR 0029）
  * - `/api/join`: 誰でも（`join` が有効なときだけ）。端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
  * - `/api/stats`: 管理トークン（Bearer）が要る。訪問と利用の集計（ADR 0021）
  * - `/api/sessions`: 管理トークン（Bearer）が要る（ADR 0007）
@@ -85,8 +148,9 @@ export function createHttpServer(options: {
   join: boolean;
   stats: Stats;
   prService?: PrService;
+  githubApp?: GitHubAppStore;
 }): Server {
-  const { sessions, fleet, gateway, adminToken, webDir, join, stats, prService } = options;
+  const { sessions, fleet, gateway, adminToken, webDir, join, stats, prService, githubApp } = options;
 
   const api = async (req: IncomingMessage, res: ServerResponse, pathname: string) => {
     if (req.headers.authorization !== `Bearer ${adminToken}`) throw new HttpError(401, "管理トークンが違う");
@@ -94,6 +158,21 @@ export function createHttpServer(options: {
     if (pathname === "/api/sessions" && req.method === "GET") return json(res, 200, sessions.list());
     if (pathname === "/api/sessions" && req.method === "POST") {
       return json(res, 201, await sessions.create((await readJson(req)) as CreateSessionRequest));
+    }
+    if (pathname === "/api/github/app" && req.method === "GET") {
+      if (!githubApp) return json(res, 200, { configured: false, webhookUrl: "" });
+      const refresh = new URL(req.url ?? "/", "http://x").searchParams.get("refresh") === "1";
+      return json(res, 200, await githubApp.status(prService?.repository, refresh));
+    }
+    if (pathname === "/api/github/app" && req.method === "DELETE") {
+      if (!githubApp) throw new HttpError(404, "GitHub App 管理は無効です");
+      githubApp.clear();
+      return json(res, 200, { ok: true });
+    }
+    if (pathname === "/api/github/manifest" && req.method === "POST") {
+      if (!githubApp) throw new HttpError(404, "GitHub App 管理は無効です");
+      const body = (await readJson(req)) as CreateGitHubManifestRequest;
+      return json(res, 200, githubApp.createManifest(body.org));
     }
     if (pathname === "/api/hosts" && req.method === "GET") return json(res, 200, fleet.list());
     const retry = pathname.match(/^\/api\/hosts\/([\w-]+)\/slots\/(\d+)\/retry$/);
@@ -120,8 +199,28 @@ export function createHttpServer(options: {
 
   const server = createServer(async (req, res) => {
     try {
-      const { pathname } = new URL(req.url ?? "/", "http://x");
-      if (pathname === "/api/health") return json(res, 200, { ok: true, join, previews: !!prService });
+      const url = new URL(req.url ?? "/", "http://x");
+      const { pathname } = url;
+      if (pathname === "/api/health") return json(res, 200, { ok: true, join, previews: !!prService, githubApp: !!githubApp?.isConfigured() });
+      if (pathname === "/api/github/webhook" && req.method === "POST") {
+        const active = githubApp?.current();
+        if (!active) throw new HttpError(404, "GitHub App が設定されていません");
+        const raw = await readRawBody(req, maxWebhookBytes);
+        if (!verifyWebhookSignature(active.credentials.webhookSecret, raw, headerValue(req, "x-hub-signature-256"))) {
+          throw new HttpError(401, "Webhook の署名が一致しません");
+        }
+        const payload = raw.length > 0 ? (JSON.parse(raw.toString("utf8")) as unknown) : {};
+        const event = parseWebhookEvent(headerValue(req, "x-github-event"), payload);
+        const result = prService ? prService.handleWebhook(event) : { handled: false, action: "no-pr-service" };
+        return json(res, 200, { ok: true, ...result });
+      }
+      if (pathname === "/api/github/manifest/callback" && req.method === "GET") {
+        if (!githubApp) throw new HttpError(404, "GitHub App 管理は無効です");
+        const code = url.searchParams.get("code") ?? "";
+        const state = url.searchParams.get("state") ?? "";
+        const created = await githubApp.completeManifest(code, state);
+        return html(res, 200, manifestSuccessHtml(created.name ?? created.slug ?? `App #${created.appId}`, created.installUrl));
+      }
       if (pathname === "/api/prs" && req.method === "GET") {
         if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
         return json(res, 200, prService.list());
@@ -130,6 +229,11 @@ export function createHttpServer(options: {
       if (prOpen && req.method === "POST") {
         if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
         return json(res, 200, await prService.open(Number(prOpen[1]!), (await readJson(req)) as PrOpenRequest, clientIp(req)));
+      }
+      const prRetry = pathname.match(/^\/api\/prs\/(\d+)\/retry$/);
+      if (prRetry && req.method === "POST") {
+        if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
+        return json(res, 200, prService.retry(Number(prRetry[1]!)));
       }
       const prDetail = pathname.match(/^\/api\/prs\/(\d+)$/);
       if (prDetail && req.method === "GET") {

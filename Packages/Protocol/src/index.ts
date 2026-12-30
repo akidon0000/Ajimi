@@ -200,3 +200,31 @@ export type PrOpenResult =
   | { kind: "waiting"; ticket: string; ahead: number; preview: PrPreviewInfo }
   | { kind: "building"; preview: PrPreviewInfo }
   | { kind: "failed"; preview: PrPreviewInfo };
+
+/** GET /api/github/app（管理トークンが要る）。秘密鍵や Webhook Secret は含めない（ADR 0029） */
+export type GitHubAppStatus = {
+  configured: boolean;
+  source?: "env" | "file";
+  appId?: number;
+  slug?: string;
+  name?: string;
+  htmlUrl?: string;
+  installUrl?: string;
+  webhookUrl: string;
+  repo?: string;
+  /** PR_REPO に対してこの GitHub App がインストール済みか */
+  installed?: boolean;
+  installationAccount?: string;
+  error?: string;
+};
+
+/** POST /api/github/manifest の要求と応答（管理トークンが要る） */
+export type CreateGitHubManifestRequest = {
+  /** Organization 配下に作るときだけ指定する（省略時は個人アカウント） */
+  org?: string;
+};
+
+export type CreateGitHubManifestResponse = {
+  actionUrl: string;
+  manifest: string;
+};

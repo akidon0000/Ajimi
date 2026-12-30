@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import type { HostInfo, SessionInfo, StatsResponse } from "@wis/protocol";
+import type { GitHubAppStatus, HostInfo, SessionInfo, StatsResponse } from "@wis/protocol";
 import { HostList } from "../components/HostList";
 import { adminToken, api } from "../services/api";
 
@@ -23,6 +23,20 @@ export function AdminPage() {
   const [copied, setCopied] = useState(false);
   const [bundleId, setBundleId] = useState("");
   const [appPath, setAppPath] = useState("");
+  const [githubApp, setGithubApp] = useState<GitHubAppStatus>();
+  const [githubOrg, setGithubOrg] = useState("");
+
+  const refreshGitHubApp = useCallback(
+    async (force = false) => {
+      if (!token) return;
+      try {
+        setGithubApp(await api.githubApp(token, force));
+      } catch {
+        // セッション一覧のポーリングは止めない
+      }
+    },
+    [token],
+  );
 
   const refresh = useCallback(async () => {
     if (!token) return;
@@ -38,9 +52,10 @@ export function AdminPage() {
 
   useEffect(() => {
     void refresh();
+    void refreshGitHubApp();
     const timer = setInterval(() => void refresh(), 2000);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, refreshGitHubApp]);
 
   const actives = sessions.filter((s) => s.state !== "TERMINATED" && s.state !== "FAILED");
   const last = sessions[0];
@@ -64,6 +79,34 @@ export function AdminPage() {
 
   function revoke(host: HostInfo) {
     if (window.confirm(`${host.name} の登録を取り消します。使用中の人の画面も終わります。よろしいですか？`)) void act(() => api.revokeHost(token, host.id));
+  }
+
+  async function setupGitHubApp() {
+    setBusy(true);
+    try {
+      const { actionUrl, manifest } = await api.createGitHubManifest(token, { org: githubOrg.trim() || undefined });
+      const form = document.createElement("form");
+      form.method = "POST";
+      form.action = actionUrl;
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = "manifest";
+      input.value = manifest;
+      form.appendChild(input);
+      document.body.appendChild(form);
+      form.submit();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setBusy(false);
+    }
+  }
+
+  function disconnectGitHubApp() {
+    if (!window.confirm("この Mac に保存した GitHub App の秘密鍵と設定を削除します。よろしいですか？")) return;
+    void act(async () => {
+      await api.clearGitHubApp(token);
+      await refreshGitHubApp(true);
+    });
   }
 
   async function copy(url: string) {
@@ -147,6 +190,59 @@ export function AdminPage() {
         onRevoke={revoke}
         onRetry={(id, slot) => void act(() => api.retrySlot(token, id, slot))}
       />
+
+      {githubApp && (
+        <section>
+          <h2>GitHub App（PR プレビュー連携）</h2>
+          {githubApp.configured ? (
+            <>
+              <p className="muted">
+                <strong>{githubApp.name ?? githubApp.slug ?? `App #${githubApp.appId}`}</strong>（ID: {githubApp.appId} /{" "}
+                {githubApp.source === "env" ? "環境変数で設定" : "ファイルに保存"}）
+              </p>
+              {githubApp.repo && (
+                <p className="muted">
+                  対象リポジトリ <code>{githubApp.repo}</code>:{" "}
+                  {githubApp.installed ? "インストール済み（Webhook・Check Run・Bot コメント有効）" : "未インストール — 下のボタンから対象リポジトリを許可してください"}
+                </p>
+              )}
+              {githubApp.error && <p className="error">{githubApp.error}</p>}
+              <div className="urlbox">
+                <code>Webhook: {githubApp.webhookUrl}</code>
+                <button onClick={() => copy(githubApp.webhookUrl)}>{copied ? "コピーした" : "コピー"}</button>
+              </div>
+              <div className="row">
+                {githubApp.installUrl && (
+                  <a className="button" href={githubApp.installUrl} target="_blank" rel="noreferrer">
+                    リポジトリにインストール / 設定
+                  </a>
+                )}
+                <button disabled={busy} onClick={() => void refreshGitHubApp(true)}>
+                  状態を再確認
+                </button>
+                {githubApp.source === "file" && (
+                  <button className="danger" disabled={busy} onClick={disconnectGitHubApp}>
+                    連携を解除
+                  </button>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="muted">
+                PR の自動検知（Webhook）・Check Run・Bot 名義コメントを使うための自前 GitHub App を数クリックで作成します（公開 URL で動かしてから作成してください）。
+              </p>
+              <label>
+                Organization 名（任意。個人アカウントに作る場合は空欄）
+                <input value={githubOrg} onChange={(e) => setGithubOrg(e.target.value)} placeholder="my-org" />
+              </label>
+              <button className="primary" disabled={busy} onClick={() => void setupGitHubApp()}>
+                GitHub App を自動作成する
+              </button>
+            </>
+          )}
+        </section>
+      )}
 
       <section>
           <h2>新しいセッション</h2>

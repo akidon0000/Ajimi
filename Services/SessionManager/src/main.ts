@@ -2,6 +2,7 @@ import { config } from "./config.ts";
 import { createHttpServer } from "./http.ts";
 import { cloudflareTurn, stunOnly } from "./ice.ts";
 import { Fleet } from "./fleet.ts";
+import { GitHubAppStore } from "./githubApp.ts";
 import { HostGateway } from "./hostGateway.ts";
 import { HostRegistry } from "./hostRegistry.ts";
 import { LocalHost } from "./localHost.ts";
@@ -24,14 +25,20 @@ if (config.maxSessions > 0) fleet.add(new LocalHost({ ...config.localHost, size:
 const registry = new HostRegistry(config.hostsFile);
 const gateway = new HostGateway({ fleet, registry, deviceType: config.deviceType });
 gateway.setPaused("local", registry.isPaused("local"));
+const githubApp = new GitHubAppStore({
+  filePath: config.githubAppFile,
+  publicUrl: () => publicUrl,
+  envCredentials: config.githubAppEnv,
+});
 const prService = config.previews
   ? new PrService({
       ...config.previews,
       sessions,
       publicUrl: () => publicUrl,
+      githubApp,
     })
   : undefined;
-const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService });
+const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService, githubApp });
 
 await new Promise<void>((done) => server.listen(config.port, "127.0.0.1", done));
 console.log(`Session Manager: http://127.0.0.1:${config.port}`);
@@ -64,7 +71,8 @@ if (publicUrl.startsWith("https:")) {
 
 if (prService) {
   prService.start();
-  console.log(`\n=== PR プレビュー（${config.previews!.repo} の開いている PR を自動でビルド）===\n${publicUrl}/prs\n`);
+  const mode = githubApp.isConfigured() ? "GitHub App 連携済み（Webhook・Check Run・Bot コメント有効）" : "GitHub App 未設定（管理画面から自動作成できます。未設定の間は gh CLI を使用）";
+  console.log(`\n=== PR プレビュー（${config.previews!.repo} — ${mode}）===\n${publicUrl}/prs\n`);
 }
 
 if (config.autoSession) {

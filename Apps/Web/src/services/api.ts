@@ -1,4 +1,18 @@
-import type { CreateSessionRequest, HostInfo, JoinRequest, JoinResult, PrListResponse, PrOpenRequest, PrOpenResult, PrPreviewInfo, SessionInfo, StatsResponse } from "@wis/protocol";
+import type {
+  CreateGitHubManifestRequest,
+  CreateGitHubManifestResponse,
+  CreateSessionRequest,
+  GitHubAppStatus,
+  HostInfo,
+  JoinRequest,
+  JoinResult,
+  PrListResponse,
+  PrOpenRequest,
+  PrOpenResult,
+  PrPreviewInfo,
+  SessionInfo,
+  StatsResponse,
+} from "@wis/protocol";
 
 const KEY = "wis-admin-token";
 
@@ -37,6 +51,9 @@ export const api = {
   retrySlot: (token: string, id: string, slot: number) => call<{ ok: true }>(token, "POST", `/api/hosts/${id}/slots/${slot}/retry`),
   create: (token: string, request: CreateSessionRequest) => call<SessionInfo>(token, "POST", "/api/sessions", request),
   end: (token: string, id: string) => call<{ ok: true }>(token, "DELETE", `/api/sessions/${id}`),
+  githubApp: (token: string, refresh = false) => call<GitHubAppStatus>(token, "GET", `/api/github/app${refresh ? "?refresh=1" : ""}`),
+  createGitHubManifest: (token: string, request: CreateGitHubManifestRequest) => call<CreateGitHubManifestResponse>(token, "POST", "/api/github/manifest", request),
+  clearGitHubApp: (token: string) => call<{ ok: true }>(token, "DELETE", "/api/github/app"),
 };
 
 /** 認証の要らない API（参加者用）。 */
@@ -66,6 +83,12 @@ export const publicApi = {
     const data = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
     return data as PrOpenResult;
+  },
+  retryPr: async (number: number): Promise<PrPreviewInfo> => {
+    const response = await fetch(`/api/prs/${number}/retry`, { method: "POST" });
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
+    return data as PrPreviewInfo;
   },
   join: async (request: JoinRequest): Promise<JoinResult> => {
     const response = await fetch("/api/join", {

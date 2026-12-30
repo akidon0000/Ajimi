@@ -39,6 +39,7 @@
 | 0026 | サンプルアプリを同じリポジトリに置き、GitHub のブランチから取得する | Accepted | `Apps/Sample/` に置く。リポジトリ、ブランチ、フォルダで指定する。タグは追わない | [0026-keep-the-sample-app-in-this-repository.md](0026-keep-the-sample-app-in-this-repository.md) |
 | 0027 | アプリの取得とビルドを受付と別のプロセスで行い、ファイルで切り替える | Accepted | `make app`。空いている端末から 1 台ずつ入れ替え、使用中の端末は返却されてから新しくなる | [0027-build-the-app-in-a-separate-process.md](0027-build-the-app-in-a-separate-process.md) |
 | 0028 | PR ごとにアプリを自動ビルドし、`/pr/<番号>` からブラウザで試せるようにする | Accepted | `make previews`。PR ごとに `.app` だけ保管し、`MAX_SESSIONS` 台の端末を使い回す。マージで削除 | [0028-pr-previews.md](0028-pr-previews.md) |
+| 0029 | PR プレビューの GitHub 連携を GitHub App で行い、Webhook と Check Run を使う | Accepted | Manifest で自前 App を作成し、Installation Token・Webhook 即時検知・Check Run・Bot コメントで動かす | [0029-integrate-pr-previews-with-github-app.md](0029-integrate-pr-previews-with-github-app.md) |
 
 ### 状態
 

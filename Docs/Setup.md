@@ -81,6 +81,23 @@ flowchart TD
 
    `PORT` を変えているときは、ステップ 2 の転送先も同じポートにする。
 
+## PR ごとの自動プレビューと GitHub App をつなぐ
+
+リポジトリの開いている PR ごとにアプリを自動ビルドし、`/pr/<番号>` から試せるようにするには、`PR_REPO` を付けて起動し、管理画面から自前の GitHub App を作成する（[ADR 0028](adr/0028-pr-previews.md)、[ADR 0029](adr/0029-integrate-pr-previews-with-github-app.md)）。
+
+1. 固定 URL（名前付きトンネルなど）で `make previews` を起動する。
+
+   ```bash
+   TUNNEL=1 TUNNEL_TOKEN=<トークン> PUBLIC_URL=https://ios.example.com \
+     PR_REPO=owner/name PR_DIR=Apps/MyApp make previews
+   ```
+
+2. 起動時に表示される管理画面（`https://ios.example.com/#admin=<管理トークン>`）をブラウザで開く。
+3. 「GitHub App（PR プレビュー連携）」の欄で（Organization 配下に作るときだけ Organization 名を入れ）**「GitHub App を自動作成する」** を押す。
+4. GitHub の確認画面で App を作成すると、秘密鍵と Webhook Secret がこの Mac（`Services/SessionManager/.data/github-app.json`、権限 `0600`）に自動保存される。続けて表示される **「リポジトリにインストールする」** から対象リポジトリを許可する。
+
+以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`iOS Simulator Preview`）と Bot コメントが自動更新される。Cloudflare Access を前段に置く場合は、GitHub からの Webhook が届くよう `/api/github/webhook` だけ Access ポリシーを Bypass にする（署名は `X-Hub-Signature-256` で検証される）。
+
 ## WebRTC の中継（TURN）を使う
 
 映像は WebRTC で送り、つながらないときは JPEG に戻る（[ADR 0020](adr/0020-send-video-over-webrtc.md)）。会社の回線など、直接つながらない相手にも WebRTC で届けるには、Cloudflare の TURN を使う。無くても、STUN だけで動く。

@@ -1,0 +1,196 @@
+// 手元のスマホの傾きを、Simulator のアプリに送る試作のサーバー。
+// 使い方: node Spikes/Motion/server.ts [--tunnel]
+// 出てきた URL を iPhone の Safari か Android の Chrome で開く。傾きは HTTPS でないと読めないので、実機では --tunnel を付ける。
+
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { execFile } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
+import { createRequire } from "node:module";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
+import type { WebSocket as Socket, WebSocketServer as SocketServer } from "ws";
+import { AgentClient } from "../../Services/SessionManager/src/agent.ts";
+import { startQuickTunnel } from "../../Services/SessionManager/src/tunnel.ts";
+import { createConverter, MotionFile, type BrowserMotion } from "./motion.ts";
+
+const here = import.meta.dirname;
+const root = resolve(here, "../..");
+const require = createRequire(join(root, "Services/SessionManager/package.json"));
+const { WebSocketServer } = require("ws") as { WebSocketServer: typeof SocketServer };
+const run = promisify(execFile);
+
+const port = Number(process.env.PORT ?? 8795);
+const agentPort = Number(process.env.AGENT_PORT ?? 9310);
+const deviceName = "WIS Motion Spike";
+const bundleId = "dev.akidon0000.wis.Ball";
+const recordings = join(here, ".build/recordings");
+/** URL を知っている人だけが使えるようにする */
+const token = process.env.SPIKE_TOKEN ?? randomBytes(12).toString("base64url");
+mkdirSync(recordings, { recursive: true });
+
+const agent = new AgentClient(agentPort, join(root, "Services/SimulatorAgent/.build/release/sim-agent"));
+const viewers = new Set<Socket>();
+let lastFrame: Buffer | undefined;
+let udid: string | undefined;
+let file: MotionFile | undefined;
+let convert = createConverter();
+let recording: { startedAt: number; samples: BrowserMotion[] } | undefined;
+let replay: { cancelled: boolean } | undefined;
+
+agent.handlers = {
+  onEvent(event) {
+    if (event.type === "ready") udid = event.udid;
+    if (event.type === "error") console.warn("[agent]", event.message);
+  },
+  onFrame(frame) {
+    if (frame.kind !== "jpeg") return;
+    lastFrame = frame.jpeg;
+    // 送りきれていない人には、この 1 枚を飛ばす
+    for (const viewer of viewers) if (viewer.bufferedAmount < 200_000) viewer.send(frame.jpeg);
+  },
+  onClose() {
+    console.error("sim-agent との接続が切れた");
+    process.exit(1);
+  },
+};
+
+function apply(sample: BrowserMotion): void {
+  file?.write(convert(sample));
+}
+
+/** 録った動きを、録ったときと同じ間隔で流す */
+async function play(name: string): Promise<void> {
+  if (replay) replay.cancelled = true;
+  const current = (replay = { cancelled: false });
+  const samples = JSON.parse(readFileSync(join(recordings, name), "utf8")) as BrowserMotion[];
+  convert = createConverter();
+  // 起動の間も、録画の最初の向きにしておく
+  apply(samples[0]!);
+  broadcast({ type: "replay", active: true });
+  await launch();
+  const start = performance.now();
+  for (const sample of samples) {
+    const wait = sample.t - samples[0]!.t - (performance.now() - start);
+    if (wait > 1) await new Promise((done) => setTimeout(done, wait));
+    if (current.cancelled) return;
+    apply(sample);
+  }
+  replay = undefined;
+  convert = createConverter();
+  broadcast({ type: "replay", active: false });
+}
+
+/** アプリを、動きの dylib を差し込んで起動し直す。アプリ自体は変えない */
+async function launch(): Promise<void> {
+  const started = `/tmp/wis-motion/${udid}.started`;
+  rmSync(started, { force: true });
+  await run("xcrun", ["simctl", "launch", "--terminate-running-process", udid!, bundleId, "-log"], {
+    env: { ...process.env, SIMCTL_CHILD_DYLD_INSERT_LIBRARIES: join(here, ".build/motion-agent.dylib") },
+  });
+  // アプリがセンサーを使い始めるまで待つ。使わないアプリもあるので、5 秒で先へ進む
+  for (let waited = 0; waited < 5000 && !existsSync(started); waited += 4) await new Promise((done) => setTimeout(done, 4));
+}
+
+const latestRecording = () => readdirSync(recordings).filter((name) => name.endsWith(".json")).sort().at(-1);
+
+function broadcast(message: object): void {
+  for (const viewer of viewers) viewer.send(JSON.stringify(message));
+}
+
+const isVector = (value: unknown) => value === null || (Array.isArray(value) && value.length === 3 && value.every(Number.isFinite));
+const isSample = (value: BrowserMotion) =>
+  [value.t, value.alpha, value.beta, value.gamma].every(Number.isFinite) && isVector(value.acc) && isVector(value.accG);
+
+function receive(viewer: Socket, message: { type?: string } & Record<string, unknown>): void {
+  switch (message.type) {
+    case "motion": {
+      const sample = message.sample as BrowserMotion;
+      if (!sample || !isSample(sample)) return;
+      // 再生の間は、手元の傾きを混ぜない
+      if (!replay) apply(sample);
+      if (recording && recording.samples.length < 60 * 60 * 5) recording.samples.push(sample);
+      return;
+    }
+    case "ping":
+      return viewer.send(JSON.stringify({ type: "pong", at: message.at }));
+    case "record":
+      recording = { startedAt: Date.now(), samples: [] };
+      return broadcast({ type: "recording", active: true });
+    case "stop": {
+      const done = recording;
+      recording = undefined;
+      if (done && done.samples.length > 1) writeFileSync(join(recordings, `${done.startedAt}.json`), JSON.stringify(done.samples));
+      return broadcast({ type: "recording", active: false, has: latestRecording() !== undefined });
+    }
+    case "play": {
+      const name = latestRecording();
+      if (name) play(name).catch((error) => console.error("再生できない", error));
+      return;
+    }
+    case "restart":
+      launch().catch((error) => console.error("起動できない", error));
+  }
+}
+
+const allowed = (value: string | null) => {
+  const given = Buffer.from(value ?? "");
+  const wanted = Buffer.from(token);
+  return given.length === wanted.length && timingSafeEqual(given, wanted);
+};
+
+const server = createServer((request, response) => {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  if (url.pathname !== "/" || !allowed(url.searchParams.get("k"))) {
+    response.writeHead(404).end();
+    return;
+  }
+  response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" });
+  response.end(readFileSync(join(here, "page.html")));
+});
+const sockets = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+server.on("upgrade", (request, socket, head) => {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  if (url.pathname !== "/ws" || !allowed(url.searchParams.get("k"))) return socket.destroy();
+  sockets.handleUpgrade(request, socket, head, (viewer) => {
+    viewers.add(viewer);
+    viewer.on("close", () => viewers.delete(viewer));
+    viewer.on("message", (data, isBinary) => {
+      if (isBinary) return;
+      try {
+        receive(viewer, JSON.parse(data.toString()));
+      } catch {
+        // 読めないメッセージは捨てる
+      }
+    });
+    viewer.send(JSON.stringify({ type: "recording", active: recording !== undefined, has: latestRecording() !== undefined }));
+    if (lastFrame) viewer.send(lastFrame);
+  });
+});
+
+function shutdown(): void {
+  agent.close();
+  file?.close();
+  tunnel?.process.kill();
+  process.exit(0);
+}
+let tunnel: Awaited<ReturnType<typeof startQuickTunnel>> | undefined;
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+
+const app = join(here, ".build/Ball.app");
+if (!existsSync(app)) throw new Error("先に Spikes/Motion/build.sh を実行してください");
+await agent.connect();
+agent.send({ type: "start", deviceName, deviceType: "iPhone 17 Pro", appPath: app, bundleId, fps: 30, maxLongSide: 1100 });
+for (let waited = 0; !udid; waited += 100) {
+  if (waited > 120_000) throw new Error("端末が用意できなかった");
+  await new Promise((done) => setTimeout(done, 100));
+}
+file = new MotionFile(udid);
+await launch();
+await new Promise<void>((done) => server.listen(port, "127.0.0.1", done));
+console.log(`この Mac で開く: http://localhost:${port}/?k=${token}`);
+if (process.argv.includes("--tunnel")) {
+  tunnel = await startQuickTunnel(port);
+  console.log(`スマホで開く: ${tunnel.url}/?k=${token}`);
+}

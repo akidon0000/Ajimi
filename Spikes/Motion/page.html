@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>傾きを送る</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #111; color: #fff; font: 16px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; user-select: none; -webkit-user-select: none; }
+  main { flex: 1; min-height: 0; display: flex; justify-content: center; padding: max(8px, env(safe-area-inset-top)) 8px 8px; }
+  #screen { height: 100%; max-width: 100%; object-fit: contain; border-radius: 28px; background: #000; }
+  footer { padding: 8px 16px max(16px, env(safe-area-inset-bottom)); }
+  #status { margin: 0 0 8px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; min-height: 21px; }
+  .buttons { display: flex; gap: 8px; }
+  button { flex: 1; min-height: 48px; border: 0; border-radius: 12px; background: #333; color: #fff; font: inherit; font-weight: 600; }
+  button.main { background: #fff; color: #111; }
+  button:disabled { background: #222; color: #999; }
+  [hidden] { display: none !important; }
+</style>
+<main><canvas id="screen" width="506" height="1100"></canvas></main>
+<footer>
+  <p id="status" role="status">つないでいます</p>
+  <div class="buttons">
+    <button id="allow" class="main">傾きを送る</button>
+    <button id="record" hidden>録画</button>
+    <button id="play" hidden disabled>再生</button>
+    <button id="restart" hidden>最初から</button>
+  </div>
+</footer>
+<script>
+const $ = (id) => document.getElementById(id);
+const status = (text) => { $("status").textContent = text; };
+const key = new URLSearchParams(location.search).get("k") ?? "";
+let socket, recording = false, replaying = false, sending = false, sent = 0, roundTrip = null;
+let orientation = null, lastSentAt = 0;
+
+function send(message) { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); }
+
+function connect() {
+  socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?k=${encodeURIComponent(key)}`);
+  socket.binaryType = "blob";
+  socket.onopen = () => status(sending ? "送っています" : "「傾きを送る」を押してください");
+  socket.onclose = () => { status("切れました。つなぎ直しています"); setTimeout(connect, 1000); };
+  socket.onmessage = (event) => typeof event.data === "string" ? control(JSON.parse(event.data)) : draw(event.data);
+}
+
+function control(message) {
+  if (message.type === "pong") roundTrip = Math.round(performance.now() - message.at);
+  if (message.type === "recording") {
+    recording = message.active;
+    $("record").textContent = recording ? "録画を止める" : "録画";
+    $("play").disabled = recording || !message.has;
+  }
+  if (message.type === "replay") {
+    replaying = message.active;
+    $("record").disabled = replaying;
+    $("play").textContent = replaying ? "再生中" : "再生";
+  }
+}
+
+let drawing = false, next = null;
+const takeNext = () => { const blob = next; next = null; return blob; };
+async function draw(blob) {
+  next = blob;
+  if (drawing) return;
+  drawing = true;
+  while (next) {
+    const image = await createImageBitmap(takeNext());
+    const canvas = $("screen");
+    if (canvas.width !== image.width || canvas.height !== image.height) { canvas.width = image.width; canvas.height = image.height; }
+    canvas.getContext("2d").drawImage(image, 0, 0);
+    image.close();
+  }
+  drawing = false;
+}
+
+const vector = (v) => v && v.x !== null && v.x !== undefined ? [v.x, v.y, v.z] : null;
+
+$("allow").onclick = async () => {
+  if (!window.isSecureContext || typeof DeviceOrientationEvent === "undefined") { status("このブラウザでは傾きを読めません（HTTPS で開いてください）"); return; }
+  try {
+    // iPhone は、押したときに許可を求める必要がある。Android は要らない
+    for (const type of [DeviceOrientationEvent, window.DeviceMotionEvent]) {
+      if (typeof type?.requestPermission === "function" && await type.requestPermission() !== "granted") { status("許可されませんでした。Safari を開き直すと、もう一度選べます"); return; }
+    }
+  } catch (error) { status(`許可を求められませんでした: ${error.message}`); return; }
+  addEventListener("deviceorientation", (event) => { if (event.alpha !== null || event.beta !== null) orientation = event; });
+  addEventListener("devicemotion", (event) => {
+    if (!orientation) return;
+    const t = performance.now();
+    if (t - lastSentAt < 12) return; // 60 Hz より細かくは送らない
+    lastSentAt = t;
+    sent += 1;
+    send({ type: "motion", sample: { t, alpha: orientation.alpha ?? 0, beta: orientation.beta ?? 0, gamma: orientation.gamma ?? 0, acc: vector(event.acceleration), accG: vector(event.accelerationIncludingGravity) } });
+  });
+  sending = true;
+  $("allow").hidden = true;
+  for (const id of ["record", "play", "restart"]) $(id).hidden = false;
+  try { await navigator.wakeLock?.request("screen"); } catch {}
+  setInterval(() => {
+    status(sent ? `送信 ${sent} 回/秒　往復 ${roundTrip ?? "–"} ミリ秒` : "傾きが届いていません。この端末にセンサーがあるか確かめてください");
+    sent = 0;
+    send({ type: "ping", at: performance.now() });
+  }, 1000);
+};
+$("record").onclick = () => send({ type: recording ? "stop" : "record" });
+$("play").onclick = () => send({ type: "play" });
+$("restart").onclick = () => send({ type: "restart" });
+connect();
+</script>
+</html>

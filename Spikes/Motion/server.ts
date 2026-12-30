@@ -1,15 +1,16 @@
-// 手元のスマホの傾きを、Simulator のアプリに送る試作のサーバー。
+// 手元のスマホの傾きとカメラを、Simulator のアプリに送る試作のサーバー。
 // 使い方: node Spikes/Motion/server.ts [--tunnel]
-// 出てきた URL を iPhone の Safari か Android の Chrome で開く。傾きは HTTPS でないと読めないので、実機では --tunnel を付ける。
+// 出てきた URL を iPhone の Safari か Android の Chrome で開く。傾きとカメラは HTTPS でないと読めないので、実機では --tunnel を付ける。
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { execFile } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { WebSocket as Socket, WebSocketServer as SocketServer } from "ws";
+import type { InputEvent } from "../../Packages/Protocol/src/index.ts";
 import { AgentClient } from "../../Services/SessionManager/src/agent.ts";
 import { startQuickTunnel } from "../../Services/SessionManager/src/tunnel.ts";
 import { createConverter, MotionFile, type BrowserMotion } from "./motion.ts";
@@ -36,6 +37,7 @@ let udid: string | undefined;
 let file: MotionFile | undefined;
 let convert = createConverter();
 let recording: { startedAt: number; samples: BrowserMotion[] } | undefined;
+let camera: ChildProcess | undefined;
 let replay: { cancelled: boolean } | undefined;
 
 agent.handlers = {
@@ -57,6 +59,15 @@ agent.handlers = {
 
 function apply(sample: BrowserMotion): void {
   file?.write(convert(sample));
+}
+
+/** カメラの映像 1 枚。書き込みが追いつかないときは、ためずに捨てる */
+function showCamera(jpeg: Buffer): void {
+  const input = camera?.stdin;
+  if (!input || input.writableLength > 300_000 || jpeg.length < 4 || jpeg.readUInt16BE(0) !== 0xffd8) return;
+  const length = Buffer.alloc(4);
+  length.writeUInt32LE(jpeg.length);
+  input.write(Buffer.concat([length, jpeg]));
 }
 
 /** 録った動きを、録ったときと同じ間隔で流す */
@@ -81,12 +92,12 @@ async function play(name: string): Promise<void> {
   broadcast({ type: "replay", active: false });
 }
 
-/** アプリを、動きの dylib を差し込んで起動し直す。アプリ自体は変えない */
+/** アプリを、動きとカメラの dylib を差し込んで起動し直す。アプリ自体は変えない */
 async function launch(): Promise<void> {
   const started = `/tmp/wis-motion/${udid}.started`;
   rmSync(started, { force: true });
   await run("xcrun", ["simctl", "launch", "--terminate-running-process", udid!, bundleId, "-log"], {
-    env: { ...process.env, SIMCTL_CHILD_DYLD_INSERT_LIBRARIES: join(here, ".build/motion-agent.dylib") },
+    env: { ...process.env, SIMCTL_CHILD_DYLD_INSERT_LIBRARIES: ["motion", "camera"].map((name) => join(here, `.build/${name}-agent.dylib`)).join(":") },
   });
   // アプリがセンサーを使い始めるまで待つ。使わないアプリもあるので、5 秒で先へ進む
   for (let waited = 0; waited < 5000 && !existsSync(started); waited += 4) await new Promise((done) => setTimeout(done, 4));
@@ -112,6 +123,8 @@ function receive(viewer: Socket, message: { type?: string } & Record<string, unk
       if (recording && recording.samples.length < 60 * 60 * 5) recording.samples.push(sample);
       return;
     }
+    case "touch":
+      return agent.send(message as unknown as InputEvent);
     case "ping":
       return viewer.send(JSON.stringify({ type: "pong", at: message.at }));
     case "record":
@@ -148,7 +161,7 @@ const server = createServer((request, response) => {
   response.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" });
   response.end(readFileSync(join(here, "page.html")));
 });
-const sockets = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
+const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 * 1024 });
 server.on("upgrade", (request, socket, head) => {
   const url = new URL(request.url ?? "/", "http://localhost");
   if (url.pathname !== "/ws" || !allowed(url.searchParams.get("k"))) return socket.destroy();
@@ -156,7 +169,7 @@ server.on("upgrade", (request, socket, head) => {
     viewers.add(viewer);
     viewer.on("close", () => viewers.delete(viewer));
     viewer.on("message", (data, isBinary) => {
-      if (isBinary) return;
+      if (isBinary) return showCamera(data as Buffer);
       try {
         receive(viewer, JSON.parse(data.toString()));
       } catch {
@@ -171,6 +184,7 @@ server.on("upgrade", (request, socket, head) => {
 function shutdown(): void {
   agent.close();
   file?.close();
+  camera?.stdin?.end();
   tunnel?.process.kill();
   process.exit(0);
 }
@@ -187,6 +201,9 @@ for (let waited = 0; !udid; waited += 100) {
   await new Promise((done) => setTimeout(done, 100));
 }
 file = new MotionFile(udid);
+camera = spawn(join(here, ".build/camera-writer"), [`/tmp/wis-motion/${udid}-camera.bin`], { stdio: ["pipe", "inherit", "inherit"] });
+camera.stdin!.on("error", () => {});
+camera.once("exit", (code) => console.warn(`camera-writer が終わった（コード ${code}）`));
 await launch();
 await new Promise<void>((done) => server.listen(port, "127.0.0.1", done));
 console.log(`この Mac で開く: http://localhost:${port}/?k=${token}`);

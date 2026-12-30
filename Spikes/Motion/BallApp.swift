@@ -4,7 +4,15 @@ import SwiftUI
 
 @main
 struct BallApp: App {
-    var body: some Scene { WindowGroup { BallView() } }
+    @State private var tab = CommandLine.arguments.contains("-camera") ? 1 : 0
+    var body: some Scene {
+        WindowGroup {
+            TabView(selection: $tab) {
+                Tab("ボール", systemImage: "circle.fill", value: 0) { BallView() }
+                Tab("カメラ", systemImage: "camera.fill", value: 1) { CameraScreen() }
+            }
+        }
+    }
 }
 
 @Observable
@@ -16,7 +24,7 @@ final class Table {
     var log: FileHandle?
 
     func start() {
-        guard manager.isDeviceMotionAvailable else { return }
+        guard !manager.isDeviceMotionActive, manager.isDeviceMotionAvailable else { return }
         if CommandLine.arguments.contains("-log") { openLog() }
         manager.deviceMotionUpdateInterval = 1.0 / 60
         manager.startDeviceMotionUpdates(to: .main) { [weak self] motion, _ in

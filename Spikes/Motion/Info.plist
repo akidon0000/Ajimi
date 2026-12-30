@@ -12,4 +12,5 @@
 <key>UILaunchScreen</key><dict/>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
 <key>NSMotionUsageDescription</key><string>傾きでボールを転がします</string>
+<key>NSCameraUsageDescription</key><string>カメラの映像と QR コードを表示します</string>
 </dict></plist>

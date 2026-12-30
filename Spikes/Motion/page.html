@@ -3,12 +3,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>傾きを送る</title>
+<title>ブラウザの iPhone</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #111; color: #fff; font: 16px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; user-select: none; -webkit-user-select: none; }
   main { flex: 1; min-height: 0; display: flex; justify-content: center; padding: max(8px, env(safe-area-inset-top)) 8px 8px; }
-  #screen { height: 100%; max-width: 100%; object-fit: contain; border-radius: 28px; background: #000; }
+  #screen { height: 100%; max-width: 100%; object-fit: contain; border-radius: 28px; background: #000; touch-action: none; }
+  #camera-source { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
   footer { padding: 8px 16px max(16px, env(safe-area-inset-bottom)); }
   #status { margin: 0 0 8px; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; min-height: 21px; }
   .buttons { display: flex; gap: 8px; }
@@ -21,12 +22,14 @@
 <footer>
   <p id="status" role="status">つないでいます</p>
   <div class="buttons">
-    <button id="allow" class="main">傾きを送る</button>
+    <button id="allow" class="main">傾きを使う</button>
+    <button id="camera" class="main">カメラを使う</button>
     <button id="record" hidden>録画</button>
     <button id="play" hidden disabled>再生</button>
     <button id="restart" hidden>最初から</button>
   </div>
 </footer>
+<video id="camera-source" muted playsinline></video>
 <script>
 const $ = (id) => document.getElementById(id);
 const status = (text) => { $("status").textContent = text; };
@@ -39,7 +42,7 @@ function send(message) { if (socket?.readyState === WebSocket.OPEN) socket.send(
 function connect() {
   socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?k=${encodeURIComponent(key)}`);
   socket.binaryType = "blob";
-  socket.onopen = () => status(sending ? "送っています" : "「傾きを送る」を押してください");
+  socket.onopen = () => status(sending ? "送っています" : "傾きとカメラは、下のボタンで使えます");
   socket.onclose = () => { status("切れました。つなぎ直しています"); setTimeout(connect, 1000); };
   socket.onmessage = (event) => typeof event.data === "string" ? control(JSON.parse(event.data)) : draw(event.data);
 }
@@ -103,6 +106,43 @@ $("allow").onclick = async () => {
     send({ type: "ping", at: performance.now() });
   }, 1000);
 };
+// カメラ。縦長に切り抜いた JPEG を送る。送りきれないうちは次を送らない
+let stream = null;
+const shot = document.createElement("canvas");
+shot.width = 540; shot.height = 960;
+$("camera").onclick = async () => {
+  if (stream) { for (const track of stream.getTracks()) track.stop(); stream = null; $("camera").textContent = "カメラを使う"; return; }
+  if (!navigator.mediaDevices?.getUserMedia) { status("このブラウザではカメラを使えません（HTTPS で開いてください）"); return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } } });
+  } catch (error) { status(error.name === "NotAllowedError" ? "カメラが許可されませんでした" : `カメラを使えません: ${error.message}`); return; }
+  const video = $("camera-source");
+  video.srcObject = stream;
+  await video.play();
+  $("camera").textContent = "カメラを止める";
+  const current = stream;
+  while (stream === current) {
+    const began = performance.now(), w = video.videoWidth, h = video.videoHeight;
+    if (w && socket?.readyState === WebSocket.OPEN && socket.bufferedAmount < 100_000) {
+      const scale = Math.max(shot.width / w, shot.height / h);
+      shot.getContext("2d").drawImage(video, (shot.width - w * scale) / 2, (shot.height - h * scale) / 2, w * scale, h * scale);
+      const blob = await new Promise((done) => shot.toBlob(done, "image/jpeg", 0.6));
+      if (blob && socket.readyState === WebSocket.OPEN) socket.send(blob);
+    }
+    await new Promise((done) => setTimeout(done, Math.max(4, 33 - (performance.now() - began))));
+  }
+};
+
+// 画面を触る
+let touching = false;
+const touch = (action, event) => {
+  const box = $("screen").getBoundingClientRect(), clamp = (value) => Math.min(Math.max(value, 0), 1);
+  send({ type: "touch", action, x: clamp((event.clientX - box.left) / box.width), y: clamp((event.clientY - box.top) / box.height) });
+};
+$("screen").onpointerdown = (event) => { touching = true; $("screen").setPointerCapture(event.pointerId); touch("touchStart", event); };
+$("screen").onpointermove = (event) => { if (touching) touch("touchMove", event); };
+$("screen").onpointerup = $("screen").onpointercancel = (event) => { if (touching) touch("touchEnd", event); touching = false; };
+
 $("record").onclick = () => send({ type: recording ? "stop" : "record" });
 $("play").onclick = () => send({ type: "play" });
 $("restart").onclick = () => send({ type: "restart" });

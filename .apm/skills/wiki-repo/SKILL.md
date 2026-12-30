@@ -24,6 +24,7 @@ description: web-ios-simulator のリポジトリの構成、フォルダの名�
 | Session Manager | `Services/SessionManager/` | Node。HTTP、セッション、トンネル |
 | Web クライアント | `Apps/Web/` | React + TypeScript |
 | メッセージの型 | `Packages/Protocol/` | Agent・Manager・ブラウザで共有 |
+| 試作 | `Spikes/` | 確かめるためのコード。製品のコードからは使わない。使い方と結果は、それぞれの `README.md` |
 | 意思決定 | `Docs/adr/` | 長く残る判断と理由 |
 | 自前のスキル | `.apm/skills/` | エージェントが使う手順の正本 |
 | 外部スキルの定義 | `apm.yml`、`apm.lock.yaml` | 取り込み元と版、展開先のエージェント |

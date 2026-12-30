@@ -424,7 +424,10 @@ static AXSBTranslationDelegate *AXSBSharedDelegate(void) {
     self = [super init];
     if (self) {
         _device = device;
-        _token = [NSUUID UUID].UUIDString;
+        // AXPTranslator は要素を使い回し、最初に渡したトークンで端末に問い合わせ続ける。
+        // クライアントごとに変えて、消えるときに外すと、次のクライアントからはアプリの中身が空に見える。
+        // 端末ごとに同じ値にして、外さない。
+        _token = device.udid;
         _elements = [NSMutableDictionary dictionary];
         AXSBTranslationDelegate *delegate = AXSBSharedDelegate();
         @synchronized(delegate) {
@@ -432,13 +435,6 @@ static AXSBTranslationDelegate *AXSBSharedDelegate(void) {
         }
     }
     return self;
-}
-
-- (void)dealloc {
-    AXSBTranslationDelegate *delegate = AXSBSharedDelegate();
-    @synchronized(delegate) {
-        [delegate.devicesByToken removeObjectForKey:_token];
-    }
 }
 
 - (id)translator {

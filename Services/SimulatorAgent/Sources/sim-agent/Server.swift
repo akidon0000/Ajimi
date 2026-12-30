@@ -8,6 +8,10 @@ final class AgentServer {
     private var connection: NWConnection?
     private var session: Session?
     private let queue = DispatchQueue(label: "agent.server")
+    /// 準備は時間がかかるので別の列で行う。直列なので、同じ端末の準備が重ならない
+    private let prepareQueue = DispatchQueue(label: "agent.prepare")
+    /// 直前に準備した端末と、入れたアプリ。`start` で同じものを入れ直さないために使い、1 回使ったら捨てる
+    private var prepared: (deviceName: String, appPath: String?)?
 
     init(port: UInt16) throws {
         let parameters = NWParameters.tcp
@@ -37,7 +41,7 @@ final class AgentServer {
 
     private func accept(_ new: NWConnection) {
         connection?.cancel()
-        endSession(reset: false)
+        endSession()
         connection = new
         new.stateUpdateHandler = { [weak self, weak new] state in
             guard let self, let new else { return }
@@ -46,7 +50,7 @@ final class AgentServer {
                 self.queue.async {
                     if self.connection === new {
                         self.connection = nil
-                        self.endSession(reset: false)
+                        self.endSession()
                     }
                 }
             default: break
@@ -73,13 +77,35 @@ final class AgentServer {
     private func handle(_ message: [String: Any], on connection: NWConnection) {
         guard self.connection === connection, let type = message["type"] as? String else { return }
         switch type {
+        case "prepare":
+            guard let requestID = message["requestId"] as? String, let deviceName = message["deviceName"] as? String else { return }
+            let deviceType = message["deviceType"] as? String
+            let appPath = message["appPath"] as? String
+            endSession()
+            prepared = nil
+            prepareQueue.async { [weak self] in
+                let result = Result { try DevicePreparer.prepare(deviceName: deviceName, deviceType: deviceType, appPath: appPath) }
+                self?.queue.async {
+                    // つなぎ直されていたら、この結果は使わない（新しい接続が準備をやり直す）
+                    guard let self, self.connection === connection else { return }
+                    switch result {
+                    case .success(let udid):
+                        self.prepared = (deviceName, appPath)
+                        self.send(.json(["type": "prepared", "requestId": requestID, "udid": udid]), on: connection)
+                    case .failure(let error):
+                        self.send(.json(["type": "prepareFailed", "requestId": requestID, "message": "\(error)"]), on: connection)
+                    }
+                }
+            }
         case "start":
-            endSession(reset: false)
+            endSession()
             var options = Session.Options()
             options.deviceName = message["deviceName"] as? String
             options.deviceType = message["deviceType"] as? String
             options.appPath = message["appPath"] as? String
             options.bundleID = message["bundleId"] as? String
+            options.appInstalled = prepared.map { $0.deviceName == options.deviceName && $0.appPath == options.appPath } ?? false
+            prepared = nil
             if let value = message["maxLongSide"] as? Int { options.frames.maxLongSide = value }
             if let value = message["quality"] as? Double { options.frames.quality = value }
             if let value = message["fps"] as? Int { options.frames.fps = value }
@@ -94,11 +120,8 @@ final class AgentServer {
                 }
             }
         case "stop":
-            let reset = message["reset"] as? Bool ?? true
-            DispatchQueue.global().async { [weak self] in
-                self?.queue.sync { self?.endSession(reset: reset) }
-                self?.send(.json(["type": "stopped"]), on: connection)
-            }
+            endSession()
+            send(.json(["type": "stopped"]), on: connection)
         case "video":
             session?.setVideo(message["enabled"] as? Bool ?? false)
         case "keyframe":
@@ -110,8 +133,8 @@ final class AgentServer {
         }
     }
 
-    private func endSession(reset: Bool) {
-        session?.stop(reset: reset)
+    private func endSession() {
+        session?.stop()
         session = nil
     }
 

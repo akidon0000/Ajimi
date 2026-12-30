@@ -1,6 +1,6 @@
 ---
 title: "終わった端末は消去せず、起動したまま次の人に渡す"
-status: Accepted
+status: Superseded
 proposed: 2026-11-23
 accepted: 2026-11-23
 supersedes: "0008 の、終わったら消去する部分と、0014 の、消去が終わるまで渡さない部分"
@@ -39,3 +39,4 @@ supersedes: "0008 の、終わったら消去する部分と、0014 の、消去
 ## References（参照）
 
 - 関連 ADR: 0008（終わったら消去。本 ADR が置き換える）、0014（消去を待つ処理。本 ADR が置き換える）、0016（1 分で渡す）、0018（1 台）
+- 置き換え先: [0023](0023-erase-and-prewarm-devices.md)

@@ -42,10 +42,12 @@ flowchart LR
 | | `config.ts` | 環境変数の読み込み |
 | | `http.ts` | API、WebSocket の受け口、静的ファイル |
 | | `sessions.ts` | セッションの状態、タイマー、フレームの配信 |
+| | `slots.ts` | 端末の状態。返却された端末の消去と準備、貸し出し |
 | | `agent.ts` | sim-agent の起動と接続 |
 | | `tunnel.ts` | cloudflared の起動と、つながるまでの待ち |
 | sim-agent | `Server.swift` | Session Manager との WebSocket |
-| | `Session.swift` | 端末の準備と起動、終了と初期化 |
+| | `DevicePreparer.swift` | 端末の消去、起動、アプリの導入、落ち着くまでの待ち |
+| | `Session.swift` | アプリの起動、画面と入力の開始と停止 |
 | | `DeviceCatalog.swift` | 専用端末の作成、英語キーボードの設定 |
 | | `FrameStream.swift` | 画面の間引きと JPEG |
 | | `InputInjector.swift` | タッチ、ボタン、キー、文字入力 |
@@ -75,10 +77,13 @@ sequenceDiagram
   participant AG as sim-agent
   participant SIM as iOS Simulator
 
+  SM->>AG: prepare（端末ごとに、起動時と返却のたび）
+  AG->>SIM: erase、boot、install、落ち着くまで待つ
+  AG-->>SM: prepared（ここで貸せるようになる）
   Host->>SM: POST /api/sessions（管理トークン）
   SM->>AG: start（appPath / bundleId）
   SM-->>Host: セッション URL（/s/<ID>）
-  AG->>SIM: boot、install、launch
+  AG->>SIM: launch
   AG-->>SM: ready
   Host->>Guest: URL を共有
   Guest->>SM: WebSocket /ws/<ID>
@@ -92,7 +97,7 @@ sequenceDiagram
   SM->>AG: 入力イベント
   AG->>SIM: dtuhidd へ注入
   Host->>SM: DELETE /api/sessions/<ID>
-  SM->>AG: stop（端末を初期化）
+  SM->>AG: stop、続けて prepare（端末を消去して準備）
 ```
 
 ## セッションの状態
@@ -118,6 +123,23 @@ stateDiagram-v2
 
 入力は `CONNECTED` のときだけ Agent へ渡す。終了・失敗したセッションには、ブラウザも WebSocket をつなぎ直さない。
 
+## 端末の状態
+
+端末の状態は、セッションとは別に `slots.ts` が持つ（[ADR 0023](adr/0023-erase-and-prewarm-devices.md)）。貸すのは `AVAILABLE` だけ。
+
+```mermaid
+stateDiagram-v2
+  [*] --> RESETTING: Session Manager の起動
+  RESETTING --> PREPARING: 順番が来た（同時に 1 台）
+  PREPARING --> AVAILABLE: 消去・起動・導入が済み、CPU が落ち着いた
+  PREPARING --> RESETTING: 失敗、または 300 秒の時間切れ
+  PREPARING --> BROKEN: 3 回続けて失敗
+  AVAILABLE --> IN_USE: セッションに貸した
+  IN_USE --> RESETTING: セッションが終了、または失敗
+  AVAILABLE --> RESETTING: Agent との接続が切れた
+  BROKEN --> RESETTING: POST /api/slots/<番号>/retry
+```
+
 ## 通信の中身
 
 | 経路 | 形 | 中身 |
@@ -126,7 +148,7 @@ stateDiagram-v2
 | Manager → ブラウザ | テキスト（JSON） | `session`（状態）、`screen`（画素の大きさ）、`error` |
 | Manager → ブラウザ | バイナリ | 画面の JPEG 1 枚（WebRTC の映像が流れている閲覧者には送らない） |
 | ブラウザ ↔ Manager | テキスト（JSON） | WebRTC の取り決め。ブラウザ → Manager は `rtcStart` / `rtcStop` / `answer` / `candidate`、Manager → ブラウザは `offer` / `candidate` / `rtc`（`connected` か `failed`）。映像は H.264 の WebRTC で、10 秒以内に流れなければ JPEG のまま（ADR 0020） |
-| Manager ↔ Agent | 上と同じ | Agent 側は `start` / `stop` / `video` / `keyframe` を受け、`status` / `ready` / `screen` / `error` を返す。バイナリは 1 バイト目が種類（0 = JPEG、1 = H.264）。H.264 は `video` で有効にした間だけ出る |
+| Manager ↔ Agent | 上と同じ | Agent 側は `prepare` / `start` / `stop` / `video` / `keyframe` を受け、`prepared` / `prepareFailed` / `status` / `ready` / `screen` / `error` を返す。バイナリは 1 バイト目が種類（0 = JPEG、1 = H.264）。H.264 は `video` で有効にした間だけ出る |
 
 型の正本は `Packages/Protocol/src/index.ts`。Agent 側の実装は `Services/SimulatorAgent/Sources/sim-agent/InputInjector.swift`。
 

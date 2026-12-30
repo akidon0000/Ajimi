@@ -13,6 +13,7 @@ enum DeviceCatalog {
         var dataPath: String?
 
         var booted: Bool { state == "Booted" }
+        var isShutdown: Bool { state == "Shutdown" }
     }
 
     private struct DeviceList: Decodable {
@@ -90,7 +91,10 @@ enum DeviceCatalog {
            let existing = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any] {
             preferences = existing
         }
-        if preferences["AppleKeyboards"] as? [String] == [englishKeyboard] { return }
+        // 消去した後の初回起動で、iOS が「en_JP」と絵文字に書き換える。どちらも英字を変換しないので、そのまま使う。
+        // ここで書き直すと、準備の済んだ端末を渡すときに起動し直してしまう（ADR 0023）
+        if let keyboards = preferences["AppleKeyboards"] as? [String], keyboards.contains(where: { $0.hasPrefix("en_") }),
+           keyboards.allSatisfy({ $0.hasPrefix("en_") || $0.hasPrefix("emoji@") }) { return }
         if try self.device(udid: device.udid).booted {
             try simctl(["shutdown", device.udid])
         }

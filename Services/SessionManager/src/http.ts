@@ -67,6 +67,7 @@ function serveStatic(webDir: string, req: IncomingMessage, res: ServerResponse):
  * - `/api/join`: 誰でも（`join` が有効なときだけ）。端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
  * - `/api/stats`: 管理トークン（Bearer）が要る。訪問と利用の集計（ADR 0021）
  * - `/api/sessions`: 管理トークン（Bearer）が要る（ADR 0007）
+ * - `/api/slots`: 管理トークンが要る。端末の状態と、故障した端末のやり直し（ADR 0023）
  * - `/ws/<セッション ID>`: 参加者のブラウザ。ID を知っていればつなげる。`?watch=1` は見るだけ（入力は捨てる。ADR 0022）
  * - それ以外: Web クライアント
  */
@@ -79,6 +80,12 @@ export function createHttpServer(options: { sessions: SessionManager; adminToken
     if (pathname === "/api/sessions" && req.method === "GET") return json(res, 200, sessions.list());
     if (pathname === "/api/sessions" && req.method === "POST") {
       return json(res, 201, await sessions.create((await readJson(req)) as CreateSessionRequest));
+    }
+    if (pathname === "/api/slots" && req.method === "GET") return json(res, 200, sessions.slots());
+    const retry = pathname.match(/^\/api\/slots\/(\d+)\/retry$/);
+    if (retry && req.method === "POST") {
+      if (!sessions.retrySlot(Number(retry[1]))) throw new HttpError(409, "故障した端末ではない");
+      return json(res, 200, { ok: true });
     }
     const match = pathname.match(/^\/api\/sessions\/([\w-]+)$/);
     if (match && req.method === "DELETE") {

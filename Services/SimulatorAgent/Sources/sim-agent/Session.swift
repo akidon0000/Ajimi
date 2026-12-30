@@ -9,6 +9,8 @@ final class Session {
         var deviceType: String?
         var appPath: String?
         var bundleID: String?
+        /// 直前の準備で appPath を入れてある。入れ直さない
+        var appInstalled = false
         var frames = FrameStream.Options()
     }
 
@@ -45,7 +47,7 @@ final class Session {
             try simctl(["boot", udid])
         }
         try simctl(["bootstatus", udid])
-        if let appPath = options.appPath {
+        if let appPath = options.appPath, !options.appInstalled {
             status("アプリを入れている")
             try simctl(["install", udid, appPath])
         }
@@ -78,7 +80,8 @@ final class Session {
         frames.setVideo(wantsVideo)
     }
 
-    func stop(reset: Bool) {
+    /// 映像と入力を止める。端末には触らない（消去は `DevicePreparer`）。
+    func stop() {
         lock.lock()
         stopped = true
         let frames = self.frames
@@ -89,10 +92,6 @@ final class Session {
 
         frames?.stop()
         input?.invalidate()
-        if reset, !udid.isEmpty {
-            _ = try? simctl(["shutdown", udid])
-            _ = try? simctl(["erase", udid])
-        }
     }
 
     func setVideo(_ enabled: Bool) {

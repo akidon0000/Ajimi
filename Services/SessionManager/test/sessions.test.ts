@@ -2,23 +2,11 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { test, type TestContext } from "node:test";
 import type WebSocket from "ws";
-import type { AgentCommand, AgentEvent, ClientSignal, InputEvent } from "@wis/protocol";
-import type { AgentClient, AgentHandlers } from "../src/agent.ts";
+import type { AgentEvent, ClientSignal, JoinResult } from "@wis/protocol";
+import type { AgentClient } from "../src/agent.ts";
 import type { PeerEvents, VideoFrame, ViewerPeerLike } from "../src/peer.ts";
 import { SessionManager } from "../src/sessions.ts";
-
-class FakeAgent {
-  handlers: AgentHandlers = { onEvent() {}, onFrame() {}, onClose() {} };
-  sent: (AgentCommand | InputEvent)[] = [];
-  async connect() {}
-  send(command: AgentCommand | InputEvent) {
-    this.sent.push(command);
-  }
-  close() {}
-  commands(type: string) {
-    return this.sent.filter((c) => c.type === type);
-  }
-}
+import { FakeAgent, tick } from "./fakes.ts";
 
 class FakePeer implements ViewerPeerLike {
   started = false;
@@ -83,6 +71,8 @@ async function setup(t: TestContext) {
     },
     iceServers: async () => [],
   });
+  await tick();
+  agent.prepared();
   const info = await manager.create({});
   const session = manager.get(info.id)!;
   // 閲覧者がいなくなったときの終了タイマー（60 秒）が、テストの終わりを遅らせないようにする
@@ -101,7 +91,6 @@ async function setup(t: TestContext) {
   return { agent, peers, manager, session, viewer, watcher };
 }
 
-const tick = () => new Promise((resolve) => setImmediate(resolve));
 const jpegFrame = (b: number) => ({ kind: "jpeg" as const, jpeg: Buffer.from([b]) });
 const h264Frame = (keyframe: boolean) => ({ kind: "h264" as const, data: Buffer.from([0, 0, 0, 1, 0x65]), keyframe, timestampMs: 1 });
 
@@ -225,6 +214,9 @@ test("deviceSlotOffset を指定すると、端末の名前の番号がずれる
     deviceSlotOffset: 8,
   });
   t.after(() => manager.shutdown());
+  await tick();
+  assert.equal(agent.prepares()[0]!.deviceName, "WebIOSSim iPhone 17 Pro #9");
+  agent.prepared();
   await manager.create({});
   const start = agent.sent.find((c) => c.type === "start") as { deviceName?: string } | undefined;
   assert.equal(start?.deviceName, "WebIOSSim iPhone 17 Pro #9");
@@ -330,4 +322,106 @@ test("ADR 0022: 見るだけの人だけでは、READY のまま CONNECTED に�
   const { session, watcher } = await setup(t);
   watcher();
   assert.equal(session.state, "READY");
+});
+
+async function setupPool(t: TestContext, size: number) {
+  const agents = Array.from({ length: size }, () => new FakeAgent());
+  const manager = new SessionManager((slot) => agents[slot] as unknown as AgentClient, () => "http://test", { idleSeconds: 60, maxSessions: size });
+  t.after(() => manager.shutdown());
+  await tick();
+  return { agents, agent: agents[0]!, manager };
+}
+const sessionId = (result: JoinResult) => {
+  assert.equal(result.kind, "session");
+  return result.kind === "session" ? result.session.id : "";
+};
+const ticketOf = (result: JoinResult) => {
+  assert.equal(result.kind, "waiting");
+  return result.kind === "waiting" ? result.ticket : "";
+};
+
+test("ADR 0023: 準備中に来た人は待機列に入り、準備が済むと渡る", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  const ticket = ticketOf(await manager.join({}));
+  agent.prepared();
+  await tick();
+  sessionId(manager.status(ticket));
+});
+
+test("ADR 0023: 終了した端末は、準備が済むまで次の人に渡らない", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  agent.prepared();
+  await manager.terminate(sessionId(await manager.join({})));
+  const waiting = await manager.join({});
+  const ticket = ticketOf(waiting);
+  assert.equal(waiting.kind === "waiting" && waiting.ahead, 1, "リセット中の端末を、前の 1 人と数える");
+  await tick();
+  assert.equal(manager.status(ticket).kind, "waiting");
+  agent.prepared();
+  await tick();
+  sessionId(manager.status(ticket));
+});
+
+test("ADR 0023: 端末が 2 台なら、返却を待たずに別の端末を渡す", async (t) => {
+  const { agents, manager } = await setupPool(t, 2);
+  for (const agent of agents) {
+    agent.prepared();
+    await tick();
+  }
+  await manager.terminate(sessionId(await manager.join({})));
+  const id = sessionId(await manager.join({}));
+  assert.equal(manager.get(id)!.slot, 1);
+});
+
+test("ADR 0023: 終了が重なっても、準備は 1 回だけ", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  agent.prepared();
+  const id = sessionId(await manager.join({}));
+  assert.equal(await manager.terminate(id), true);
+  assert.equal(await manager.terminate(id), false);
+  await tick();
+  assert.equal(agent.prepares().length, 2);
+});
+
+test("ADR 0023: 起動に失敗したセッションの端末も、準備からやり直す", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  agent.prepared();
+  const id = sessionId(await manager.join({}));
+  agent.reply({ type: "error", message: "起動できない", fatal: true });
+  assert.equal(manager.get(id)!.state, "FAILED");
+  await tick();
+  assert.equal(agent.prepares().length, 2);
+});
+
+test("ADR 0023: whenAvailable は、最初の端末の準備が済むと解決する", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  let ready = false;
+  void manager.whenAvailable().then(() => (ready = true));
+  await tick();
+  assert.equal(ready, false);
+  agent.prepared();
+  await tick();
+  assert.equal(ready, true);
+});
+
+test("準備した機種と違う機種は、断る", async (t) => {
+  const { agent, manager } = await setupPool(t, 1);
+  agent.prepared();
+  await assert.rejects(manager.create({ deviceType: "iPhone Air" }), /iPhone 17 Pro/);
+  assert.equal(manager.slots()[0]!.state, "AVAILABLE");
+});
+
+test("参加者が送れるのは操作の入力だけ。端末の準備や終了の命令は Agent に渡さない", async (t) => {
+  const { agent, viewer } = await setup(t);
+  const v = viewer();
+  const before = agent.sent.length;
+  v.say({ type: "prepare", requestId: "x", deviceName: "iPhone 17" });
+  v.say({ type: "start", appPath: "/tmp/x.app" });
+  v.say({ type: "stop" });
+  v.say({ type: "video", enabled: false });
+  v.say({ type: "ping" });
+  v.say(null);
+  assert.equal(agent.sent.length, before);
+  for (const type of ["touch", "keyDown", "keyUp", "textInput", "button"]) v.say({ type });
+  assert.equal(agent.sent.length, before + 5);
 });

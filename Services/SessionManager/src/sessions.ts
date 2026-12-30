@@ -15,6 +15,8 @@ type Waiter = {
   lastSeen: number;
   /** 割り当て中（端末を起動している最中）。二重に割り当てないための印 */
   assigning: boolean;
+  /** PR プレビューなど、特定の .app を起動するときのパス */
+  appPath?: string;
   sessionId?: string;
   /** 割り当ての結果。失敗したら error が入り、列からも外す */
   assignment?: Promise<void>;
@@ -40,6 +42,8 @@ type Session = {
   id: string;
   state: SessionState;
   message?: string;
+  /** 起動時に指定された .app のパス（PR プレビューの再接続や自動終了に使う） */
+  appPath?: string;
   createdAt: Date;
   viewers: Set<WebSocket>;
   /** 閲覧者ごとの JPEG の送信 */
@@ -136,11 +140,23 @@ export class SessionManager {
    * 参加者用。前のセッションがまだ生きていればそれを返す。空いている端末があり、待っている人がいなければすぐ作る。
    * そうでなければ待機列の最後に入れる（ADR 0014）。
    */
-  async join(request: JoinRequest, ip = ""): Promise<JoinResult> {
+  async join(request: JoinRequest & { appPath?: string }, ip = ""): Promise<JoinResult> {
     const previous = request.resume ? this.sessions.get(request.resume) : undefined;
-    if (previous && !this.finished(previous)) return { kind: "session", session: this.info(previous) };
+    if (previous && !this.finished(previous)) {
+      if (request.appPath === undefined || previous.appPath === request.appPath) {
+        return { kind: "session", session: this.info(previous) };
+      }
+      // 自分の前のセッションと別の PR に切り替えたときは、前の端末をすぐ空ける
+      void this.terminate(previous.id, "別の PR へ切り替え");
+    }
 
-    const waiter: Waiter = { id: randomBytes(12).toString("base64url"), lastSeen: Date.now(), assigning: false, visitor: this.stats?.visit(ip) };
+    const waiter: Waiter = {
+      id: randomBytes(12).toString("base64url"),
+      lastSeen: Date.now(),
+      assigning: false,
+      appPath: request.appPath,
+      visitor: this.stats?.visit(ip),
+    };
     this.waiters.push(waiter);
     this.pump();
     // 空いていてすぐ割り当てられるときは、起動を待ってからセッションを返す（待ち時間を見せない）
@@ -167,6 +183,7 @@ export class SessionManager {
     const session: Session = {
       id: randomBytes(16).toString("base64url"),
       state: "CREATED",
+      appPath: request.appPath,
       createdAt: new Date(),
       viewers: new Set(),
       frames: new Map(),
@@ -203,6 +220,18 @@ export class SessionManager {
     return true;
   }
 
+  /** 指定した .app を使っているセッションをすべて終わらせる（PR が閉じたときなど）。 */
+  terminateByAppPath(appPath: string, reason?: string): number {
+    let ended = 0;
+    for (const session of this.sessions.values()) {
+      if (!this.finished(session) && session.appPath === appPath) {
+        this.finish(session, "TERMINATED", reason);
+        ended++;
+      }
+    }
+    return ended;
+  }
+
   /** プロセスを止めるとき。端末はそのまま残す。次に起動したときに消去する。 */
   shutdown(): void {
     if (this.scheduler) clearInterval(this.scheduler);
@@ -231,9 +260,9 @@ export class SessionManager {
     this.expireWaiters();
     for (const waiter of this.waiters) {
       if (waiter.assigning || waiter.sessionId) continue;
-      if (!this.fleet.hasFree()) break;
+      if (!this.fleet.hasFree(waiter.appPath !== undefined)) continue;
       waiter.assigning = true;
-      waiter.assignment = this.create({}, { idleFromStart: true }).then(
+      waiter.assignment = this.create({ appPath: waiter.appPath }, { idleFromStart: true }).then(
         (info) => {
           waiter.sessionId = info.id;
           this.stats?.use(waiter.visitor);

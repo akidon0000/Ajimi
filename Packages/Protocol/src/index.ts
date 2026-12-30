@@ -166,3 +166,37 @@ export type HostInfo = {
   slots: SlotInfo[];
   machine: MachineStatus;
 };
+
+/** 開いている PR 1 件のプレビュー状態（ADR 0028） */
+export type PrPreviewState = "waiting" | "building" | "ready" | "failed" | "asleep";
+
+/** GET /api/prs、GET /api/prs/:number で返す PR 1 件の状態 */
+export type PrPreviewInfo = {
+  number: number;
+  title: string;
+  branch: string;
+  sha: string;
+  updatedAt: string;
+  state: PrPreviewState;
+  builtSha?: string;
+  builtAt?: string;
+  error?: string;
+};
+
+export type PrListResponse = {
+  repo: string;
+  previews: PrPreviewInfo[];
+};
+
+/** POST /api/prs/:number/open の要求 */
+export type PrOpenRequest = {
+  /** 前に割り当てられたセッション ID。同じ PR・同じビルドなら再開し、別の PR なら前のセッションを閉じる */
+  resume?: string;
+};
+
+/** POST /api/prs/:number/open の結果 */
+export type PrOpenResult =
+  | { kind: "session"; session: SessionInfo; preview: PrPreviewInfo }
+  | { kind: "waiting"; ticket: string; ahead: number; preview: PrPreviewInfo }
+  | { kind: "building"; preview: PrPreviewInfo }
+  | { kind: "failed"; preview: PrPreviewInfo };

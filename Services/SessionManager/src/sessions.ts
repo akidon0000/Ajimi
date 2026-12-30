@@ -23,6 +23,7 @@ type Waiter = {
   error?: string;
   /** 集計用の匿名 ID（Stats.visit が返したもの） */
   visitor?: string;
+  user?: string;
 };
 
 /** 待っている人が、ページを開いたままで再確認に来なくなったら、この時間で列から外す（ミリ秒） */
@@ -44,6 +45,8 @@ type Session = {
   message?: string;
   /** 起動時に指定された .app のパス（PR プレビューの再接続や自動終了に使う） */
   appPath?: string;
+  /** Cloudflare Access でログインした人（ADR 0030） */
+  user?: string;
   createdAt: Date;
   viewers: Set<WebSocket>;
   /** 閲覧者ごとの JPEG の送信 */
@@ -129,7 +132,7 @@ export class SessionManager {
   }
 
   list(): SessionInfo[] {
-    return [...this.sessions.values()].reverse().map((session) => ({ ...this.info(session), device: session.lease.label }));
+    return [...this.sessions.values()].reverse().map((session) => ({ ...this.info(session), device: session.lease.label, user: session.user }));
   }
 
   get(id: string): Session | undefined {
@@ -140,7 +143,7 @@ export class SessionManager {
    * 参加者用。前のセッションがまだ生きていればそれを返す。空いている端末があり、待っている人がいなければすぐ作る。
    * そうでなければ待機列の最後に入れる（ADR 0014）。
    */
-  async join(request: JoinRequest & { appPath?: string }, ip = ""): Promise<JoinResult> {
+  async join(request: JoinRequest & { appPath?: string; user?: string }, ip = ""): Promise<JoinResult> {
     const previous = request.resume ? this.sessions.get(request.resume) : undefined;
     if (previous && !this.finished(previous)) {
       if (request.appPath === undefined || previous.appPath === request.appPath) {
@@ -156,6 +159,7 @@ export class SessionManager {
       assigning: false,
       appPath: request.appPath,
       visitor: this.stats?.visit(ip),
+      user: request.user,
     };
     this.waiters.push(waiter);
     this.pump();
@@ -174,7 +178,7 @@ export class SessionManager {
     return this.resultFor(waiter);
   }
 
-  async create(request: CreateSessionRequest, options: { idleFromStart?: boolean } = {}): Promise<SessionInfo> {
+  async create(request: CreateSessionRequest, options: { idleFromStart?: boolean; user?: string } = {}): Promise<SessionInfo> {
     // 端末は前もって準備してあるので、違う機種は渡せない
     if (request.deviceType && request.deviceType !== this.deviceType) throw new HttpError(400, `機種は ${this.deviceType} だけ使える`);
     // .app のパスはこの Mac のものなので、ほかの Mac には渡さない
@@ -184,6 +188,7 @@ export class SessionManager {
       id: randomBytes(16).toString("base64url"),
       state: "CREATED",
       appPath: request.appPath,
+      user: options.user,
       createdAt: new Date(),
       viewers: new Set(),
       frames: new Map(),
@@ -262,7 +267,7 @@ export class SessionManager {
       if (waiter.assigning || waiter.sessionId) continue;
       if (!this.fleet.hasFree(waiter.appPath !== undefined)) continue;
       waiter.assigning = true;
-      waiter.assignment = this.create({ appPath: waiter.appPath }, { idleFromStart: true }).then(
+      waiter.assignment = this.create({ appPath: waiter.appPath }, { idleFromStart: true, user: waiter.user }).then(
         (info) => {
           waiter.sessionId = info.id;
           this.stats?.use(waiter.visitor);

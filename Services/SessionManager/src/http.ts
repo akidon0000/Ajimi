@@ -3,6 +3,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
 import { WebSocketServer } from "ws";
 import type { CreateGitHubManifestRequest, CreateSessionRequest, JoinRequest, PrOpenRequest } from "@wis/protocol";
+import type { AccessVerifier } from "./access.ts";
 import type { Fleet } from "./fleet.ts";
 import { parseWebhookEvent, verifyWebhookSignature, type GitHubAppStore } from "./githubApp.ts";
 import type { HostGateway } from "./hostGateway.ts";
@@ -127,6 +128,8 @@ function manifestSuccessHtml(appName: string, installUrl: string): string {
 
 /**
  * Session Manager の HTTP と WebSocket。
+ * Cloudflare Access を使うとき（`access`）は、`/api/health`、`/api/github/webhook`、`/hosts/connect` のほかは、
+ * 画面のファイルも含めてログインした人だけに返す（ADR 0030）。下の鍵は、それに加えて要る。
  * - `/api/health`: 誰でも
  * - `/api/github/webhook`: GitHub からの Webhook（X-Hub-Signature-256 で検証。ADR 0029）
  * - `/api/github/manifest/callback`: GitHub App Manifest 作成後のリダイレクト受け口（1 回限りの state で検証。ADR 0029）
@@ -149,8 +152,9 @@ export function createHttpServer(options: {
   stats: Stats;
   prService?: PrService;
   githubApp?: GitHubAppStore;
+  access?: AccessVerifier;
 }): Server {
-  const { sessions, fleet, gateway, adminToken, webDir, join, stats, prService, githubApp } = options;
+  const { sessions, fleet, gateway, adminToken, webDir, join, stats, prService, githubApp, access } = options;
 
   const api = async (req: IncomingMessage, res: ServerResponse, pathname: string) => {
     if (req.headers.authorization !== `Bearer ${adminToken}`) throw new HttpError(401, "管理トークンが違う");
@@ -214,6 +218,8 @@ export function createHttpServer(options: {
         const result = prService ? prService.handleWebhook(event) : { handled: false, action: "no-pr-service" };
         return json(res, 200, { ok: true, ...result });
       }
+      const user = await access?.authenticate(req);
+      if (access && !user) throw new HttpError(403, "Cloudflare Access でのログインが要る");
       if (pathname === "/api/github/manifest/callback" && req.method === "GET") {
         if (!githubApp) throw new HttpError(404, "GitHub App 管理は無効です");
         const code = url.searchParams.get("code") ?? "";
@@ -228,7 +234,7 @@ export function createHttpServer(options: {
       const prOpen = pathname.match(/^\/api\/prs\/(\d+)\/open$/);
       if (prOpen && req.method === "POST") {
         if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
-        return json(res, 200, await prService.open(Number(prOpen[1]!), (await readJson(req)) as PrOpenRequest, clientIp(req)));
+        return json(res, 200, await prService.open(Number(prOpen[1]!), (await readJson(req)) as PrOpenRequest, clientIp(req), user));
       }
       const prRetry = pathname.match(/^\/api\/prs\/(\d+)\/retry$/);
       if (prRetry && req.method === "POST") {
@@ -246,7 +252,7 @@ export function createHttpServer(options: {
         if (!join) throw new HttpError(404, "参加 URL は無効（JOIN=1 で有効にする）");
         // 決めた項目だけを渡す。そのまま渡すと、この Mac の .app の場所（appPath）まで外から指定できてしまう
         const { resume } = (await readJson(req)) as JoinRequest;
-        return json(res, 201, await sessions.join({ resume }, clientIp(req)));
+        return json(res, 201, await sessions.join({ resume, user }, clientIp(req)));
       }
       const ticket = pathname.match(/^\/api\/join\/([\w-]+)$/);
       if (ticket && req.method === "GET") {
@@ -262,12 +268,13 @@ export function createHttpServer(options: {
   });
 
   const viewers = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
-  server.on("upgrade", (req, socket, head) => {
+  server.on("upgrade", async (req, socket, head) => {
     // 誰でも送れるので、おかしな要求や切断で例外を出してプロセスを落とさない
     socket.on("error", () => socket.destroy());
     if (!URL.canParse(req.url ?? "/", "http://x")) return void socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
     const url = new URL(req.url ?? "/", "http://x");
     if (url.pathname === hostPath) return gateway.handleUpgrade(req, socket, head);
+    if (access && !(await access.authenticate(req))) return void socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
     const match = url.pathname.match(/^\/ws\/([\w-]+)$/);
     const session = match ? sessions.get(match[1]!) : undefined;
     if (!session) {

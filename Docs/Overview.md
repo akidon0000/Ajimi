@@ -51,6 +51,7 @@ flowchart LR
 | | `updateApp.ts`、`appBuilder.ts` | `make app` と PR ビルド。GitHub からの取得とビルド |
 | | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
 | | `previews.ts`、`prService.ts` | PR ごとの自動ビルドと `.app` の保管、Webhook 反映、`/pr/<番号>` からの割り当て |
+| | `access.ts` | Cloudflare Access のログインの確認（ADR 0030） |
 | | `githubApp.ts`、`github.ts` | GitHub App 認証（JWT / Installation Token）、Manifest 自動作成、Webhook 署名検証、Check Run・PR コメント |
 | | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
 | | `join.ts`、`hostLink.ts` | `make join` の側。受付につなぎ、命令どおりに端末を貸す |

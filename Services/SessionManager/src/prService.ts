@@ -205,14 +205,14 @@ export class PrService {
     return toInfo(preview);
   }
 
-  async open(number: number, request: PrOpenRequest, ip = ""): Promise<PrOpenResult> {
+  async open(number: number, request: PrOpenRequest, ip = "", user?: string): Promise<PrOpenResult> {
     const preview = this.previews.request(number);
     if (!preview) throw new HttpError(404, `PR #${number} は見つからないか、すでに閉じています`);
     const info = toInfo(preview);
     if (!preview.path) {
       return preview.state === "failed" ? { kind: "failed", preview: info } : { kind: "building", preview: info };
     }
-    const joined = await this.sessions.join({ resume: request.resume, appPath: preview.path }, ip);
+    const joined = await this.sessions.join({ resume: request.resume, appPath: preview.path, user }, ip);
     return { ...joined, preview: info };
   }
 

@@ -60,10 +60,10 @@ export class SlotPool {
     this.schedule();
   }
 
-  /** 準備の済んだ端末を 1 台貸す。借りた側は agent.handlers を置き換えて使い、release で返す */
-  acquire(): { slot: number; agent: AgentClient } | undefined {
+  /** 準備の済んだ端末を 1 台貸す。番号を指定すると、その端末が空いているときだけ貸す。借りた側は agent.handlers を置き換えて使い、release で返す */
+  acquire(index?: number): { slot: number; agent: AgentClient } | undefined {
     if (this.stopped) return undefined;
-    const slot = this.slots.find((s) => s.state === "AVAILABLE");
+    const slot = this.slots.find((s) => s.state === "AVAILABLE" && (index === undefined || s.slot === index));
     if (!slot) return undefined;
     this.setState(slot, "IN_USE");
     return { slot: slot.slot, agent: slot.agent };

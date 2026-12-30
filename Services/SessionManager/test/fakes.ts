@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import type { AgentCommand, AgentEvent, InputEvent } from "@wis/protocol";
 import type { AgentHandlers } from "../src/agent.ts";
 
@@ -9,11 +10,17 @@ export class FakeAgent {
   sent: (AgentCommand | InputEvent)[] = [];
   closed = 0;
   connectError?: Error;
+  private readonly autoPrepare: boolean;
+  /** autoPrepare なら、頼まれた準備をすぐに成功で返す */
+  constructor(options: { autoPrepare?: boolean } = {}) {
+    this.autoPrepare = options.autoPrepare ?? false;
+  }
   async connect() {
     if (this.connectError) throw this.connectError;
   }
   send(command: AgentCommand | InputEvent) {
     this.sent.push(command);
+    if (this.autoPrepare && command.type === "prepare") setImmediate(() => this.prepared(command));
   }
   close() {
     this.closed++;
@@ -37,3 +44,24 @@ export class FakeAgent {
 }
 
 export const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+/** 参加者のブラウザの WebSocket の代わり */
+export class FakeViewer extends EventEmitter {
+  sent: unknown[] = [];
+  bufferedAmount = 0;
+  send(data: unknown) {
+    this.sent.push(data);
+  }
+  close() {
+    this.emit("close");
+  }
+  json() {
+    return this.sent.filter((d) => typeof d === "string").map((d) => JSON.parse(d as string) as { type: string });
+  }
+  jpegs() {
+    return this.sent.filter((d) => Buffer.isBuffer(d));
+  }
+  say(message: unknown) {
+    this.emit("message", Buffer.from(JSON.stringify(message)), false);
+  }
+}

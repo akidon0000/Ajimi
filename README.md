@@ -15,6 +15,7 @@ make bootstrap  # 新しい Mac で一度だけ（何度流してもよい）
 make install    # Node の依存
 make run        # Agent と Web をビルドして、セッションを 1 つ作り、デモ URL を出す
 make tunnel     # 上に加えて、Cloudflare のクイックトンネルで外へ公開する
+make join URL=https://…  # この Mac の端末を、別の Mac で動いている受付に貸し出す（Docs/Setup.md）
 ```
 
 `make run` は次のように出す。この URL を開くと、ブラウザから iOS Simulator を操作できる。
@@ -27,7 +28,7 @@ http://localhost:8787/s/<セッション ID>
 
 - 管理画面でセッションを作り直せる。デモ URL が相手に渡すもの。セッション ID は推測できない長さで、終了すると使えなくなる。
 - 対象のアプリは、`make run APP_PATH=/path/to/MyApp.app`（Simulator 向けビルド）か `BUNDLE_ID=com.example.app`（入っているアプリ）で指定する。省略すると、ホーム画面から始まる。
-- 設定: `PORT`（既定 8787）、`TTL_SECONDS`（セッションの最大時間）、`IDLE_SECONDS`（つないでいる人の操作が止まったままの時間。過ぎたら終了し、端末を消去する（ADR 0023）。既定 60。誰もつないでいなくなった場合は、別に 60 秒の猶予のあと同じように終了する）、`WIS_RUNTIME`（`iOS-27-0` のように OS を固定）、`JOIN=1`（トップを開いた人に端末を 1 台ずつ割り当てる。`make tunnel` は有効）、`MAX_SESSIONS`（同時の端末の数、既定 1。2 以上にすると、返却された端末の準備を待たずに次の人へ渡せる）、`DEVICE_TYPE`（機種、既定 `iPhone 17 Pro`）、`TUNNEL_TOKEN` と `PUBLIC_URL`（URL を固定する。Docs/Setup.md）、`STATS_FILE`（アクセス数の保存先。管理画面に出る。ADR 0021）、`CLOUDFLARE_TURN_KEY_ID` と `CLOUDFLARE_TURN_API_TOKEN`（WebRTC の中継に使う Cloudflare の TURN。無ければ STUN だけ。ADR 0021）、`DEVICE_SLOT_OFFSET`（端末の名前の番号をずらす。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うため。既定 0）。
+- 設定: `PORT`（既定 8787）、`TTL_SECONDS`（セッションの最大時間）、`IDLE_SECONDS`（つないでいる人の操作が止まったままの時間。過ぎたら終了し、端末を消去する（ADR 0023）。既定 60。誰もつないでいなくなった場合は、別に 60 秒の猶予のあと同じように終了する）、`WIS_RUNTIME`（`iOS-27-0` のように OS を固定）、`JOIN=1`（トップを開いた人に端末を 1 台ずつ割り当てる。`make tunnel` は有効）、`MAX_SESSIONS`（同時の端末の数、既定 1。2 以上にすると、返却された端末の準備を待たずに次の人へ渡せる。0 なら受付だけを行い、端末は `make join` の Mac に任せる）、`DEVICES`（`make join` で載せる端末の数。省くと、コアとメモリから決める）、`HOST_NAME`（管理画面に出す Mac の名前）、`HOSTS_FILE`（登録した Mac と参加用トークンの保存先）、`DEVICE_TYPE`（機種、既定 `iPhone 17 Pro`）、`TUNNEL_TOKEN` と `PUBLIC_URL`（URL を固定する。Docs/Setup.md）、`STATS_FILE`（アクセス数の保存先。管理画面に出る。ADR 0021）、`CLOUDFLARE_TURN_KEY_ID` と `CLOUDFLARE_TURN_API_TOKEN`（WebRTC の中継に使う Cloudflare の TURN。無ければ STUN だけ。ADR 0021）、`DEVICE_SLOT_OFFSET`（端末の名前の番号をずらす。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うため。既定 0）。
 - 専用の端末（名前 `WebIOSSim iPhone 17 Pro #1` など）を `MAX_SESSIONS` 台作って使う。起動時と、使い終わるたびに消去する。消去から貸せるようになるまで 1 台ずつ約 80 秒かかる（M4 の Mac mini の実測）。
 - `BUNDLE_ID` は、Safari（`com.apple.mobilesafari`）のような標準アプリだけに使える。自分で端末に入れたアプリは、消去で消える。自作のアプリは `APP_PATH` で指定する。
 - 日本語は、参加者の端末の IME で確定させた文字が、入力欄の末尾に入る（[ADR 0009](Docs/adr/0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md)）。
@@ -42,7 +43,7 @@ http://localhost:8787/s/<セッション ID>
 | `Apps/Web/` | React + TypeScript。参加者の画面と主催者の画面 |
 | `Packages/Protocol/` | 3 者が共有するメッセージの型 |
 
-動作確認用に、`node Services/SessionManager/scripts/probe.ts <セッション URL> --tap 0.5,0.5` でターミナルからつなげる。`scripts/reset-check.ts` は前の人のデータが残らないこと、`scripts/load-check.ts` は使用中の負荷を確かめる。
+動作確認用に、`node Services/SessionManager/scripts/probe.ts <セッション URL> --tap 0.5,0.5` でターミナルからつなげる。`scripts/reset-check.ts` は前の人のデータが残らないこと、`scripts/load-check.ts` は使用中の負荷、`scripts/fleet-check.ts` は複数の Mac への振り分けと WebRTC の映像を確かめる。
 
 ### 注意
 

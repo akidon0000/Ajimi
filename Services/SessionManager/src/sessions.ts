@@ -1,13 +1,13 @@
 import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
-import type { AgentEvent, ClientSignal, CreateSessionRequest, InputEvent, JoinRequest, JoinResult, RtcIceServer, ServerEvent, SessionInfo, SessionState, SlotInfo } from "@wis/protocol";
-import type { AgentClient } from "./agent.ts";
-import type { AgentFrame } from "./frames.ts";
+import type { AgentEvent, ClientSignal, CreateSessionRequest, InputEvent, JoinRequest, JoinResult, RtcIceServer, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
+import type { Fleet } from "./fleet.ts";
 import { HttpError } from "./http.ts";
 import type { Stats } from "./stats.ts";
 import { stunOnly, type IceServersProvider } from "./ice.ts";
-import { SlotPool } from "./slots.ts";
-import { createViewerPeer, type PeerFactory, type ViewerPeerLike } from "./peer.ts";
+import { LatestFrameSender } from "./latestFrame.ts";
+import type { Lease, LeasePeer } from "./lease.ts";
+import { defaultDeviceType } from "./localHost.ts";
 
 /** 待機列に入っている人。端末が空いたら、順番に session を割り当てる（ADR 0014）。 */
 type Waiter = {
@@ -28,6 +28,8 @@ const waiterTimeoutMs = 30_000;
 
 /** 誰もつないでいなくなってから、端末を空けるまでの猶予（ミリ秒）。再読み込みで戻れる時間。 */
 const leaveGraceMs = 60_000;
+/** 起動が終わるのを待つ上限（ミリ秒）。別の Mac への命令が、接続の切れ目で届かなかったときもここで終わる */
+const startTimeoutMs = 90_000;
 /** 誰もつないでいなくなって終わるときの理由 */
 const leaveReason = "参加者がいないためセッション終了";
 
@@ -40,71 +42,62 @@ type Session = {
   message?: string;
   createdAt: Date;
   viewers: Set<WebSocket>;
+  /** 閲覧者ごとの JPEG の送信 */
+  frames: Map<WebSocket, LatestFrameSender>;
   /** viewers のうち、見るだけの人（ADR 0022）。端末の状態・操作時刻・終了の判断には数えない */
   watchers: Set<WebSocket>;
   /** WebRTC の閲覧者ごとの接続（閲覧者の WebSocket が鍵。ADR 0021） */
-  peers: Map<WebSocket, ViewerPeerLike>;
-  /** 使っている端末のスロット（0 から）。スロットごとに Agent と端末が 1 つ（ADR 0011） */
-  slot: number;
-  agent: AgentClient;
+  peers: Map<WebSocket, LeasePeer>;
+  /** 借りている端末 */
+  lease: Lease;
+  /** JPEG を受け取っている最中か。WebRTC の映像が全員に流れている間は止める */
+  jpeg: boolean;
   screen?: { width: number; height: number };
   lastFrame?: Buffer;
   /** 作ってからの上限（ttlSeconds） */
   ttlTimer?: NodeJS.Timeout;
+  /** 起動が終わるのを待つ上限 */
+  startTimer?: NodeJS.Timeout;
   /** 参加者が全員抜けてからの上限（idleSeconds） */
   idleTimer?: NodeJS.Timeout;
   /** 最後に操作があった時刻（ミリ秒）。作った、つないだ、操作したときに更新する */
   lastActivity: number;
 };
 
-/** 遅いブラウザにはこれ以上ためない。超えたらフレームを捨てる（遅延をためない）。 */
-const maxBufferedBytes = 1_000_000;
-
 /** 参加者のブラウザから、Agent に渡してよい種類 */
 const inputTypes = new Set<string>(["touch", "keyDown", "keyUp", "textInput", "button"] satisfies InputEvent["type"][]);
 
 const send = (viewer: WebSocket, event: ServerEvent) => viewer.send(JSON.stringify(event));
 
-/** 端末の機種。全部この機種にそろえる（ADR 0011）。DEVICE_TYPE で変えられる。 */
-export const defaultDeviceType = "iPhone 17 Pro";
-
-/** 端末のスロットの名前。シミュレーターの一覧で、これ用の端末だと分かるようにする（例: WebIOSSim iPhone 17 Pro #1）。 */
-export const slotDeviceName = (slot: number, deviceType: string) => `WebIOSSim ${deviceType} #${slot + 1}`;
-
 /** 終わったセッションを覚えておく数（再読み込みで「終了した」と出せるように） */
 const keepFinished = 20;
 
-/** セッションの作成・状態・終了を持つ。同時に動かせるのは maxSessions 個で、1 セッションに 1 台の端末を割り当てる（ADR 0011）。状態遷移は Docs/Overview.md。 */
+/** セッションの作成・状態・終了を持つ。1 セッションに 1 台の端末を、Fleet から借りる（ADR 0011、0024）。状態遷移は Docs/Overview.md。 */
 export class SessionManager {
   private readonly sessions = new Map<string, Session>();
-  private readonly pool: SlotPool;
+  private readonly fleet: Fleet;
   /** whenAvailable で待っている人 */
-  private availableWaiters: (() => void)[] = [];
+  private availableWaiters: { localOnly: boolean; resolve: () => void }[] = [];
   /** 待機列。先に来た人から順に並ぶ */
   private readonly waiters: Waiter[] = [];
   private scheduler?: NodeJS.Timeout;
 
   private readonly publicUrl: () => string;
   private readonly idleSeconds: number;
-  private readonly maxSessions: number;
-  private readonly joinDefaults: CreateSessionRequest;
   private readonly stats?: Stats;
-  private readonly createPeer: PeerFactory;
   private readonly deviceType: string;
   private readonly iceServers: IceServersProvider;
 
   constructor(
-    createAgent: (slot: number) => AgentClient,
+    fleet: Fleet,
     publicUrl: () => string,
-    options: { idleSeconds: number; maxSessions: number; joinDefaults?: CreateSessionRequest; createPeer?: PeerFactory; iceServers?: IceServersProvider; deviceSlotOffset?: number; stats?: Stats },
+    options: { idleSeconds: number; deviceType?: string; iceServers?: IceServersProvider; stats?: Stats },
   ) {
     this.publicUrl = publicUrl;
     this.idleSeconds = options.idleSeconds;
-    this.maxSessions = options.maxSessions;
-    this.joinDefaults = options.joinDefaults ?? {};
+    this.fleet = fleet;
     this.stats = options.stats;
-    this.createPeer = options.createPeer ?? createViewerPeer;
-    this.deviceType = this.joinDefaults.deviceType ?? defaultDeviceType;
+    this.deviceType = options.deviceType ?? defaultDeviceType;
     this.iceServers = options.iceServers ?? stunOnly;
     // 定期的に、待機列と空き枠を確かめる（終わった直後の確認は finish で別に行う）
     this.scheduler = setInterval(() => {
@@ -112,48 +105,27 @@ export class SessionManager {
       this.pump();
     }, scheduleIntervalMs);
     this.scheduler.unref();
-    // 端末の名前の番号は deviceSlotOffset だけずらせる。同じ Mac で別のインスタンスを動かすとき、端末が衝突しないようにする
-    const offset = options.deviceSlotOffset ?? 0;
-    this.pool = new SlotPool({
-      size: options.maxSessions,
-      createAgent,
-      deviceName: (slot) => slotDeviceName(slot + offset, this.deviceType),
-      deviceType: this.deviceType,
-      appPath: this.joinDefaults.appPath,
-      // 状態を変えている途中で割り当てが割り込まないよう、あとで確かめる
-      onChange: () => setImmediate(() => this.onSlotsChanged()),
-    });
-    this.pool.start();
+    // 状態を変えている途中で割り当てが割り込まないよう、あとで確かめる
+    fleet.onChange = () => setImmediate(() => this.onFleetChanged());
   }
 
-  /** 端末の状態の一覧 */
-  slots(): SlotInfo[] {
-    return this.pool.list();
+  /** 貸せる端末ができたら解決する。localOnly なら、この Mac の端末だけを待つ */
+  whenAvailable(localOnly = false): Promise<void> {
+    if (this.fleet.hasFree(localOnly)) return Promise.resolve();
+    return new Promise((resolve) => this.availableWaiters.push({ localOnly, resolve }));
   }
 
-  /** 故障した端末を、もう一度準備に回す */
-  retrySlot(slot: number): boolean {
-    return this.pool.retry(slot);
-  }
-
-  /** 貸せる端末ができたら解決する */
-  whenAvailable(): Promise<void> {
-    if (this.hasAvailable()) return Promise.resolve();
-    return new Promise((resolve) => this.availableWaiters.push(resolve));
-  }
-
-  private hasAvailable(): boolean {
-    return this.pool.list().some((s) => s.state === "AVAILABLE");
-  }
-
-  private onSlotsChanged(): void {
+  private onFleetChanged(): void {
     this.pump();
-    if (!this.hasAvailable()) return;
-    for (const resolve of this.availableWaiters.splice(0)) resolve();
+    this.availableWaiters = this.availableWaiters.filter(({ localOnly, resolve }) => {
+      if (!this.fleet.hasFree(localOnly)) return true;
+      resolve();
+      return false;
+    });
   }
 
   list(): SessionInfo[] {
-    return [...this.sessions.values()].reverse().map((session) => this.info(session));
+    return [...this.sessions.values()].reverse().map((session) => ({ ...this.info(session), device: session.lease.label }));
   }
 
   get(id: string): Session | undefined {
@@ -189,40 +161,33 @@ export class SessionManager {
   async create(request: CreateSessionRequest, options: { idleFromStart?: boolean } = {}): Promise<SessionInfo> {
     // 端末は前もって準備してあるので、違う機種は渡せない
     if (request.deviceType && request.deviceType !== this.deviceType) throw new HttpError(400, `機種は ${this.deviceType} だけ使える`);
-    const lease = this.pool.acquire();
-    if (!lease) throw new HttpError(503, `空いている端末がない（同時に ${this.maxSessions} 台まで。準備中のこともある）。しばらくしてからもう一度開く`);
-    const { slot, agent } = lease;
+    // .app のパスはこの Mac のものなので、ほかの Mac には渡さない
+    const lease = this.fleet.acquire(request.appPath !== undefined);
+    if (!lease) throw new HttpError(503, "空いている端末がない（使用中か準備中）。しばらくしてからもう一度開く");
     const session: Session = {
       id: randomBytes(16).toString("base64url"),
       state: "CREATED",
       createdAt: new Date(),
       viewers: new Set(),
+      frames: new Map(),
       watchers: new Set(),
       peers: new Map(),
-      slot,
-      agent,
+      lease,
+      jpeg: false,
       lastActivity: Date.now(),
     };
     this.sessions.set(session.id, session);
     this.prune();
-    agent.handlers = {
+    lease.handlers = {
       onEvent: (event) => this.onAgentEvent(session, event),
-      onFrame: (frame) => {
-        if (frame.kind === "jpeg") this.onFrame(session, frame.jpeg);
-        else this.onVideo(session, frame);
-      },
-      onClose: () => {
-        if (!this.finished(session)) this.finish(session, "FAILED", "Simulator Agent との接続が切れた");
+      onJpeg: (jpeg) => this.onFrame(session, jpeg),
+      onLost: (message) => {
+        if (!this.finished(session)) this.finish(session, "FAILED", message);
       },
     };
     this.setState(session, "STARTING", "アプリを起動している");
-    agent.send({
-      type: "start",
-      deviceName: this.pool.list()[slot]!.deviceName,
-      appPath: request.appPath,
-      bundleId: request.bundleId,
-      deviceType: this.deviceType,
-    });
+    lease.start({ appPath: request.appPath, bundleId: request.bundleId });
+    session.startTimer = setTimeout(() => this.finish(session, "FAILED", "起動が時間内に終わらなかった"), startTimeoutMs);
     const ttl = request.ttlSeconds ?? 0;
     if (ttl > 0) session.ttlTimer = setTimeout(() => void this.terminate(session.id), ttl * 1000);
     // 参加 URL から作ったセッションは、誰も入ってこなければ端末を返す（端末は数に限りがある）
@@ -242,7 +207,7 @@ export class SessionManager {
   shutdown(): void {
     if (this.scheduler) clearInterval(this.scheduler);
     // 先に止めて、返却された端末の準備が始まらないようにする
-    this.pool.shutdown();
+    this.fleet.shutdown();
     for (const session of this.sessions.values()) {
       if (!this.finished(session)) this.finish(session, "TERMINATED", "サーバー停止のためセッション終了");
     }
@@ -266,9 +231,9 @@ export class SessionManager {
     this.expireWaiters();
     for (const waiter of this.waiters) {
       if (waiter.assigning || waiter.sessionId) continue;
-      if (!this.hasAvailable()) break;
+      if (!this.fleet.hasFree()) break;
       waiter.assigning = true;
-      waiter.assignment = this.create(this.joinDefaults, { idleFromStart: true }).then(
+      waiter.assignment = this.create({}, { idleFromStart: true }).then(
         (info) => {
           waiter.sessionId = info.id;
           this.stats?.use(waiter.visitor);
@@ -293,7 +258,7 @@ export class SessionManager {
     }
     const ahead = this.waiters.filter((w) => !w.sessionId && !w.assigning).indexOf(waiter);
     // 前の人数は、使用中と準備中の端末と、待ち列で前にいる人の合計
-    const busy = this.pool.list().filter((s) => s.state !== "AVAILABLE" && s.state !== "BROKEN").length;
+    const busy = this.fleet.list().filter((h) => h.connected && !h.paused).flatMap((h) => h.slots).filter((s) => s.state !== "AVAILABLE" && s.state !== "BROKEN").length;
     return { kind: "waiting", ticket: waiter.id, ahead: busy + Math.max(0, ahead) };
   }
 
@@ -328,7 +293,7 @@ export class SessionManager {
     session.lastActivity = Date.now();
     clearTimeout(session.idleTimer);
     if (session.screen) send(viewer, { type: "screen", ...session.screen });
-    if (session.lastFrame) viewer.send(session.lastFrame, { binary: true });
+    this.showLatest(session, viewer);
     if (session.state === "READY" || session.state === "DISCONNECTED") this.setState(session, "CONNECTED");
 
     const signalTypes = new Set(["rtcStart", "rtcStop", "answer", "candidate"]);
@@ -359,14 +324,17 @@ export class SessionManager {
       // 操作だけを渡す。Agent は端末を消す命令（prepare）なども受けるので、知らない種類は通さない
       if (session.state !== "CONNECTED" || !inputTypes.has(message.type ?? "")) return;
       session.lastActivity = Date.now();
-      session.agent.send(message as InputEvent);
+      session.lease.input(message as InputEvent);
     });
     viewer.on("close", () => {
       this.stopPeer(session, viewer);
+      this.stopJpeg(session, viewer);
       session.viewers.delete(viewer);
-      if (this.participants(session) > 0 || session.state !== "CONNECTED") return;
-      this.setState(session, "DISCONNECTED");
-      // タブを閉じた人の端末は、すぐ空けて待っている人に回す（再読み込みの猶予だけ残す）
+      this.updateJpeg(session);
+      if (this.participants(session) > 0 || this.finished(session)) return;
+      if (session.state === "CONNECTED") this.setState(session, "DISCONNECTED");
+      // タブを閉じた人の端末は、すぐ空けて待っている人に回す（再読み込みの猶予だけ残す）。起動中に閉じたときも同じ
+      clearTimeout(session.idleTimer);
       session.idleTimer = setTimeout(() => void this.terminate(session.id, leaveReason), leaveGraceMs);
     });
   }
@@ -384,11 +352,13 @@ export class SessionManager {
     session.viewers.add(viewer);
     session.watchers.add(viewer);
     if (session.screen) send(viewer, { type: "screen", ...session.screen });
-    if (session.lastFrame) viewer.send(session.lastFrame, { binary: true });
+    this.showLatest(session, viewer);
     viewer.on("message", () => {}); // 何が来ても無視する
     viewer.on("close", () => {
+      this.stopJpeg(session, viewer);
       session.viewers.delete(viewer);
       session.watchers.delete(viewer);
+      this.updateJpeg(session);
     });
   }
 
@@ -402,6 +372,9 @@ export class SessionManager {
         this.broadcast(session, { type: "session", state: session.state, message: event.message });
         break;
       case "ready":
+        // 別の Mac からは、つなぎ直したときにもう一度届く
+        if (session.state !== "STARTING") break;
+        clearTimeout(session.startTimer);
         this.setState(session, this.participants(session) > 0 ? "CONNECTED" : "READY", "接続できる");
         break;
       case "screen":
@@ -422,15 +395,22 @@ export class SessionManager {
     session.lastFrame = jpeg;
     for (const viewer of session.viewers) {
       // WebRTC で映像が流れている閲覧者には、JPEG を送らない
-      if (session.peers.get(viewer)?.isConnected()) continue;
-      if (viewer.bufferedAmount < maxBufferedBytes) viewer.send(jpeg, { binary: true });
+      if (!session.peers.get(viewer)?.isConnected()) this.sendJpeg(session, viewer, jpeg);
     }
   }
 
-  /** H.264 のフレームを、全部の peer へ流す。 */
-  private onVideo(session: Session, frame: Extract<AgentFrame, { kind: "h264" }>): void {
-    if (this.finished(session)) return;
-    for (const peer of session.peers.values()) peer.sendFrame(frame);
+  private sendJpeg(session: Session, viewer: WebSocket, jpeg: Buffer): void {
+    let sender = session.frames.get(viewer);
+    if (!sender) {
+      sender = new LatestFrameSender({ buffered: () => viewer.bufferedAmount, send: (frame) => viewer.send(frame, { binary: true }) });
+      session.frames.set(viewer, sender);
+    }
+    sender.push(jpeg);
+  }
+
+  private stopJpeg(session: Session, viewer: WebSocket): void {
+    session.frames.get(viewer)?.cancel();
+    session.frames.delete(viewer);
   }
 
   // MARK: WebRTC
@@ -448,44 +428,43 @@ export class SessionManager {
         return;
       }
       if (this.finished(session) || !session.viewers.has(viewer)) return;
-      const peer = this.createPeer(
+      const peer = session.lease.openPeer(
         {
           onSignal: (event) => send(viewer, event),
-          onOpen: () => session.agent.send({ type: "keyframe" }),
           onState: (state) => {
-            if (state === "connected") {
-              send(viewer, { type: "rtc", state: "connected" });
-            } else if (state === "failed") {
-              this.stopPeer(session, viewer);
-              send(viewer, { type: "rtc", state: "failed" });
-              this.resendLastFrame(session, viewer);
+            if (state === "failed") session.peers.delete(viewer);
+            send(viewer, { type: "rtc", state });
+            if (state === "failed") this.showLatest(session, viewer);
+            else {
+              this.stopJpeg(session, viewer);
+              this.updateJpeg(session);
             }
           },
         },
         servers,
       );
       session.peers.set(viewer, peer);
-      this.updateVideo(session);
-      peer.start();
     } else if (signal.type === "rtcStop") {
       this.stopPeer(session, viewer);
-      this.resendLastFrame(session, viewer);
+      this.showLatest(session, viewer);
     } else {
-      try {
-        session.peers.get(viewer)?.handleSignal(signal);
-      } catch (error) {
-        // peer が不正なシグナルで例外を投げても、プロセスを落とさず、この閲覧者だけ JPEG に戻す
-        console.warn(`[webrtc] シグナルを処理できなかった: ${error instanceof Error ? error.message : error}`);
-        this.stopPeer(session, viewer);
-        send(viewer, { type: "rtc", state: "failed" });
-        this.resendLastFrame(session, viewer);
-      }
+      session.peers.get(viewer)?.handleSignal(signal);
     }
   }
 
-  /** JPEG に戻る閲覧者へ、WebRTC の間に更新された最新の画面を送り直す（止まった画面で古い画面が残らないように） */
-  private resendLastFrame(session: Session, viewer: WebSocket): void {
-    if (session.lastFrame && session.viewers.has(viewer)) viewer.send(session.lastFrame, { binary: true });
+  /** JPEG で見る閲覧者へ、最新の画面を送る（止まった画面で、古い画面や黒い画面が残らないように） */
+  private showLatest(session: Session, viewer: WebSocket): void {
+    if (!session.viewers.has(viewer)) return;
+    // 止めていたときは、再開すると最新の 1 枚が届く
+    if (!session.jpeg) this.updateJpeg(session);
+    else if (session.lastFrame) this.sendJpeg(session, viewer, session.lastFrame);
+  }
+
+  /** WebRTC の映像が流れていない閲覧者がいる間だけ、JPEG を受け取る */
+  private updateJpeg(session: Session): void {
+    if (this.finished(session)) return;
+    session.jpeg = [...session.viewers].some((viewer) => !session.peers.get(viewer)?.isConnected());
+    session.lease.setJpeg(session.jpeg);
   }
 
   private stopPeer(session: Session, viewer: WebSocket): void {
@@ -493,12 +472,6 @@ export class SessionManager {
     if (!peer) return;
     session.peers.delete(viewer);
     peer.close();
-    this.updateVideo(session);
-  }
-
-  /** peer が 1 つでもあれば Agent の H.264 を有効にし、無ければ止める。 */
-  private updateVideo(session: Session): void {
-    session.agent.send({ type: "video", enabled: session.peers.size > 0 });
   }
 
   // MARK: 状態
@@ -520,16 +493,18 @@ export class SessionManager {
   /** 終わりの状態にして、タイマーと参加者の接続を片付け、端末を返す */
   private finish(session: Session, state: "TERMINATED" | "FAILED", message?: string): void {
     clearTimeout(session.ttlTimer);
+    clearTimeout(session.startTimer);
     clearTimeout(session.idleTimer);
     this.setState(session, state, message);
     for (const peer of session.peers.values()) peer.close();
     session.peers.clear();
+    for (const viewer of [...session.frames.keys()]) this.stopJpeg(session, viewer);
     for (const viewer of session.viewers) viewer.close(1000, state.toLowerCase());
     session.viewers.clear();
     session.watchers.clear();
     session.lastFrame = undefined;
     // 終わり方によらず、端末はここで返す。消去と準備が済むと、待っている人に渡る（ADR 0023）
-    this.pool.release(session.slot);
+    session.lease.release();
   }
 
   private setState(session: Session, state: SessionState, message?: string): void {

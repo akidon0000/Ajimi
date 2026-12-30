@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import type { SessionInfo, StatsResponse } from "@wis/protocol";
+import type { HostInfo, SessionInfo, StatsResponse } from "@wis/protocol";
+import { HostList } from "../components/HostList";
 import { adminToken, api } from "../services/api";
 
 const stateLabel: Record<string, string> = {
@@ -15,6 +16,7 @@ const stateLabel: Record<string, string> = {
 export function AdminPage() {
   const [token, setToken] = useState(adminToken);
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
+  const [hosts, setHosts] = useState<HostInfo[]>([]);
   const [stats, setStats] = useState<StatsResponse>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -26,6 +28,7 @@ export function AdminPage() {
     if (!token) return;
     try {
       setSessions(await api.list(token));
+      setHosts(await api.hosts(token));
       setStats(await api.stats(token));
       setError("");
     } catch (e) {
@@ -42,10 +45,13 @@ export function AdminPage() {
   const actives = sessions.filter((s) => s.state !== "TERMINATED" && s.state !== "FAILED");
   const last = sessions[0];
 
-  async function create() {
+  const create = () => act(() => api.create(token, { appPath: appPath || undefined, bundleId: bundleId || undefined }));
+
+  /** 操作して、一覧を取り直す。失敗したら理由を出す */
+  async function act(action: () => Promise<unknown>) {
     setBusy(true);
     try {
-      await api.create(token, { appPath: appPath || undefined, bundleId: bundleId || undefined });
+      await action();
       await refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -54,14 +60,10 @@ export function AdminPage() {
     }
   }
 
-  async function end(id: string) {
-    setBusy(true);
-    try {
-      await api.end(token, id);
-      await refresh();
-    } finally {
-      setBusy(false);
-    }
+  const end = (id: string) => act(() => api.end(token, id));
+
+  function revoke(host: HostInfo) {
+    if (window.confirm(`${host.name} の登録を取り消します。使用中の人の画面も終わります。よろしいですか？`)) void act(() => api.revokeHost(token, host.id));
   }
 
   async function copy(url: string) {
@@ -138,6 +140,14 @@ export function AdminPage() {
         </section>
       )}
 
+      <HostList
+        hosts={hosts}
+        busy={busy}
+        onPause={(id, paused) => void act(() => api.pauseHost(token, id, paused))}
+        onRevoke={revoke}
+        onRetry={(id, slot) => void act(() => api.retrySlot(token, id, slot))}
+      />
+
       <section>
           <h2>新しいセッション</h2>
           <label>
@@ -158,6 +168,7 @@ export function AdminPage() {
           <h2>
             セッション <span className={`badge ${active.state}`}>{stateLabel[active.state] ?? active.state}</span>
           </h2>
+          {active.device && <p className="muted">端末: {active.device}</p>}
           {active.message && <p className="muted">{active.message}</p>}
           <div className="urlbox">
             <code>{active.url}</code>

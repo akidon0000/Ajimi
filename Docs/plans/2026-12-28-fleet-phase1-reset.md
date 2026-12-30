@@ -64,13 +64,13 @@ enum DevicePreparer {
 }
 ```
 
-- [ ] **Step 1:** 上の型を Protocol に足し、`pnpm -r typecheck` が通ることを確かめる。
-- [ ] **Step 2:** `DevicePreparer.prepare` を書く。止まっている端末への `shutdown` は呼ばない（`Device.booted` で分ける）。`erase` の失敗は投げる。
-- [ ] **Step 3:** `Server.handle` に `prepare` を足す。始める前に `endSession` で映像と入力を止める。準備は専用の直列キューで行い、成功なら `prepared`、失敗なら `prepareFailed` を、受け取った `requestId` を付けて返す。
-- [ ] **Step 4:** `Session.start` から、消去済みの端末に対する二重の導入を無くす。直前の `prepare` と同じ `appPath` なら `install` を飛ばし、違うなら導入する。アプリの起動は `start` で行う。
-- [ ] **Step 5:** `Session.stop(reset:)` から消去を外し、`stop` を映像と入力の停止だけにする。Protocol の `stop` の `reset` も消し、`sessions.ts` の呼び出しを直す。
-- [ ] **Step 6:** build して `sim-agent --port 9200` を起動し、WebSocket で `prepare`（`deviceName: "WebIOSSim iPhone 17 Pro #11"`）を 2 回送る。2 回とも `prepared` が返り、2 回目は約 20 秒で終わる。存在しない `appPath` では `prepareFailed` が返る。
-- [ ] **Step 7:** コミットする。「端末の準備を、貸し出しの開始から分ける」
+- [x] **Step 1:** 上の型を Protocol に足し、`pnpm -r typecheck` が通ることを確かめる。
+- [x] **Step 2:** `DevicePreparer.prepare` を書く。止まっている端末への `shutdown` は呼ばない（`Device.booted` で分ける）。`erase` の失敗は投げる。
+- [x] **Step 3:** `Server.handle` に `prepare` を足す。始める前に `endSession` で映像と入力を止める。準備は専用の直列キューで行い、成功なら `prepared`、失敗なら `prepareFailed` を、受け取った `requestId` を付けて返す。
+- [x] **Step 4:** `Session.start` から、消去済みの端末に対する二重の導入を無くす。直前の `prepare` と同じ `appPath` なら `install` を飛ばし、違うなら導入する。アプリの起動は `start` で行う。
+- [x] **Step 5:** `Session.stop(reset:)` から消去を外し、`stop` を映像と入力の停止だけにする。Protocol の `stop` の `reset` も消し、`sessions.ts` の呼び出しを直す。
+- [x] **Step 6:** build して `sim-agent --port 9200` を起動し、WebSocket で `prepare`（`deviceName: "WebIOSSim iPhone 17 Pro #11"`）を 2 回送る。2 回とも `prepared` が返り、2 回目は約 20 秒で終わる。存在しない `appPath` では `prepareFailed` が返る。
+- [x] **Step 7:** コミットする。「端末の準備を、貸し出しの開始から分ける」
 
 ### Task 2: `SlotPool` が端末の状態を持つ
 
@@ -105,7 +105,7 @@ export class SlotPool {
 
 `prepare` を送る前に `await agent.connect()` する。`RESETTING` は順番待ちと送信まで、`PREPARING` は Agent の返事待ちとする。起動直後の端末は `RESETTING` から始める。`IN_USE` の間は、`agent.handlers` を借りた側が置き換える。`release` で `SlotPool` のものに戻す。
 
-- [ ] **Step 1:** 失敗するテストを書く。`FakeAgent` は `sessions.test.ts` のものと同じ形にし、`reply(event)` で返事を注入する。タイマーは `t.mock.timers` を使う。テスト名と確かめる値:
+- [x] **Step 1:** 失敗するテストを書く。`FakeAgent` は `sessions.test.ts` のものと同じ形にし、`reply(event)` で返事を注入する。タイマーは `t.mock.timers` を使う。テスト名と確かめる値:
 
 | テスト名 | 確かめること |
 |---|---|
@@ -122,10 +122,10 @@ export class SlotPool {
 | 空きの端末の Agent が切れたら貸さない | `AVAILABLE` で `onClose()` すると `acquire()` が `undefined` |
 | retry で故障から戻せる | `BROKEN` で `true`、そのほかの状態で `false` |
 
-- [ ] **Step 2:** `node --test test/slots.test.ts` が「slots.ts が無い」で失敗することを確かめる。
-- [ ] **Step 3:** `SlotPool` を実装する。`requestId` は `randomBytes(8).toString("hex")`。
-- [ ] **Step 4:** テストと `pnpm -r typecheck` が通ることを確かめる。
-- [ ] **Step 5:** コミットする。「端末の状態を SlotPool で管理する」
+- [x] **Step 2:** `node --test test/slots.test.ts` が「slots.ts が無い」で失敗することを確かめる。
+- [x] **Step 3:** `SlotPool` を実装する。`requestId` は `randomBytes(8).toString("hex")`。
+- [x] **Step 4:** テストと `pnpm -r typecheck` が通ることを確かめる。
+- [x] **Step 5:** コミットする。「端末の状態を SlotPool で管理する」
 
 ### Task 3: セッションは準備の済んだ端末だけを使う
 
@@ -135,28 +135,28 @@ export class SlotPool {
 - Consumes: Task 2 の `SlotPool`
 - Produces: `SessionManager.slots(): SlotInfo[]`、`SessionManager.retrySlot(slot: number): boolean`、`SessionManager.whenAvailable(): Promise<void>`（空きが出たら解決する）。`GET /api/slots`、`POST /api/slots/:slot/retry`（どちらも管理トークンが要る。`BROKEN` でなければ 409）
 
-- [ ] **Step 1:** `sessions.test.ts` の `setup` を直す。`manager` を作ったあと、`prepare` に `prepared` を返してから `create` する。既存のテストの確かめる値は変えない。
-- [ ] **Step 2:** 失敗するテストを足す。
+- [x] **Step 1:** `sessions.test.ts` の `setup` を直す。`manager` を作ったあと、`prepare` に `prepared` を返してから `create` する。既存のテストの確かめる値は変えない。
+- [x] **Step 2:** 失敗するテストを足す。
   - 「準備中に来た人は待機列に入り、準備が済むと渡る」: `join` が `waiting`。`prepared` のあと `status(ticket)` が `session`
   - 「終了した端末は、準備が済むまで次の人に渡らない」: `terminate` の直後の `join` が `waiting`。`prepared` のあと `session`
   - 「端末が 2 台なら、返却を待たずに別の端末を渡す」: 1 人目の `terminate` 直後の `join` が `session` で、`slot` が 1
   - 「終了が重なっても、準備は 1 回だけ」: `terminate` を 2 回呼び、追加の `prepare` は 1 件
   - 「起動に失敗したセッションの端末も、準備からやり直す」: `error`（`fatal: true`）のあと `prepare` が増える
-- [ ] **Step 3:** 足したテストが失敗することを確かめる。
-- [ ] **Step 4:** `agents`、`cleaning`、`freeSlot`、`startCleaning`、`releaseSlot`、`agentFor` を消し、`SlotPool` に置き換える。返却は `finish` の 1 か所で行い、`TERMINATED` と `FAILED` のどちらでも通るようにする。`onAvailable` で `pump` を呼ぶ。サーバー停止のときは返却しない。`resultFor` の前の人数は、`AVAILABLE` と `BROKEN` 以外の端末の数と、列の前の人数を足す。
-- [ ] **Step 5:** `main.ts` の `autoSession` は `whenAvailable()` を待ってから作る。`http.ts` に 2 つの API を足す。
-- [ ] **Step 6:** `node --test test/*.test.ts` と `pnpm -r typecheck` が通ることを確かめる。
-- [ ] **Step 7:** コミットする。「準備の済んだ端末だけを貸す」
+- [x] **Step 3:** 足したテストが失敗することを確かめる。
+- [x] **Step 4:** `agents`、`cleaning`、`freeSlot`、`startCleaning`、`releaseSlot`、`agentFor` を消し、`SlotPool` に置き換える。返却は `finish` の 1 か所で行い、`TERMINATED` と `FAILED` のどちらでも通るようにする。`onAvailable` で `pump` を呼ぶ。サーバー停止のときは返却しない。`resultFor` の前の人数は、`AVAILABLE` と `BROKEN` 以外の端末の数と、列の前の人数を足す。
+- [x] **Step 5:** `main.ts` の `autoSession` は `whenAvailable()` を待ってから作る。`http.ts` に 2 つの API を足す。
+- [x] **Step 6:** `node --test test/*.test.ts` と `pnpm -r typecheck` が通ることを確かめる。
+- [x] **Step 7:** コミットする。「準備の済んだ端末だけを貸す」
 
 ### Task 4: 実機で確かめ、記録を直す
 
 **Files:** `Services/SessionManager/scripts/reset-check.ts`、`Docs/Overview.md`、`README.md`、設計書の 15 章
 
-- [ ] **Step 1:** `reset-check.ts` を書く。使い方は `node scripts/reset-check.ts <ベース URL> <管理トークン>`。`join` した端末の `/api/slots` の `deviceName` から UDID を引き、`simctl spawn <UDID> defaults write com.example.wis leak secret` と、Safari の保存先への目印のファイルで印を付ける。`DELETE` のあと同じ端末が `AVAILABLE` に戻るのを待ち、どちらの印も無ければ終了コード 0、残れば 1 にする。`WebIOSSim` で始まらない名前の端末には書き込まない。
-- [ ] **Step 2:** `DEVICE_SLOT_OFFSET=10 PORT=8790 AGENT_PORT=9200 JOIN=1 MAX_SESSIONS=2` で起動し、`reset-check.ts` が 0 で終わることを確かめる。続けて ブラウザで開き、画面、タップ、文字入力が動くことを確かめる。
-- [ ] **Step 3:** 2 台を使用中にし、`probe.ts` で操作しながら、CPU、メモリ、返却から空きに戻るまでの時間を測る。続けて 4 台でも測る。メモリの空きが 40% を切ったら止める。結果を設計書の 15 章に書き、`--devices` の既定を見直す。
-- [ ] **Step 4:** `Docs/Overview.md` の端末の状態と流れを実装に合わせ、`README.md` の「消去せず起動したまま渡す」を直す。`BUNDLE_ID` は、消去で消えない標準アプリだけに使えると書く。
-- [ ] **Step 5:** 開発用の端末（`#11` 以降）を削除し、公開中のサービスの `/api/health`（ポート 8788）が応答することを確かめる。
-- [ ] **Step 6:** コミットする。「リセットを実機で確かめ、記録を実装に合わせる」
+- [x] **Step 1:** `reset-check.ts` を書く。使い方は `node scripts/reset-check.ts <ベース URL> <管理トークン>`。`join` した端末の `/api/slots` の `deviceName` から UDID を引き、`simctl spawn <UDID> defaults write com.example.wis leak secret` と、Safari の保存先への目印のファイルで印を付ける。`DELETE` のあと同じ端末が `AVAILABLE` に戻るのを待ち、どちらの印も無ければ終了コード 0、残れば 1 にする。`WebIOSSim` で始まらない名前の端末には書き込まない。
+- [x] **Step 2:** `DEVICE_SLOT_OFFSET=10 PORT=8790 AGENT_PORT=9200 JOIN=1 MAX_SESSIONS=2` で起動し、`reset-check.ts` が 0 で終わることを確かめる。続けて ブラウザで開き、画面、タップ、文字入力が動くことを確かめる。
+- [x] **Step 3:** 2 台を使用中にし、`probe.ts` で操作しながら、CPU、メモリ、返却から空きに戻るまでの時間を測る。続けて 4 台でも測る。メモリの空きが 40% を切ったら止める。結果を設計書の 15 章に書き、`--devices` の既定を見直す。
+- [x] **Step 4:** `Docs/Overview.md` の端末の状態と流れを実装に合わせ、`README.md` の「消去せず起動したまま渡す」を直す。`BUNDLE_ID` は、消去で消えない標準アプリだけに使えると書く。
+- [x] **Step 5:** 開発用の端末（`#11` 以降）を削除し、公開中のサービスの `/api/health`（ポート 8788）が応答することを確かめる。
+- [x] **Step 6:** コミットする。「リセットを実機で確かめ、記録を実装に合わせる」
 
 公開中のサービスの入れ替えは、この計画に含めない。マージのあとに、人の確認を取って行う。

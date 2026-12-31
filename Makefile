@@ -1,4 +1,4 @@
-.PHONY: bootstrap setup install agent web run tunnel join app previews dev typecheck
+.PHONY: bootstrap setup install agent web run tunnel join app previews mac dev typecheck
 
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
 
@@ -52,6 +52,10 @@ app:
 # 例: make previews PR_REPO=owner/name PR_DIR=Apps/Sample PR_COMMENT=1 PUBLIC_URL=https://mac-mini.example.ts.net:8447
 previews: $(AGENT_BIN) Apps/Web/dist/index.html
 	caffeinate -dimsu node Services/SessionManager/src/main.ts
+
+# Mac アプリ（hidouzo:// のリンクから、PR のアプリを手元の Simulator で開く。ADR 0032）をビルドする。
+mac:
+	Tools/build-mac.sh
 
 # Web クライアントの開発サーバー（Session Manager は別に `node Services/SessionManager/src/main.ts` で動かす）。
 dev:

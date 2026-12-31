@@ -72,6 +72,16 @@ struct DrawingView: View {
                 .accessibilityLabel(choice.rawValue)
                 .accessibilityAddTraits(ink == choice ? .isSelected : [])
             }
+            Button {
+                drawing.clear()
+            } label: {
+                Image(systemName: "trash")
+                    .font(.title2)
+                    .frame(width: 52, height: 52)
+            }
+            .tint(.primary)
+            .disabled(drawing.strokes.isEmpty)
+            .accessibilityLabel("Clear")
         }
         .padding(.vertical, 12)
     }

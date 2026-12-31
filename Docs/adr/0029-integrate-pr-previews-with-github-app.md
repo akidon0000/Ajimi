@@ -38,6 +38,7 @@ ADR 0028 では、ホスト Mac にログイン済みの `gh` CLI と 30 秒ご�
 - `/api/github/webhook` は GitHub からの直接 POST を受けるため、Cloudflare Access などのブラウザ認証を前段に置く構成でもこのパスだけは Bypass とし、`X-Hub-Signature-256` の `timingSafeEqual` 検証で保護する。
 - Webhook が一時的な回線断やトンネル再接続で届かなかった場合でも、起動時と定期の `sync()` が状態を一致させる。フォークからの PR をビルドしない制約（ADR 0028）は Webhook 経路でも維持する。
 - PR のコミットごとに Check Run（`iOS Simulator Preview`）が作られ、順番待ち・ビルド中・完了（`/pr/<番号>` への直リンク）・失敗ログが表示される。GitHub 画面の「Re-run」操作（`check_run` の `rerequested` イベント）からの再ビルドにも対応する。
+- 2026-12-31 に本物の GitHub App（`Hidouzo`）で、Webhook の受け取り、Check Run、Bot のコメントが動くことを PR #24 で確かめた。App をつなぐ前にビルド済みだった PR には、次の push か Re-run までチェックもコメントも付かない。
 
 ## References（参照）
 

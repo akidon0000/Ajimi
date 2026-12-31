@@ -36,7 +36,7 @@ iOS Simulator を複数の Mac mini にまたがって貸し出す。100 台あ�
 
 ## 2. 使い方
 
-コマンド名 `wis` とパッケージ名 `web-ios-simulator` は仮。公開前に、名前が空いているかを確かめる。
+コマンド名 `wis` は仮。製品とパッケージの名前は `hidouzo` に決めた（ADR 0031）。
 
 ```text
 受付の Mac:       wis server                       参加 URL、管理 URL、登録用トークンが出る

@@ -1,6 +1,6 @@
 ---
 name: write-adr
-description: 採用・不採用、モジュールの境界、外部依存、守るべき規則、再評価の条件を伴う割り切りなど、web-ios-simulator の設計判断を Docs/adr/ に ADR として起草する。「ADRを書いて」「ADR作成」「意思決定を記録して」「この判断を残して」などの依頼や、auto-create-documentation から呼ばれたときに使う。
+description: 採用・不採用、モジュールの境界、外部依存、守るべき規則、再評価の条件を伴う割り切りなど、hidouzo の設計判断を Docs/adr/ に ADR として起草する。「ADRを書いて」「ADR作成」「意思決定を記録して」「この判断を残して」などの依頼や、auto-create-documentation から呼ばれたときに使う。
 ---
 
 # ADR の起草

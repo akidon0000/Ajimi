@@ -222,7 +222,7 @@ export class PrService {
     const link = `${this.publicUrl().replace(/\/$/, "")}/pr/${preview.number}`;
     const body =
       preview.state === "ready"
-        ? `📱 **[ブラウザでこの PR を試す](${link})**（\`${preview.builtSha!.slice(0, 7)}\`）\n\nビルド済みです。リンクを開くとすぐに iOS Simulator で触れます。`
+        ? `📱 はい、どうぞ！ **[ブラウザでこの PR を試す](${link})**（\`${preview.builtSha!.slice(0, 7)}\`）\n\nビルド済みです。リンクを開くとすぐに iOS Simulator で触れます。`
         : `⚠️ \`${preview.sha.slice(0, 7)}\` をビルドできませんでした。\n\n\`\`\`\n${sanitizeError(preview.error!)}\n\`\`\``;
     this.enqueue(() => write(preview.number, body), `pr #${preview.number} コメント`);
   }

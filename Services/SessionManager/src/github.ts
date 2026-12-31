@@ -7,7 +7,7 @@ import type { PullRequest } from "./previews.ts";
 
 const run = promisify(execFile);
 const marker = "<!-- wis-preview -->";
-export const checkRunName = "iOS Simulator Preview";
+export const checkRunName = "Hidouzo Preview";
 
 type ApiPull = {
   number: number;
@@ -86,7 +86,7 @@ export async function commentOnPullRequest(repo: string, number: number, body: s
 }
 
 /**
- * PR のコミットに紐づく Check Run（iOS Simulator Preview）を作成または更新する。
+ * PR のコミットに紐づく Check Run（Hidouzo Preview）を作成または更新する。
  * GitHub App 専用（gh CLI / PAT では Check Run API を呼べない）。
  */
 export async function upsertCheckRun(repo: string, input: CheckRunInput, githubApp: GitHubAppStore): Promise<void> {

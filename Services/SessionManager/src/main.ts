@@ -1,3 +1,4 @@
+import { AccessVerifier } from "./access.ts";
 import { config } from "./config.ts";
 import { createHttpServer } from "./http.ts";
 import { cloudflareTurn, stunOnly } from "./ice.ts";
@@ -38,7 +39,7 @@ const prService = config.previews
       githubApp,
     })
   : undefined;
-const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService, githubApp });
+const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService, githubApp, access: config.access && new AccessVerifier(config.access) });
 
 await new Promise<void>((done) => server.listen(config.port, "127.0.0.1", done));
 console.log(`Session Manager: http://127.0.0.1:${config.port}`);
@@ -62,6 +63,11 @@ if (config.tunnel) {
   }
 }
 
+console.log(
+  config.access
+    ? `ログイン: Cloudflare Access（${config.access.issuer}）。この Mac からも ${publicUrl} で開く`
+    : "ログイン: なし（URL を知っている人は誰でも使える。Docs/Setup.md の「ログインした人だけに見せる」）",
+);
 console.log(`管理画面: ${publicUrl}/#admin=${config.adminToken}`);
 if (config.join) console.log(`\n=== 参加 URL（開いた人に端末を 1 台ずつ割り当てる。この Mac の端末は ${config.maxSessions} 台）===\n${publicUrl}/\n`);
 if (publicUrl.startsWith("https:")) {

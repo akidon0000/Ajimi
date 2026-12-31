@@ -264,6 +264,7 @@ export function AdminPage() {
           <h2>
             セッション <span className={`badge ${active.state}`}>{stateLabel[active.state] ?? active.state}</span>
           </h2>
+          {active.user && <p className="muted">使っている人: {active.user}</p>}
           {active.device && <p className="muted">端末: {active.device}</p>}
           {active.message && <p className="muted">{active.message}</p>}
           <div className="urlbox">

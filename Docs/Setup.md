@@ -96,7 +96,27 @@ flowchart TD
 3. 「GitHub App（PR プレビュー連携）」の欄で（Organization 配下に作るときだけ Organization 名を入れ）**「GitHub App を自動作成する」** を押す。
 4. GitHub の確認画面で App を作成すると、秘密鍵と Webhook Secret がこの Mac（`Services/SessionManager/.data/github-app.json`、権限 `0600`）に自動保存される。続けて表示される **「リポジトリにインストールする」** から対象リポジトリを許可する。
 
-以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`iOS Simulator Preview`）と Bot コメントが自動更新される。Cloudflare Access を前段に置く場合は、GitHub からの Webhook が届くよう `/api/github/webhook` だけ Access ポリシーを Bypass にする（署名は `X-Hub-Signature-256` で検証される）。
+以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`iOS Simulator Preview`）と Bot コメントが自動更新される。見る人にログインを求めるには、次の節の設定をする。
+
+## ログインした人だけに見せる（Cloudflare Access）
+
+PdM やデザイナーに、アプリを入れてもらわずに安全に見せるための設定（[ADR 0030](adr/0030-require-cloudflare-access-login.md)）。先に「URL を固定する」を済ませる。操作は Cloudflare の Zero Trust で行う。
+
+1. Access controls > Applications で、Self-hosted のアプリを作る。ホスト名はトンネルと同じ（`ios.example.com`）にし、パスは空にする。
+2. ポリシーを Allow にし、見せる人のメールアドレスか、会社のドメイン（`@example.com`）を入れる。ログインの方法は、メールに届く番号（One-time PIN）なら追加の準備が要らない。
+3. ログインできない相手のために、同じホスト名でパスだけが違うアプリを 2 つ作り、ポリシーを Bypass（Everyone）にする。どちらも受付が別の鍵で確かめる。
+   - `api/github/webhook`: GitHub からの通知
+   - `hosts/connect`: `make join` でつなぐ別の Mac（使わないなら要らない）
+4. ステップ 1 のアプリの Additional settings にある Application Audience (AUD) Tag を控え、次のように起動する。どちらも秘密の値ではない。
+
+   ```bash
+   ACCESS_TEAM_DOMAIN=<チーム名>.cloudflareaccess.com ACCESS_AUD=<AUD タグ> \
+     TUNNEL=1 TUNNEL_TOKEN=<トークン> PUBLIC_URL=https://ios.example.com PR_REPO=owner/name make previews
+   ```
+
+5. 確かめる。許可していないメールアドレスでは入れず、許可したメールアドレスでは `/prs` が開くこと。
+
+有効にすると、この Mac の `http://localhost` からも開けなくなる。管理画面も公開 URL で開く。「Cloudflare Access でのログインが要る」と出るときは、AUD タグとチーム名が合っているかを見る。
 
 ## WebRTC の中継（TURN）を使う
 

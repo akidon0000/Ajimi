@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
+import { loadAccessFromEnv } from "./access.ts";
 import { AgentClient } from "./agent.ts";
 import { AppStore } from "./appStore.ts";
 import { loadGitHubAppFromEnv } from "./githubApp.ts";
@@ -68,6 +69,8 @@ export const config = {
         ttlSeconds: number(env.TTL_SECONDS, 0),
       }
     : undefined,
+  /** Cloudflare Access のログイン（ADR 0030）。ACCESS_TEAM_DOMAIN と ACCESS_AUD の両方で有効になる */
+  access: loadAccessFromEnv(env),
   /** GitHub App の保存先と環境変数（ADR 0029） */
   githubAppFile: env.GITHUB_APP_FILE ?? join(repositoryRoot, "Services/SessionManager/.data/github-app.json"),
   githubAppEnv: loadGitHubAppFromEnv(env),

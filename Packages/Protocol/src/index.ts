@@ -109,6 +109,8 @@ export type SessionInfo = {
   message?: string;
   /** 使っている端末（例: mac-mini #1）。管理者の一覧にだけ入る */
   device?: string;
+  /** Cloudflare Access でログインした人。管理者の一覧にだけ入る（ADR 0030） */
+  user?: string;
 };
 
 /**

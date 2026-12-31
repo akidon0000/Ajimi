@@ -22,7 +22,11 @@ public struct Launcher: Sendable {
         self.downloader = downloader
     }
 
-    public func open(_ request: OpenRequest, preferredDevice: String?, onStep: @Sendable (Step) async -> Void) async throws -> Device {
+    /// `present` は、起動した端末の画面を出す。アプリを入れる前に呼ぶ
+    public func open(
+        _ request: OpenRequest, preferredDevice: String?,
+        present: @Sendable (Device) async throws -> Void, onStep: @Sendable (Step) async -> Void
+    ) async throws -> Device {
         let work = FileManager.default.temporaryDirectory.appending(path: "hidouzo-\(UUID().uuidString)")
         let (zip, unpacked) = (work.appending(path: "app.zip"), work.appending(path: "unpacked"))
         try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
@@ -37,7 +41,7 @@ public struct Launcher: Sendable {
         let simulator = Simulator(command: command)
         let device = try await Simulator.choose(from: simulator.devices(), preferred: preferredDevice, minimumOS: app.minimumOS)
         try await simulator.boot(device)
-        try await simulator.show(device)
+        try await present(device)
 
         await onStep(.install)
         try await simulator.install(app, on: device)

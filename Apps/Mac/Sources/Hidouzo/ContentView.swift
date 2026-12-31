@@ -5,6 +5,14 @@ struct ContentView: View {
     @Bindable var model: AppModel
 
     var body: some View {
+        if case let .done(request, device) = model.state, let screen = model.screen {
+            DeviceView(model: model, screen: screen, request: request, device: device)
+        } else {
+            status
+        }
+    }
+
+    private var status: some View {
         VStack(alignment: .leading, spacing: 20) {
             content.frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
             Divider()

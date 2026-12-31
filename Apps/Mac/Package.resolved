@@ -1,0 +1,14 @@
+{
+  "originHash" : "38e3e2cbc31b4e0f7b4ee4fed8f768dc7cca124b1f81b89807b1c2affebf2bff",
+  "pins" : [
+    {
+      "identity" : "ax-simulator",
+      "kind" : "remoteSourceControl",
+      "location" : "git@github.com:akidon0000/ax-simulator.git",
+      "state" : {
+        "revision" : "92f8d4be4bed816aa8e5aad9c4d472903a6da8d5"
+      }
+    }
+  ],
+  "version" : 3
+}

@@ -43,6 +43,7 @@
 | 0030 | 公開した画面の前に Cloudflare Access のログインを置き、受付でもトークンを確かめる | Accepted | `ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` で有効になる。Webhook、`make join`、health だけはログインなし | [0030-require-cloudflare-access-login.md](0030-require-cloudflare-access-login.md) |
 | 0031 | 製品とリポジトリの名前を Hidouzo にする | Accepted | 公開 URL、端末の名前、`@wis/` などの内部の名前は残す | [0031-name-the-product-hidouzo.md](0031-name-the-product-hidouzo.md) |
 | 0032 | PR のアプリを、Mac アプリで手元の Simulator に開けるようにする | Accepted | `/pr/<番号>/mac` が 1 回限りの鍵を出し、`hidouzo://` で開く。受け取りの `/api/mac/app` は Access の外に置く | [0032-open-pr-builds-on-the-local-simulator.md](0032-open-pr-builds-on-the-local-simulator.md) |
+| 0033 | Mac アプリの窓の中に、AXSimulator の部品で Simulator の画面を出す | Accepted | `ax-simulator` の `AXSimCore` を取り込む。出せないときは Device Hub を開く。公開の前に `ax-simulator` の公開か切り出しが要る | [0033-show-the-simulator-inside-the-mac-app.md](0033-show-the-simulator-inside-the-mac-app.md) |
 
 ### 状態
 

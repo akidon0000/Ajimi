@@ -44,7 +44,7 @@ http://localhost:8787/s/<セッション ID>
 | `Services/SimulatorAgent/` | Swift。Simulator の起動、画面（JPEG）、タッチ、キー入力。127.0.0.1 の WebSocket |
 | `Services/SessionManager/` | Node（TypeScript をそのまま実行）。HTTP、セッションの状態、トンネル |
 | `Apps/Web/` | React + TypeScript。参加者の画面と主催者の画面 |
-| `Apps/Mac/` | SwiftUI の Mac アプリ。PR のビルドを受け取り、手元の Simulator で開く |
+| `Apps/Mac/` | SwiftUI の Mac アプリ。PR のビルドを受け取り、手元の Simulator で動かして窓の中に出す |
 | `Apps/Sample/` | SwiftUI。push した変更が Web で触れることを見せるサンプルアプリ |
 | `Packages/Protocol/` | 3 者が共有するメッセージの型 |
 

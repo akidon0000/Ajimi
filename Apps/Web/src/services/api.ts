@@ -6,6 +6,7 @@ import type {
   HostInfo,
   JoinRequest,
   JoinResult,
+  MacOpenResult,
   PrListResponse,
   PrOpenRequest,
   PrOpenResult,
@@ -83,6 +84,12 @@ export const publicApi = {
     const data = (await response.json().catch(() => ({}))) as { error?: string };
     if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
     return data as PrOpenResult;
+  },
+  openPrOnMac: async (number: number): Promise<MacOpenResult> => {
+    const response = await fetch(`/api/prs/${number}/mac`, { method: "POST" });
+    const data = (await response.json().catch(() => ({}))) as { error?: string };
+    if (!response.ok) throw new Error(data.error ?? `HTTP ${response.status}`);
+    return data as MacOpenResult;
   },
   retryPr: async (number: number): Promise<PrPreviewInfo> => {
     const response = await fetch(`/api/prs/${number}/retry`, { method: "POST" });

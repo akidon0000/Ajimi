@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { extname, join, normalize } from "node:path";
+import { pipeline } from "node:stream/promises";
 import { WebSocketServer } from "ws";
 import type { CreateGitHubManifestRequest, CreateSessionRequest, JoinRequest, PrOpenRequest } from "@wis/protocol";
 import type { AccessVerifier } from "./access.ts";
@@ -128,10 +129,11 @@ function manifestSuccessHtml(appName: string, installUrl: string): string {
 
 /**
  * Session Manager の HTTP と WebSocket。
- * Cloudflare Access を使うとき（`access`）は、`/api/health`、`/api/github/webhook`、`/hosts/connect` のほかは、
+ * Cloudflare Access を使うとき（`access`）は、`/api/health`、`/api/github/webhook`、`/api/mac/app`、`/hosts/connect` のほかは、
  * 画面のファイルも含めてログインした人だけに返す（ADR 0030）。下の鍵は、それに加えて要る。
  * - `/api/health`: 誰でも
  * - `/api/github/webhook`: GitHub からの Webhook（X-Hub-Signature-256 で検証。ADR 0029）
+ * - `/api/mac/app`: Mac アプリがビルド済みのアプリを受け取る。`/api/prs/:number/mac` が出す 1 回限りの鍵が要る（ADR 0032）
  * - `/api/github/manifest/callback`: GitHub App Manifest 作成後のリダイレクト受け口（1 回限りの state で検証。ADR 0029）
  * - `/api/github/app`, `/api/github/manifest`: 管理トークン（Bearer）が要る（ADR 0029）
  * - `/api/join`: 誰でも（`join` が有効なときだけ）。端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
@@ -218,6 +220,13 @@ export function createHttpServer(options: {
         const result = prService ? prService.handleWebhook(event) : { handled: false, action: "no-pr-service" };
         return json(res, 200, { ok: true, ...result });
       }
+      if (pathname === "/api/mac/app" && req.method === "GET") {
+        if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
+        const zip = await prService.macApp(headerValue(req, "authorization")?.match(/^Bearer ([\w-]+)$/)?.[1] ?? "");
+        res.writeHead(200, { "content-type": "application/zip", "content-length": statSync(zip).size, "cache-control": "no-store" });
+        // 途中で切られるのは相手の都合なので、記録しない
+        return void (await pipeline(createReadStream(zip), res).catch(() => res.destroy()));
+      }
       const user = await access?.authenticate(req);
       if (access && !user) throw new HttpError(403, "Cloudflare Access でのログインが要る");
       if (pathname === "/api/github/manifest/callback" && req.method === "GET") {
@@ -235,6 +244,11 @@ export function createHttpServer(options: {
       if (prOpen && req.method === "POST") {
         if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
         return json(res, 200, await prService.open(Number(prOpen[1]!), (await readJson(req)) as PrOpenRequest, clientIp(req), user));
+      }
+      const prMac = pathname.match(/^\/api\/prs\/(\d+)\/mac$/);
+      if (prMac && req.method === "POST") {
+        if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
+        return json(res, 200, prService.openOnMac(Number(prMac[1]!)));
       }
       const prRetry = pathname.match(/^\/api\/prs\/(\d+)\/retry$/);
       if (prRetry && req.method === "POST") {

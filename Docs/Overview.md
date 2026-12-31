@@ -32,6 +32,7 @@ flowchart LR
 | Session Manager | `Services/SessionManager/` | セッションの作成・状態・終了、URL とトークン、トンネルの起動、静的ファイルの配信 | [0004](adr/0004-split-agent-and-session-manager.md) |
 | sim-agent | `Services/SimulatorAgent/` | 端末の起動、アプリの導入、画面を JPEG にして送る、入力の注入 | [0004](adr/0004-split-agent-and-session-manager.md)、[0005](adr/0005-stream-jpeg-over-websocket-first.md) |
 | SimBridge | `Services/SimulatorAgent/Sources/SimBridge/` | 画面の取得（IOSurface）、タッチ・キーの注入（dtuhidd）、アクセシビリティ | [0006](adr/0006-vendor-the-simulator-bridge.md) |
+| Mac アプリ | `Apps/Mac/` | `hidouzo://` のリンクから PR の `.app` を受け取り、手元の Simulator で開く | [0032](adr/0032-open-pr-builds-on-the-local-simulator.md) |
 | cloudflared | Homebrew で入れる | `TUNNEL=1` のとき、https の公開 URL を作る | [0010](adr/0010-publish-with-cloudflare-quick-tunnel.md) |
 
 ファイルの分け方は次のとおり。
@@ -51,6 +52,7 @@ flowchart LR
 | | `updateApp.ts`、`appBuilder.ts` | `make app` と PR ビルド。GitHub からの取得とビルド |
 | | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
 | | `previews.ts`、`prService.ts` | PR ごとの自動ビルドと `.app` の保管、Webhook 反映、`/pr/<番号>` からの割り当て |
+| | `macApps.ts` | Mac アプリに渡す 1 回限りの鍵と zip（ADR 0032） |
 | | `access.ts` | Cloudflare Access のログインの確認（ADR 0030） |
 | | `githubApp.ts`、`github.ts` | GitHub App 認証（JWT / Installation Token）、Manifest 自動作成、Webhook 署名検証、Check Run・PR コメント |
 | | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |

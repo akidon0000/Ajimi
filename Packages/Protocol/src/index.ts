@@ -203,6 +203,12 @@ export type PrOpenResult =
   | { kind: "building"; preview: PrPreviewInfo }
   | { kind: "failed"; preview: PrPreviewInfo };
 
+/** POST /api/prs/:number/mac の結果。url は Mac アプリを開く hidouzo:// のリンク（1 回だけ、5 分以内に使える。ADR 0032） */
+export type MacOpenResult =
+  | { kind: "ready"; url: string; preview: PrPreviewInfo }
+  | { kind: "building"; preview: PrPreviewInfo }
+  | { kind: "failed"; preview: PrPreviewInfo };
+
 /** GET /api/github/app（管理トークンが要る）。秘密鍵や Webhook Secret は含めない（ADR 0029） */
 export type GitHubAppStatus = {
   configured: boolean;

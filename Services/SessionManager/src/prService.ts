@@ -2,12 +2,13 @@
 import { rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import type { PrListResponse, PrOpenRequest, PrOpenResult, PrPreviewInfo } from "@wis/protocol";
+import type { MacOpenResult, PrListResponse, PrOpenRequest, PrOpenResult, PrPreviewInfo } from "@wis/protocol";
 import { updateApp } from "./appBuilder.ts";
 import { AppStore } from "./appStore.ts";
 import { commentOnPullRequest, listOpenPullRequests, upsertCheckRun, type CheckRunInput } from "./github.ts";
 import type { GitHubAppStore, WebhookEvent } from "./githubApp.ts";
 import { HttpError } from "./http.ts";
+import { MacApps } from "./macApps.ts";
 import { Previews, type Preview, type PullRequest } from "./previews.ts";
 import type { SessionManager } from "./sessions.ts";
 
@@ -59,6 +60,7 @@ export class PrService {
   private readonly sessions: SessionManager;
   private readonly publicUrl: () => string;
   private readonly previews: Previews;
+  private readonly macApps = new MacApps();
   private readonly syncSeconds: number;
   private readonly writeComment?: (number: number, body: string) => Promise<void>;
   private readonly writeCheckRun?: (check: CheckRunInput) => Promise<void>;
@@ -216,13 +218,38 @@ export class PrService {
     return { ...joined, preview: info };
   }
 
+  /** ログインした人に、Mac アプリで開くリンクを渡す。端末は割り当てない（ADR 0032） */
+  openOnMac(number: number): MacOpenResult {
+    const preview = this.previews.request(number);
+    if (!preview) throw new HttpError(404, `PR #${number} は見つからないか、すでに閉じています`);
+    const info = toInfo(preview);
+    if (!preview.path) return { kind: preview.state === "failed" ? "failed" : "building", preview: info };
+    const query = new URLSearchParams({
+      server: new URL(this.publicUrl()).origin,
+      token: this.macApps.issue(preview.path),
+      pr: String(number),
+      title: preview.title,
+    });
+    // URLSearchParams は空白を + にするが、Mac アプリ側（URLComponents）は + をそのまま読む
+    return { kind: "ready", url: `hidouzo://open?${query.toString().replaceAll("+", "%20")}`, preview: info };
+  }
+
+  /** 鍵と引き換えに渡す zip の場所 */
+  async macApp(token: string): Promise<string> {
+    const app = this.macApps.redeem(token);
+    if (!app) throw new HttpError(401, "リンクの期限が切れたか、すでに使われています。PR のページから開き直してください");
+    const zip = await this.macApps.zip(app);
+    if (!zip) throw new HttpError(410, "このビルドはもうありません。PR のページから開き直してください");
+    return zip;
+  }
+
   private announceComment(preview: Preview): void {
     const write = this.writeComment;
     if (!write) return;
     const link = `${this.publicUrl().replace(/\/$/, "")}/pr/${preview.number}`;
     const body =
       preview.state === "ready"
-        ? `📱 はい、どうぞ！ **[ブラウザでこの PR を試す](${link})**（\`${preview.builtSha!.slice(0, 7)}\`）\n\nビルド済みです。リンクを開くとすぐに iOS Simulator で触れます。`
+        ? `📱 はい、どうぞ！ **[ブラウザでこの PR を試す](${link})**（\`${preview.builtSha!.slice(0, 7)}\`）\n\nビルド済みです。Mac で動かすなら [手元の Simulator で開く](${link}/mac)（Hidouzo の Mac アプリと Xcode が要ります）。`
         : `⚠️ \`${preview.sha.slice(0, 7)}\` をビルドできませんでした。\n\n\`\`\`\n${sanitizeError(preview.error!)}\n\`\`\``;
     this.enqueue(() => write(preview.number, body), `pr #${preview.number} コメント`);
   }

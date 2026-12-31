@@ -98,6 +98,14 @@ flowchart TD
 
 以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`Hidouzo Preview`）と Bot コメントが自動更新される。見る人にログインを求めるには、次の節の設定をする。
 
+## 手元の Simulator で開く（Mac アプリ）
+
+PR のアプリを、ブラウザではなく自分の Mac の Simulator で動かす（[ADR 0032](adr/0032-open-pr-builds-on-the-local-simulator.md)）。Apple Silicon の Mac と Xcode が要る。
+
+1. 使う Mac でこのリポジトリを取り、`make mac` を実行する。できた `Apps/Mac/.build/Hidouzo.app` を「アプリケーション」に移し、一度開く。
+2. PR の Bot コメントの「手元の Simulator で開く」か、`/pr/<番号>` の「Mac で開く」を押す。
+3. 初めてのサーバーでは、アドレスが自分のチームのものかを見て「許可して開く」を押す。
+
 ## ログインした人だけに見せる（Cloudflare Access）
 
 PdM やデザイナーに、アプリを入れてもらわずに安全に見せるための設定（[ADR 0030](adr/0030-require-cloudflare-access-login.md)）。先に「URL を固定する」を済ませる。操作は Cloudflare の Zero Trust で行う。
@@ -106,6 +114,7 @@ PdM やデザイナーに、アプリを入れてもらわずに安全に見せ�
 2. Access controls > Applications > Create new application で Self-hosted and private を選び、Add public hostname でトンネルと同じホスト名（`ios.example.com`）を入れる。パスは空にする。ポリシーは Allow にし、見せる人のメールアドレスか、会社のドメイン（`@example.com`）を入れる。
 3. ログインできない相手のために、アプリの Edit > Destinations > Public path overrides > Manage public paths で、次のパスを足す。Apply のあと、アプリの Save まで押さないと反映されない。どちらも受付が別の鍵で確かめる。
    - `/api/github/webhook`: GitHub からの通知
+   - `/api/mac/app`: Mac アプリがビルド済みのアプリを受け取る（1 回限りの鍵で確かめる。[ADR 0032](adr/0032-open-pr-builds-on-the-local-simulator.md)）
    - `/hosts/connect`: `make join` でつなぐ別の Mac（使わないなら要らない）
 4. チーム名と AUD タグを調べ、次のように起動する。どちらも秘密の値ではなく、ログインせずに `curl -sI https://ios.example.com` を実行すると、`location` のホスト名（チーム名）と `kid`（AUD タグ）に出る。
 

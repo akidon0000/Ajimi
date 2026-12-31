@@ -27,5 +27,8 @@ export PORT=8788
 # PR ごとのプレビュー（ADR 0028）。このリポジトリのサンプルアプリを対象にする
 export PR_REPO="${PR_REPO:-akidon0000/hidouzo}"
 export PR_DIR="${PR_DIR:-Apps/Sample}"
+# ログインした人だけに見せる（Cloudflare Access、ADR 0030）。どちらもログイン画面の URL に出る値で、秘密ではない
+export ACCESS_TEAM_DOMAIN="restless-wind-c5ac.cloudflareaccess.com"
+export ACCESS_AUD="257a386c4dc23aebca8ae0235996097a9f96dc62f32b963b1c63aa312d484854"
 
 exec make tunnel

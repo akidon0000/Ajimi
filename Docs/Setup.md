@@ -102,12 +102,12 @@ flowchart TD
 
 PdM やデザイナーに、アプリを入れてもらわずに安全に見せるための設定（[ADR 0030](adr/0030-require-cloudflare-access-login.md)）。先に「URL を固定する」を済ませる。操作は Cloudflare の Zero Trust で行う。
 
-1. Access controls > Applications で、Self-hosted のアプリを作る。ホスト名はトンネルと同じ（`ios.example.com`）にし、パスは空にする。
-2. ポリシーを Allow にし、見せる人のメールアドレスか、会社のドメイン（`@example.com`）を入れる。ログインの方法は、メールに届く番号（One-time PIN）なら追加の準備が要らない。
-3. ログインできない相手のために、同じホスト名でパスだけが違うアプリを 2 つ作り、ポリシーを Bypass（Everyone）にする。どちらも受付が別の鍵で確かめる。
-   - `api/github/webhook`: GitHub からの通知
-   - `hosts/connect`: `make join` でつなぐ別の Mac（使わないなら要らない）
-4. ステップ 1 のアプリの Additional settings にある Application Audience (AUD) Tag を控え、次のように起動する。どちらも秘密の値ではない。
+1. Integrations > Identity providers に One-time PIN が無ければ足す。見る人が Cloudflare のアカウントを持っていなくても、メールに届く番号でログインできる。
+2. Access controls > Applications > Create new application で Self-hosted and private を選び、Add public hostname でトンネルと同じホスト名（`ios.example.com`）を入れる。パスは空にする。ポリシーは Allow にし、見せる人のメールアドレスか、会社のドメイン（`@example.com`）を入れる。
+3. ログインできない相手のために、アプリの Edit > Destinations > Public path overrides > Manage public paths で、次のパスを足す。Apply のあと、アプリの Save まで押さないと反映されない。どちらも受付が別の鍵で確かめる。
+   - `/api/github/webhook`: GitHub からの通知
+   - `/hosts/connect`: `make join` でつなぐ別の Mac（使わないなら要らない）
+4. チーム名と AUD タグを調べ、次のように起動する。どちらも秘密の値ではなく、ログインせずに `curl -sI https://ios.example.com` を実行すると、`location` のホスト名（チーム名）と `kid`（AUD タグ）に出る。
 
    ```bash
    ACCESS_TEAM_DOMAIN=<チーム名>.cloudflareaccess.com ACCESS_AUD=<AUD タグ> \

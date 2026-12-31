@@ -1,6 +1,6 @@
-# web-ios-simulator
+# Hidouzo
 
-iOS Simulator の画面と操作を Web ブラウザから使えるようにする。URL を開くだけで iOS アプリを触れる。
+iOS の PR を、URL を開くだけでブラウザから触れるようにする。名前は「Hi」と「どうぞ」から（旧名 web-ios-simulator）。
 
 基本設計は [Docs/Architecture.md](Docs/Architecture.md)（Version 0.1、Draft）。実装の構成図と通信の流れは [Docs/Overview.md](Docs/Overview.md)。
 

@@ -8,7 +8,7 @@
 Mac 上の Claude Code のセッションで、次の 1 文を送る。
 
 ```text
-akidon0000/web-ios-simulator を ghq get して、Docs/Setup.md の手順で構築し、make tunnel でデモ URL を出して
+akidon0000/hidouzo を ghq get して、Docs/Setup.md の手順で構築し、make tunnel でデモ URL を出して
 ```
 
 エージェントは下の「流れ」を上から実行する。パスワードが要る操作（下の「人がやること」）に当たったら、そこで止まって頼んでくる。
@@ -17,7 +17,7 @@ akidon0000/web-ios-simulator を ghq get して、Docs/Setup.md の手順で構�
 
 ```mermaid
 flowchart TD
-  A["clone<br/>ghq get akidon0000/web-ios-simulator"] --> B["make bootstrap"]
+  A["clone<br/>ghq get akidon0000/hidouzo"] --> B["make bootstrap"]
   B --> C{"足りないものは？"}
   C -- "Xcode / Homebrew が無い<br/>ライセンス未同意" --> H["人がやること（パスワードが要る）"]
   H --> B
@@ -30,8 +30,8 @@ flowchart TD
 1. リポジトリを取る。非公開なので、`gh auth status` で GitHub にログインしていることを先に確かめる。
 
    ```bash
-   ghq get akidon0000/web-ios-simulator   # ghq が無ければ: gh repo clone akidon0000/web-ios-simulator
-   cd ~/ghq/github.com/akidon0000/web-ios-simulator
+   ghq get akidon0000/hidouzo   # ghq が無ければ: gh repo clone akidon0000/hidouzo
+   cd ~/ghq/github.com/akidon0000/hidouzo
    ```
 
 2. 構築する。何度流してもよい。
@@ -96,7 +96,7 @@ flowchart TD
 3. 「GitHub App（PR プレビュー連携）」の欄で（Organization 配下に作るときだけ Organization 名を入れ）**「GitHub App を自動作成する」** を押す。
 4. GitHub の確認画面で App を作成すると、秘密鍵と Webhook Secret がこの Mac（`Services/SessionManager/.data/github-app.json`、権限 `0600`）に自動保存される。続けて表示される **「リポジトリにインストールする」** から対象リポジトリを許可する。
 
-以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`iOS Simulator Preview`）と Bot コメントが自動更新される。見る人にログインを求めるには、次の節の設定をする。
+以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`Hidouzo Preview`）と Bot コメントが自動更新される。見る人にログインを求めるには、次の節の設定をする。
 
 ## ログインした人だけに見せる（Cloudflare Access）
 
@@ -147,7 +147,7 @@ PdM やデザイナーに、アプリを入れてもらわずに安全に見せ�
 デモ URL は `make tunnel` を起動するたびに変わる。出先から Mac mini に入って起動し、URL を読む。
 
 - Tailscale を Mac mini にも入れ、出先から `ssh` で入る。
-- 入ったら `cd ~/ghq/github.com/akidon0000/web-ios-simulator && make tunnel`。止めるときは Ctrl+C（端末は消さずに残す）。
+- 入ったら `cd ~/ghq/github.com/akidon0000/hidouzo && make tunnel`。止めるときは Ctrl+C（端末は消さずに残す）。
 
 ## つまずいたとき
 

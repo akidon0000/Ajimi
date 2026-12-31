@@ -122,7 +122,7 @@ export function AdminPage() {
   if (!token) {
     return (
       <main className="panel">
-        <h1>Web iOS Simulator</h1>
+        <h1>Hidouzo</h1>
         <p className="muted">管理トークンを入力してください。起動したときに端末へ出る「管理画面」の URL を開けば自動で入ります。</p>
         <form
           onSubmit={(e) => {
@@ -147,7 +147,7 @@ export function AdminPage() {
 
   return (
     <main className="panel">
-      <h1>Web iOS Simulator</h1>
+      <h1>Hidouzo</h1>
       <p className="muted">デモセッションを作って、URL を相手に送ります。相手はブラウザで開くだけです。</p>
 
       {error && <p className="error">{error}</p>}

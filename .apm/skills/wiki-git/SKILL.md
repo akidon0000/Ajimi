@@ -1,6 +1,6 @@
 ---
 name: wiki-git
-description: web-ios-simulator のブランチ、コミット、Pull Request の決まり、コミットの前に流す検証、PR に付ける画像や動画の撮り方と置き場所。ブランチを切る、コミットする、PR を作る、PR に証跡を付けるときに読む。
+description: hidouzo のブランチ、コミット、Pull Request の決まり、コミットの前に流す検証、PR に付ける画像や動画の撮り方と置き場所。ブランチを切る、コミットする、PR を作る、PR に証跡を付けるときに読む。
 ---
 
 # wiki-git
@@ -129,7 +129,7 @@ git -C .git/pr-assets rev-parse HEAD
 ```
 
 ```markdown
-![変更後](https://github.com/akidon0000/web-ios-simulator/blob/<SHA>/<ブランチ名>/after.png?raw=true)
+![変更後](https://github.com/akidon0000/hidouzo/blob/<SHA>/<ブランチ名>/after.png?raw=true)
 ```
 
 画像の下に、撮った環境を一行書く（例: 機種と OS のバージョン）。

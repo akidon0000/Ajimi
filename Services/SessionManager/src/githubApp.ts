@@ -216,7 +216,7 @@ export class GitHubAppStore {
     const base = this.publicUrl().replace(/\/$/, "");
     // GitHub App の名前は GitHub 全体で一意かつ 34 文字以内
     const suffix = randomBytes(3).toString("hex");
-    const name = `Web iOS Sim (${suffix})`.slice(0, 34);
+    const name = `Hidouzo (${suffix})`.slice(0, 34);
     const manifest = {
       name,
       url: base,
@@ -456,7 +456,7 @@ function githubHeaders(bearer?: string): Record<string, string> {
   return {
     accept: "application/vnd.github+json",
     "x-github-api-version": "2022-11-28",
-    "user-agent": "web-ios-simulator",
+    "user-agent": "hidouzo",
     ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
   };
 }

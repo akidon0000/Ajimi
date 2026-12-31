@@ -98,7 +98,7 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
       return send(201, {
         id: 777,
         slug: "wis-test-bot",
-        name: "Web iOS Sim Test",
+        name: "Hidouzo Test",
         html_url: "https://github.com/apps/wis-test-bot",
         pem: privateKey,
         webhook_secret: "whsec_live_777",
@@ -244,6 +244,7 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
   const state = new URL(manifestRes.actionUrl).searchParams.get("state")!;
   const parsedManifest = JSON.parse(manifestRes.manifest) as { name: string; hook_attributes: { url: string } };
   assert.equal(parsedManifest.name.length <= 34, true);
+  assert.match(parsedManifest.name, /^Hidouzo \([0-9a-f]{6}\)$/);
   assert.equal(parsedManifest.hook_attributes.url, "https://preview.example/api/github/webhook");
 
   const callbackRes = await fetch(`${base}/api/github/manifest/callback?code=good-code&state=${encodeURIComponent(state)}`);

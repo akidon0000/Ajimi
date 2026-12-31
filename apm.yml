@@ -1,6 +1,6 @@
-name: web-ios-simulator
+name: hidouzo
 version: 1.0.0
-description: APM project for web-ios-simulator
+description: APM project for hidouzo
 author: akidon0000
 targets:
 - cursor

@@ -1,6 +1,6 @@
 # ADR（設計判断の記録）
 
-- 読み手: web-ios-simulator で作業する人とエージェント
+- 読み手: hidouzo で作業する人とエージェント
 - 目的: 採用・不採用の判断と、その理由を後から辿れるようにする
 
 判断は、理由と一緒に Markdown でリポジトリに残す。今の手順は `.apm/skills/wiki-*` に書く（0002）。確定していない判断は書かない。書き方の手順は `write-adr` スキルにある。
@@ -41,6 +41,7 @@
 | 0028 | PR ごとにアプリを自動ビルドし、`/pr/<番号>` からブラウザで試せるようにする | Accepted | `make previews`。PR ごとに `.app` だけ保管し、`MAX_SESSIONS` 台の端末を使い回す。マージで削除 | [0028-pr-previews.md](0028-pr-previews.md) |
 | 0029 | PR プレビューの GitHub 連携を GitHub App で行い、Webhook と Check Run を使う | Accepted | Manifest で自前 App を作成し、Installation Token・Webhook 即時検知・Check Run・Bot コメントで動かす | [0029-integrate-pr-previews-with-github-app.md](0029-integrate-pr-previews-with-github-app.md) |
 | 0030 | 公開した画面の前に Cloudflare Access のログインを置き、受付でもトークンを確かめる | Accepted | `ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` で有効になる。Webhook、`make join`、health だけはログインなし | [0030-require-cloudflare-access-login.md](0030-require-cloudflare-access-login.md) |
+| 0031 | 製品とリポジトリの名前を Hidouzo にする | Accepted | 公開 URL、端末の名前、`@wis/` などの内部の名前は残す | [0031-name-the-product-hidouzo.md](0031-name-the-product-hidouzo.md) |
 
 ### 状態
 

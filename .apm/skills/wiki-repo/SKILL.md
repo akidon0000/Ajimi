@@ -1,6 +1,6 @@
 ---
 name: wiki-repo
-description: web-ios-simulator のリポジトリの構成、フォルダの名前の付け方、ADR と手順を更新する基準、Agent Skills（apm）の足し方と名前の付け方、確かめられていない事項（要確認）。構成を変える、フォルダを足す、スキルを足す・名前を変える、ドキュメントを更新するときに読む。
+description: hidouzo のリポジトリの構成、フォルダの名前の付け方、ADR と手順を更新する基準、Agent Skills（apm）の足し方と名前の付け方、確かめられていない事項（要確認）。構成を変える、フォルダを足す、スキルを足す・名前を変える、ドキュメントを更新するときに読む。
 ---
 
 # wiki-repo
@@ -88,7 +88,7 @@ PR を作る前に [auto-create-documentation](../auto-create-documentation/SKIL
 | `apm.lock.yaml` | 解決済みの版と、生成したファイルの記録。コミットする |
 | `.agents/`、`.claude/`、`.cursor/`、`.codex/` など | `apm install` が生成する。Git 管理外（`.gitignore`） |
 
-ほかのリポジトリからは、`apm.yml` の `dependencies.apm` に `akidon0000/web-ios-simulator/.apm/skills/<名前>#<コミット>` と書いて取り込む。
+ほかのリポジトリからは、`apm.yml` の `dependencies.apm` に `akidon0000/hidouzo/.apm/skills/<名前>#<コミット>` と書いて取り込む。
 
 ### 命名の決まり
 

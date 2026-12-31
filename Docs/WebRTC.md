@@ -116,4 +116,4 @@ JPEG の経路は、安定するまで残す。外すかどうかは、別の AD
 ## 参考
 
 - 前の判断: [ADR 0005](adr/0005-stream-jpeg-over-websocket-first.md)、[ADR 0004](adr/0004-split-agent-and-session-manager.md)
-- 今の実装（コミット a48626b）: [sessions.ts の onFrame](https://github.com/akidon0000/web-ios-simulator/blob/a48626b26eef534b7168ed2342a10d2142042358/Services/SessionManager/src/sessions.ts#L356-L362)、[FrameStream.swift](https://github.com/akidon0000/web-ios-simulator/blob/a48626b26eef534b7168ed2342a10d2142042358/Services/SimulatorAgent/Sources/sim-agent/FrameStream.swift)、[ScreenCanvas.tsx](https://github.com/akidon0000/web-ios-simulator/blob/a48626b26eef534b7168ed2342a10d2142042358/Apps/Web/src/components/ScreenCanvas.tsx)
+- 今の実装（コミット a48626b）: [sessions.ts の onFrame](https://github.com/akidon0000/hidouzo/blob/a48626b26eef534b7168ed2342a10d2142042358/Services/SessionManager/src/sessions.ts#L356-L362)、[FrameStream.swift](https://github.com/akidon0000/hidouzo/blob/a48626b26eef534b7168ed2342a10d2142042358/Services/SimulatorAgent/Sources/sim-agent/FrameStream.swift)、[ScreenCanvas.tsx](https://github.com/akidon0000/hidouzo/blob/a48626b26eef534b7168ed2342a10d2142042358/Apps/Web/src/components/ScreenCanvas.tsx)

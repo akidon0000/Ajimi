@@ -3,7 +3,7 @@
 # トークンは hq の secrets/（git に入らない）から読む。手で動かすときも、このスクリプトを使ってよい。
 set -euo pipefail
 
-REPO="$HOME/ghq/github.com/akidon0000/web-ios-simulator"
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
 TOKEN_FILE="${TUNNEL_TOKEN_FILE:-$HOME/ghq/github.com/akidon0000/hq/secrets/web-ios-simulator/tunnel-token}"
 
 if [[ ! -r "$TOKEN_FILE" ]]; then
@@ -25,7 +25,7 @@ if [[ -r "$SECRETS_DIR/turn-key-id" && -r "$SECRETS_DIR/turn-api-token" ]]; then
 fi
 export PORT=8788
 # PR ごとのプレビュー（ADR 0028）。このリポジトリのサンプルアプリを対象にする
-export PR_REPO="${PR_REPO:-akidon0000/web-ios-simulator}"
+export PR_REPO="${PR_REPO:-akidon0000/hidouzo}"
 export PR_DIR="${PR_DIR:-Apps/Sample}"
 
 exec make tunnel

@@ -24,5 +24,8 @@ if [[ -r "$SECRETS_DIR/turn-key-id" && -r "$SECRETS_DIR/turn-api-token" ]]; then
   export CLOUDFLARE_TURN_API_TOKEN="$(cat "$SECRETS_DIR/turn-api-token")"
 fi
 export PORT=8788
+# PR ごとのプレビュー（ADR 0028）。このリポジトリのサンプルアプリを対象にする
+export PR_REPO="${PR_REPO:-akidon0000/web-ios-simulator}"
+export PR_DIR="${PR_DIR:-Apps/Sample}"
 
 exec make tunnel

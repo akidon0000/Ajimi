@@ -48,8 +48,10 @@ flowchart LR
 | | `deviceLocks.ts` | 同じ Mac の別のプロセスと、端末やポートが重ならないようにする |
 | | `latestFrame.ts` | 遅い相手に、途中の画面を捨てて最後の 1 枚を届ける |
 | | `machine.ts` | CPU、メモリ、電池の状態の読み取り |
-| | `updateApp.ts`、`appBuilder.ts` | `make app`。GitHub からの取得とビルド（受付とは別のプロセス） |
+| | `updateApp.ts`、`appBuilder.ts` | `make app` と PR ビルド。GitHub からの取得とビルド |
 | | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
+| | `previews.ts`、`prService.ts` | PR ごとの自動ビルドと `.app` の保管、Webhook 反映、`/pr/<番号>` からの割り当て |
+| | `githubApp.ts`、`github.ts` | GitHub App 認証（JWT / Installation Token）、Manifest 自動作成、Webhook 署名検証、Check Run・PR コメント |
 | | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
 | | `join.ts`、`hostLink.ts` | `make join` の側。受付につなぎ、命令どおりに端末を貸す |
 | | `slots.ts` | 端末の状態。返却された端末の消去と準備、貸し出し |

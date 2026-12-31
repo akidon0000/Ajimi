@@ -9,6 +9,8 @@ const buildTimeoutMs = 30 * 60_000;
 export type UpdateOptions = {
   store: AppStore;
   source: AppSource;
+  /** GitHub App の Installation Access Token。URL や引数に残さず環境変数の HTTP ヘッダーで渡す（ADR 0029） */
+  gitToken?: string | (() => Promise<string | undefined>);
   /** テストで差し替える */
   xcodebuild?: string[];
   onProgress?: (message: string) => void;
@@ -18,14 +20,15 @@ export type UpdateOptions = {
  * ブランチの先頭を取ってきてビルドし、端末に入れるアプリを切り替える（ADR 0027）。
  * 途中で失敗したら、今のアプリも登録も変えない。
  */
-export async function updateApp({ store, source, xcodebuild = ["/usr/bin/xcrun", "xcodebuild"], onProgress = () => {} }: UpdateOptions): Promise<{ app: BuiltApp; built: boolean }> {
+export async function updateApp({ store, source, gitToken, xcodebuild = ["/usr/bin/xcrun", "xcodebuild"], onProgress = () => {} }: UpdateOptions): Promise<{ app: BuiltApp; built: boolean }> {
   const url = repositoryUrl(source.repo);
   const unlock = store.lock();
   try {
     const work = store.workDirectory(source);
     onProgress(`${source.repo} の ${source.branch} を取得している…`);
     const checkout = join(work, "repository");
-    const commit = await fetchBranch(url, source.branch, checkout, join(work, "git.log"));
+    const resolvedToken = typeof gitToken === "function" ? await gitToken() : gitToken;
+    const commit = await fetchBranch(url, source.branch, checkout, join(work, "git.log"), resolvedToken);
 
     const { container, scheme } = findProject(checkout, source);
     const resolved = { ...source, scheme };
@@ -53,9 +56,11 @@ export function repositoryUrl(repo: string): string {
   throw new Error(`リポジトリは owner/name か git の URL で指定する: ${repo}`);
 }
 
-async function fetchBranch(url: string, branch: string, checkout: string, log: string): Promise<string> {
+async function fetchBranch(url: string, branch: string, checkout: string, log: string, token?: string): Promise<string> {
+  const extraEnv = gitAuthEnv(url, token);
   // .git の場所を明示する。省くと、壊れていたときに、外側のリポジトリ（このリポジトリ自身）を操作してしまう
-  const git = (...args: string[]) => run(["git", "-C", checkout, `--git-dir=${join(checkout, ".git")}`, `--work-tree=${checkout}`, ...args], { log, timeoutMs: gitTimeoutMs });
+  const git = (...args: string[]) =>
+    run(["git", "-C", checkout, `--git-dir=${join(checkout, ".git")}`, `--work-tree=${checkout}`, ...args], { log, timeoutMs: gitTimeoutMs, extraEnv });
   mkdirSync(checkout, { recursive: true });
   rmSync(log, { force: true });
   try {
@@ -65,8 +70,21 @@ async function fetchBranch(url: string, branch: string, checkout: string, log: s
     await git("clean", "--quiet", "-ffdx");
     return (await git("rev-parse", "HEAD")).trim();
   } catch (error) {
-    throw new Error(`${url} の ${branch} を取得できなかった。リポジトリとブランチの名前、読み取りの権限（gh auth status）を確かめる\n${tail(log, 5)}`, { cause: error });
+    const authHint = token ? "GitHub App のリポジトリ読み取り権限（contents: read）" : "読み取りの権限（gh auth status）";
+    throw new Error(`${url} の ${branch} を取得できなかった。リポジトリとブランチの名前、${authHint}を確かめる\n${tail(log, 5)}`, { cause: error });
   }
+}
+
+function gitAuthEnv(url: string, token: string | undefined): Record<string, string> | undefined {
+  if (!token || !URL.canParse(url)) return undefined;
+  const parsed = new URL(url);
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return undefined;
+  const basic = Buffer.from(`x-access-token:${token}`).toString("base64");
+  return {
+    GIT_CONFIG_COUNT: "1",
+    GIT_CONFIG_KEY_0: `http.${parsed.origin}/.extraheader`,
+    GIT_CONFIG_VALUE_0: `AUTHORIZATION: basic ${basic}`,
+  };
 }
 
 function findProject(checkout: string, { dir, scheme }: AppSource): { container: string; scheme: string } {
@@ -119,12 +137,12 @@ async function build(options: { xcodebuild: string[]; container: string; scheme:
 }
 
 /** コマンドを実行し、出力をログに足す。標準出力を返す */
-function run(command: string[], { log, timeoutMs }: { log: string; timeoutMs: number }): Promise<string> {
+function run(command: string[], { log, timeoutMs, extraEnv }: { log: string; timeoutMs: number; extraEnv?: Record<string, string> }): Promise<string> {
   const [file, ...args] = command;
   const fd = openSync(log, "a");
   return new Promise<string>((resolve, reject) => {
     // 子も含めて止められるよう、別のプロセスグループにする。認証が無いときに、入力を待って止まらないようにする
-    const child = spawn(file!, args, { stdio: ["ignore", "pipe", fd], detached: true, env: { ...process.env, GIT_TERMINAL_PROMPT: "0" } });
+    const child = spawn(file!, args, { stdio: ["ignore", "pipe", fd], detached: true, env: { ...process.env, ...extraEnv, GIT_TERMINAL_PROMPT: "0" } });
     const kill = () => {
       try {
         process.kill(-child.pid!, "SIGTERM");

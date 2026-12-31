@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
 import { AgentClient } from "./agent.ts";
 import { AppStore } from "./appStore.ts";
+import { loadGitHubAppFromEnv } from "./githubApp.ts";
 import { defaultDeviceType } from "./localHost.ts";
 
 /** リポジトリの直下 */
@@ -67,13 +68,16 @@ export const config = {
         ttlSeconds: number(env.TTL_SECONDS, 0),
       }
     : undefined,
-  /** PR ごとのプレビュー（ADR 0028）。PR_REPO=owner/name を指定すると有効になる */
+  /** GitHub App の保存先と環境変数（ADR 0029） */
+  githubAppFile: env.GITHUB_APP_FILE ?? join(repositoryRoot, "Services/SessionManager/.data/github-app.json"),
+  githubAppEnv: loadGitHubAppFromEnv(env),
+  /** PR ごとのプレビュー（ADR 0028、0029）。PR_REPO=owner/name を指定すると有効になる */
   previews: env.PR_REPO
     ? {
         repo: env.PR_REPO,
         dir: env.PR_DIR ?? ".",
         scheme: env.PR_SCHEME,
-        comment: env.PR_COMMENT === "1",
+        comment: env.PR_COMMENT === "0" ? false : env.PR_COMMENT === "1" ? true : ("auto" as const),
         syncSeconds: number(env.PR_SYNC_SECONDS, 30),
         keep: number(env.PR_KEEP, 100),
         storeDir: env.PR_STORE ?? join(repositoryRoot, "Services/SessionManager/.data/previews"),

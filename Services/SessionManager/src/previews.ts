@@ -62,18 +62,64 @@ export class Previews {
     for (const name of readdirSync(this.options.directory)) if (!numbers.has(Number(name))) rmSync(join(this.options.directory, name), { recursive: true, force: true });
 
     for (const pr of open) {
-      const entry = this.entries.get(pr.number);
-      if (!entry) {
-        const stored = this.stored(pr.number);
-        this.entries.set(pr.number, { ...pr, ...stored, state: stored?.builtSha === pr.sha ? "ready" : "waiting" });
-        continue;
-      }
-      const pushed = entry.sha !== pr.sha;
-      Object.assign(entry, pr);
-      if (pushed && entry.state !== "building") this.change(entry, { state: "waiting", error: undefined });
+      this.applyPullRequest(pr);
     }
     this.fit();
     this.work();
+  }
+
+  /** Webhook から届いた開いている PR 1 件を即座に反映し、ビルドを始める（ADR 0029） */
+  upsert(pr: PullRequest): void {
+    this.applyPullRequest(pr);
+    this.fit();
+    this.work();
+  }
+
+  /** Webhook で閉じたと知らされた PR を即座に消す */
+  close(number: number): void {
+    const entry = this.entries.get(number);
+    if (entry) this.remove(entry);
+    else rmSync(this.folder(number), { recursive: true, force: true });
+  }
+
+  /** 失敗した PR（または休止中の PR）をもう一度ビルド待ちに戻す */
+  retry(number: number): Preview | undefined {
+    const entry = this.entries.get(number);
+    if (!entry) return undefined;
+    entry.requestedAt = Date.now();
+    if (entry.state === "failed" || entry.state === "asleep") {
+      this.change(entry, { state: "waiting", error: undefined });
+    }
+    this.fit();
+    this.work();
+    return entry;
+  }
+
+  /** 指定したコミット SHA の PR をすべて再ビルド待ちに戻す（GitHub の Check Run 再実行用） */
+  retryBySha(sha: string): number[] {
+    const matched: number[] = [];
+    for (const entry of this.entries.values()) {
+      if (entry.sha === sha) {
+        this.retry(entry.number);
+        matched.push(entry.number);
+      }
+    }
+    return matched;
+  }
+
+  private applyPullRequest(pr: PullRequest): void {
+    const entry = this.entries.get(pr.number);
+    if (!entry) {
+      const stored = this.stored(pr.number);
+      const state: PrPreviewState = stored?.builtSha === pr.sha ? "ready" : "waiting";
+      const created: Entry = { ...pr, ...stored, state };
+      this.entries.set(pr.number, created);
+      if (state === "waiting") this.options.onChanged?.(created);
+      return;
+    }
+    const pushed = entry.sha !== pr.sha;
+    Object.assign(entry, pr);
+    if (pushed && entry.state !== "building") this.change(entry, { state: "waiting", error: undefined });
   }
 
   /** この PR を開こうとしている。まだ置いていなければ、先にビルドする */

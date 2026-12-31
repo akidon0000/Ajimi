@@ -122,7 +122,13 @@ export function PrPage({ number }: { number: number }) {
               <p>開けませんでした</p>
               {error && <pre className="pr-error">{error}</pre>}
               <div className="row" style={{ justifyContent: "center" }}>
-                <button onClick={() => window.location.reload()}>再試行</button>
+                <button
+                  onClick={() => {
+                    void publicApi.retryPr(number).finally(() => window.location.reload());
+                  }}
+                >
+                  再試行
+                </button>
                 <a className="button" href="/prs">PR 一覧へ</a>
               </div>
             </>

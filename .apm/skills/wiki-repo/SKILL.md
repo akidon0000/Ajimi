@@ -27,7 +27,7 @@ description: ajimi のリポジトリの構成、フォルダの名前の付け�
 | Mac アプリ | `Apps/Mac/` | SwiftUI。PR のアプリを手元の Simulator で開く |
 | サンプルアプリ | `Apps/Sample/` | SwiftUI。PR プレビューで触ってもらうアプリ |
 | メッセージの型 | `Packages/Protocol/` | Agent・Manager・ブラウザで共有 |
-| 試作 | `Spikes/` | 確かめるためのコード。製品のコードからは使わない。使い方と結果は、それぞれの `README.md` |
+| 試作 | `Labs/` | 確かめるためのコード。製品のコードからは使わない。使い方と結果は、それぞれの `README.md` |
 | 意思決定 | `Docs/adr/` | 長く残る判断と理由。`app/`、`server/`、`repository/` に分ける |
 | 自前のスキル | `.apm/skills/` | エージェントが使う手順の正本 |
 | 外部スキルの定義 | `apm.yml`、`apm.lock.yaml` | 取り込み元と版、展開先のエージェント |

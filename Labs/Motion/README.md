@@ -16,8 +16,8 @@
 
 ```bash
 make agent
-Spikes/Motion/build.sh
-node Spikes/Motion/server.ts --tunnel   # 「スマホで開く」の URL を開き、「傾きを使う」「カメラを使う」を押す
+Labs/Motion/build.sh
+node Labs/Motion/server.ts --tunnel   # 「スマホで開く」の URL を開き、「傾きを使う」「カメラを使う」を押す
 ```
 
 `--tunnel` を付けると、Cloudflare のクイックトンネルで外から開けるようになる。URL の鍵を知っている人だけが使える。使い終わったら Ctrl+C で止める。
@@ -26,12 +26,12 @@ node Spikes/Motion/server.ts --tunnel   # 「スマホで開く」の URL を開
 
 ```bash
 tailscale serve --bg --https=8446 http://127.0.0.1:8795          # 終わったら tailscale serve --https=8446 off
-PUBLIC_URL=https://<この Mac の名前>.<tailnet>.ts.net:8446 node Spikes/Motion/server.ts   # 出てきた ?k=… を PUBLIC_URL に付けて開く
+PUBLIC_URL=https://<この Mac の名前>.<tailnet>.ts.net:8446 node Labs/Motion/server.ts   # 出てきた ?k=… を PUBLIC_URL に付けて開く
 ```
 
 2026-12-30 は、クイックトンネルの URL を 4 回作っても、名前が DNS に載らず 530 になった（`cloudflared` は「接続済み」と出す）。待っても直らないときは、Tailscale で開く。
 
-テスト: `node --test Spikes/Motion/*.test.ts`
+テスト: `node --test Labs/Motion/*.test.ts`
 
 ## 分かったこと（2026-12-30、Mac mini M4、iOS 27.3 の Simulator）
 

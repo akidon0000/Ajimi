@@ -17,7 +17,7 @@ description: ajimi のリポジトリの構成、フォルダの名前の付け�
 | 領域 | 場所 | 内容 |
 |------|------|------|
 | 文書の目次 | `Docs/README.md` | 何をしたいときに、どれを読むか |
-| 利用者向けの説明 | `README.md` | Mac アプリを使う人だけに向けて書く。開発とサーバーの話は `Docs/` に置く |
+| 利用者向けの説明 | `README.md` | Ajimi を使う人、自分のリポジトリに入れる人に向けて書く。一番上で、PR のコメントから試せることを見せる。開発と、サーバーの詳しい手順は `Docs/` に置く |
 | 開発の手引き | `Docs/Development.md` | ビルド、フォルダの構成、テスト |
 | サーバーの文書 | `Docs/server/` | 使い方と環境変数（`README.md`）、構築（`Setup.md`）、公開（`Publish.md`）、別の Mac（`AddMac.md`）、構成図（`Architecture.md`） |
 | 道具 | `Tools/` | `bootstrap.sh`（`make bootstrap`）など、構築と運用のスクリプト |

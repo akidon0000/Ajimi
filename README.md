@@ -1,12 +1,37 @@
-# Ajimi
+<div align="center">
 
 <img src="Docs/images/app-icon.png" width="128" alt="Ajimi のアイコン。笑顔の木のスプーン">
 
-Ajimi は、iOS アプリの PR をマージの前に試せる Mac アプリです。一覧から PR を選ぶと、そのアプリが Mac の中の iPhone（Simulator）で動きます。自分でビルドする必要はありません。名前は「味見」から取りました。
+# Ajimi
+
+**iOS アプリの PR を、マージの前に味見する**
+
+<img src="Docs/images/readme/pr-to-browser.gif" width="820" alt="PR のコメントの「ブラウザで味見」を押すと、ブラウザの中で PR のアプリが動き、ログインして絵を描ける">
+
+</div>
+
+GitHub App を入れると、PR を出すたびにアプリがビルドされ、PR のコメントに「味見」のボタンが付きます。押すだけで、その PR のアプリを触れます。名前は「味見」から取りました。
+
+- **ブラウザで味見:** アプリも Xcode も要りません。デザイナーや PM にも、そのまま見てもらえます。
+- **Mac アプリで味見:** Mac を持つ開発者は、自分の Mac の中の iPhone（Simulator）で動かせます。
+
+push すると新しいビルドに入れ替わり、マージするか閉じると、ボタンは「ごちそうさまでした」の札に変わります。
+
+## 2つの使い方
+
+PR のコメントにボタンを付けるには、動かし続ける Mac が1台要ります。Mac を用意せず、Mac アプリだけで使うこともできます。
+
+| | PR のコメントから | Mac アプリだけ |
+|---|---|---|
+| 試し方 | コメントのボタンを押す | Mac アプリの一覧から PR を選ぶ |
+| 試す人に要るもの | ブラウザ（Mac アプリで開くなら Mac と Xcode） | Mac と Xcode、GitHub アカウント |
+| 用意するもの | ビルドの設定、サーバーにする Mac、GitHub App | ビルドの設定だけ |
+
+用意のしかたは「[自分のリポジトリで使う](#自分のリポジトリで使う)」にあります。
+
+## Mac アプリでできること
 
 <img src="Docs/images/readme/window.png" alt="Ajimi の画面。左に iPhone と PR の一覧、中央に PR のアプリが動く iPhone、右にカメラや文字サイズの設定">
-
-## できること
 
 ### PR を選ぶだけで動く
 
@@ -33,7 +58,7 @@ VoiceOver が読む順番と言葉、直したほうがよい所を、画面に�
 - 位置情報とカメラの映像を切り替えられます。
 - スクリーンショットと録画をデスクトップに保存できます。
 
-## 用意するもの
+## Mac アプリに要るもの
 
 - macOS 15 以降の Mac（Apple シリコン）
 - Xcode（App Store から無料で入手できます。十数 GB の空きが要ります）
@@ -41,7 +66,7 @@ VoiceOver が読む順番と言葉、直したほうがよい所を、画面に�
 
 Xcode や iOS の Simulator が無いときは、Ajimi が最初に開いたときに入れ方を案内します。
 
-## 入れる
+## Mac アプリを入れる
 
 ダウンロードできる版は準備中です。今すぐ使うには、[ソースからビルド](Docs/Development.md)してください。
 
@@ -74,7 +99,7 @@ PR のアプリは自分の Mac の中で動きます。信頼できるリポジ
 
 ## 自分のリポジトリで使う
 
-PR のアプリは、そのリポジトリの GitHub Actions がビルドします。リポジトリごとに一度だけ、次の設定をしてください。サーバーや秘密の値の登録は要りません。
+PR のアプリは、そのリポジトリの GitHub Actions がビルドします。リポジトリごとに一度だけ、次の設定をしてください。Mac アプリだけで使うなら、4 までで終わりです。サーバーや秘密の値の登録は要りません。
 
 **1. ワークフローを置く**
 
@@ -109,6 +134,18 @@ env:
 
 Ajimi の左下の「開いている PR」の「+」から、リポジトリを追加します。試す人がそれぞれの Mac で行います。
 
+**5. PR のコメントにボタンを付ける（GitHub App）**
+
+<img src="Docs/images/readme/pr-comment.png" width="700" alt="ajimi-preview のコメント。「ブラウザで味見」「Mac アプリで味見」のボタン、ビルドしたコミット、期限、「ビルドし直す」のボタン">
+
+ブラウザで動かすための Simulator を載せる、動かし続ける Mac が1台要ります。
+
+1. その Mac に[サーバーを入れます](Docs/server/Setup.md)。
+2. [外から開ける固定の URL を付け、見てよい人だけがログインできるようにします](Docs/server/Publish.md)。Cloudflare のアカウントとドメインが要ります。
+3. `make previews PR_REPO=owner/name` で起動し、管理画面の「GitHub App を自動作成する」を押して、対象のリポジトリにインストールします。
+
+次に PR を出したときから、ビルドが終わるとコメントが付きます。フォークからの PR には付きません。
+
 非公開のリポジトリでは、push のたびに GitHub Actions の利用時間を消費します。
 
 ## 困ったとき
@@ -127,7 +164,7 @@ Ajimi は Apple が公開していない仕組みを使っているため、Xcod
 
 ## そのほか
 
-- スマートフォンなどのブラウザから試すこともできます。サーバーとして動かし続ける Mac が別に要ります（[サーバーの動かし方](Docs/server/README.md)）。
+- サーバーの使い方と設定は、[サーバーの動かし方](Docs/server/README.md)にあります。
 - セキュリティの問題を見つけたときは、Issue に書かず、[非公開で知らせてください](.github/SECURITY.md)。
 - Ajimi のコードを変えたい人は、[開発の手引き](Docs/Development.md)を読んでください。
 
@@ -138,16 +175,24 @@ flowchart LR
   PR["PR に push"] --> Actions["GitHub Actions<br/>Simulator 用にビルド"]
   Actions --> Artifact["GitHub に保存<br/>（14日で消える）"]
   Artifact -- "ダウンロード" --> Ajimi
+  Artifact -- "ダウンロード" --> Server
   subgraph Mac["自分の Mac"]
     Ajimi["Ajimi"] -- "アプリを入れて開く<br/>タップ、キー、設定" --> Sim["iOS Simulator"]
     Sim -- "画面" --> Ajimi
   end
+  subgraph Host["サーバーにする Mac（コメントから試すとき）"]
+    Server["サーバー"] <-- "画面と操作" --> Sim2["iOS Simulator"]
+  end
+  Server -- "GitHub App で<br/>コメントを付ける" --> Comment["PR のコメント"]
+  Server <-- "画面と操作" --> Browser["ブラウザ"]
 ```
 
 1. **ビルド:** PR に push すると、GitHub Actions が Simulator 用のアプリをビルドし、`ajimi-app` という名前の成果物として GitHub に置きます。
 2. **一覧:** Ajimi は GitHub から、開いている PR と成果物を読みます。最後のコミットのビルドがまだ無いときは、前のコミットのビルドを使い、一覧にそう表示します。
 3. **起動:** PR を選ぶと、成果物をダウンロードし、チェックした Simulator に入れて開きます。
 4. **表示と操作:** Ajimi は Simulator の画面を自分の窓に映し、クリックやキー入力を Simulator に送ります。この部分に、Apple が公開していない仕組みを使っています。
+
+PR のコメントから試すときは、サーバーが同じ成果物を受け取り、自分の Simulator で動かして、画面をブラウザに送ります。使い終わった端末は、次の人に渡す前に消去します。
 
 Mac アプリだけで使うときは、あいだにサーバーは入りません。ビルドは GitHub から直接受け取り、アプリは自分の Mac の中で動きます。入力した GitHub のトークンは、Mac のキーチェーンに保存します。
 

@@ -96,8 +96,8 @@ test("Mac で開くリンクから、ビルド済みのアプリをそのまま�
   const both = await Promise.all([issue(), issue()]);
   assert.deepEqual(await Promise.all(both.map(async (r) => (await download(base, tokenOf(r))).status)), [200, 200], "同時でも受け取れる");
 
-  assert.match(comments[0]!, /\(https:\/\/preview\.example\/pr\/10\)/);
-  assert.match(comments[0]!, /\(https:\/\/preview\.example\/pr\/10\/mac\)/);
+  assert.match(comments[0]!, /href="https:\/\/preview\.example\/pr\/10"/);
+  assert.match(comments[0]!, /href="https:\/\/preview\.example\/pr\/10\/mac"/);
 
   const stale = tokenOf(await issue());
   await close();

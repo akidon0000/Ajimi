@@ -103,7 +103,7 @@ flowchart TD
 PR のアプリを、ブラウザではなく自分の Mac の Simulator で動かす（[ADR 0032](adr/0032-open-pr-builds-on-the-local-simulator.md)）。macOS 15 以降の Apple Silicon の Mac と、Xcode 27 が要る。
 
 1. 使う Mac でこのリポジトリを取り、`make mac` を実行する。できた `Apps/Mac/.build/Ajimi.app` を「アプリケーション」に移し、一度開く。
-2. PR の Bot コメントの「手元の Simulator で開く」か、`/pr/<番号>` の「Mac で開く」を押す。
+2. PR の Bot コメントの「Mac アプリで味見」か、`/pr/<番号>` の「Mac で開く」を押す。
 3. 初めてのサーバーでは、アドレスが自分のチームのものかを見て「許可して開く」を押す。
 
 アプリは Ajimi の窓の中で動く（[ADR 0033](adr/0033-show-the-simulator-inside-the-mac-app.md)）。クリックがタップ、ドラッグがスワイプになり、Mac のキーボードで打てる。画面を出せないときは、Xcode の Device Hub が開く。

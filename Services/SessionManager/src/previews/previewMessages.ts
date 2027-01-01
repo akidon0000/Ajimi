@@ -24,10 +24,22 @@ export function toInfo(preview: Preview): PrPreviewInfo {
 
 export const closedComment = "この PR は閉じたので、確認用のアプリを消しました。";
 
+// このリポジトリは非公開なので、ボタンの絵は読める人にだけ出る。出ない人には alt の文字がリンクになる。
+const buttonImages = "https://github.com/akidon0000/ajimi/blob/main/Docs/images/preview-buttons";
+
+/** コメントでは見た目を指定できないので、絵にリンクを付ける。明るい画面では黒、暗い画面では白にする */
+function button(image: string, label: string, url: string): string {
+  const source = (theme: string) => `${buttonImages}/${image}-${theme}.png?raw=true`;
+  return `<a href="${url}"><picture><source media="(prefers-color-scheme: dark)" srcset="${source("dark")}"><img src="${source("light")}" alt="${label}" height="44"></picture></a>`;
+}
+
 /** ビルドが終わったときのコメント。途中の状態では書かない */
 export function commentFor(preview: Preview, link: string): string | undefined {
   if (preview.state === "ready") {
-    return `📱 味見をどうぞ！ **[ブラウザでこの PR を試す](${link})**（\`${short(preview.builtSha!)}\`）\n\nビルド済みです。Mac で動かすなら [手元の Simulator で開く](${link}/mac)（Ajimi の Mac アプリと Xcode が要ります）。`;
+    return [
+      `${button("browser", "ブラウザで味見", link)} ${button("mac", "Mac アプリで味見", `${link}/mac`)}`,
+      `<sub><code>${short(preview.builtSha!)}</code> ・ Mac アプリで味見するには Xcode も要ります</sub>`,
+    ].join("\n\n");
   }
   if (preview.state === "failed") return `⚠️ \`${short(preview.sha)}\` をビルドできませんでした。\n\n${codeBlock(sanitizeError(preview.error!))}`;
   return undefined;

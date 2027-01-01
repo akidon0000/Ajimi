@@ -46,6 +46,7 @@
 | 0033 | Mac アプリの窓の中に、AXSimulator の部品で Simulator の画面を出す | Accepted | `ax-simulator` の `AXSimCore` を取り込む。出せないときは Device Hub を開く。公開の前に `ax-simulator` の公開か切り出しが要る | [0033-show-the-simulator-inside-the-mac-app.md](0033-show-the-simulator-inside-the-mac-app.md) |
 | 0034 | Session Manager を責務ごとに分け、依存の向きを一方向にする | Accepted | 入口 → HTTP → 機能 → 共通の部品。設定は値だけを持ち、部品は入口が組み立てる | [0034-separate-session-manager-by-responsibility.md](0034-separate-session-manager-by-responsibility.md) |
 | 0035 | 製品とリポジトリの名前を Ajimi に変える | Accepted | 0031 を置き換える。同名のライブラリとは別のものであることを README に書く | [0035-rename-the-product-ajimi.md](0035-rename-the-product-ajimi.md) |
+| 0036 | Mac アプリは、開いている途中を小皿で見せ、窓を PR と端末だけにする | Accepted | 皿の中身が満ちて進み具合を表す。窓はアプリが動いてから出す | [0036-show-a-filling-dish-while-opening.md](0036-show-a-filling-dish-while-opening.md) |
 
 ### 状態
 

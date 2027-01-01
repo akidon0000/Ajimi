@@ -22,31 +22,25 @@ final class PullRequestModel {
         case failed(OpenRequest?, String)
     }
 
-    struct Running: Equatable {
-        let request: OpenRequest
-        var device: Device
-    }
-
     private(set) var notice: Notice?
     private(set) var launch: Launch? { didSet { if launch != oldValue { onLaunchChange?() } } }
-    /// 開いている PR と端末。起動の途中から入る
-    private(set) var running: Running?
-    private(set) var devices: [Device] = []
-    private(set) var devicesError: String?
+    /// 開いている PR。起動の途中から入る
+    private(set) var running: OpenRequest?
     private(set) var trustedServers: [String]
     private(set) var recents: [RecentPullRequest]
-    /// 選んだ端末。nil なら自動で選ぶ
-    var preferredDevice: String? { didSet { defaults.set(preferredDevice, forKey: "preferredDevice") } }
-
     /// 窓を出す
     @ObservationIgnored var onPresent: (() -> Void)?
     /// 窓に、その端末の画面を出す
     @ObservationIgnored var onShowDevice: ((String) -> Void)?
     @ObservationIgnored var onLaunchChange: (() -> Void)?
+    /// 窓に開いている（チェックを入れた）端末の UDID
+    @ObservationIgnored var openDevices: () -> [String] = { [] }
+    /// いまのアプリを入れようとした端末。失敗した端末に、何度も入れ直さないためにも使う
+    @ObservationIgnored private var handled: Set<String> = []
 
     private let defaults = UserDefaults.standard
     private let launcher = Launcher()
-    /// 受け取ったアプリ。別の端末で開き直すときに使う
+    /// 受け取ったアプリ。あとからチェックした端末にも入れる
     @ObservationIgnored private var app: FetchedApp?
     /// 動いている間に届いたリンク。終わってから、最後のものだけを開く
     @ObservationIgnored private var next: OpenRequest?
@@ -54,15 +48,7 @@ final class PullRequestModel {
 
     init() {
         trustedServers = defaults.stringArray(forKey: "trustedServers") ?? []
-        preferredDevice = defaults.string(forKey: "preferredDevice")
         recents = defaults.data(forKey: "recents").flatMap { try? JSONDecoder().decode([RecentPullRequest].self, from: $0) } ?? []
-    }
-
-    func loadDevices() async {
-        do {
-            devices = try await Simulator().devices()
-            devicesError = nil
-        } catch { devicesError = error.localizedDescription }
     }
 
     // MARK: - リンク
@@ -94,21 +80,27 @@ final class PullRequestModel {
         guard !isLaunching else { return }
         running = nil
         app = nil
+        handled = []
     }
 
     /// PR のページを開く。ページが新しい鍵を作り、ここへ戻ってくる
     func openPage(server: URL, pullRequest: Int) { NSWorkspace.shared.open(server.appending(path: "pr/\(pullRequest)/mac")) }
 
     func reopen() {
-        if let request = running?.request { openPage(server: request.server, pullRequest: request.pullRequest) }
+        if let request = running { openPage(server: request.server, pullRequest: request.pullRequest) }
     }
 
-    /// 開く端末を選ぶ。アプリを開いていれば、受け取り済みのものをその端末で開き直す
-    func select(_ device: Device) {
-        guard !isLaunching else { return }
-        preferredDevice = device.id
-        guard let running, app != nil, running.device.id != device.id else { return }
-        perform(running.request) { [self] in try await run(running.request, on: device) }
+    /// チェックが増えたら、その端末にも同じアプリを入れる
+    func sync() {
+        guard !isLaunching, let request = running, app != nil else { return }
+        let added = openDevices().filter { !handled.contains($0) }
+        guard !added.isEmpty else { return }
+        handled.formUnion(added)
+        perform(request) { [self] in
+            running = request
+            let found = try await Simulator().devices()
+            try await run(request, on: found.filter { added.contains($0.id) })
+        }
     }
 
     // MARK: - 開く
@@ -131,39 +123,55 @@ final class PullRequestModel {
             }
             self.app = app
             remember(request)
+            handled = []
             let found = try await Simulator().devices()
-            devices = found
-            try await run(request, on: Simulator.choose(from: found, preferred: preferredDevice, minimumOS: app.bundle.minimumOS))
+            let last = defaults.string(forKey: AppModel.lastSelectedUDIDKey)
+            try await run(request, on: Simulator.targets(from: found, open: openDevices(), preferred: last, minimumOS: app.bundle.minimumOS))
         }
     }
 
     private func perform(_ request: OpenRequest, _ work: @escaping () async throws -> Void) {
-        running = nil
         notice = nil
         isLaunching = true
         Task {
             do { try await work() } catch {
-                running = nil
                 fail(request, error)
             }
             isLaunching = false
-            await loadDevices()
             if let request = next {
                 next = nil
                 consider(request)
+            } else {
+                // 開いている途中にチェックされた端末
+                sync()
             }
         }
     }
 
-    private func run(_ request: OpenRequest, on device: Device) async throws {
-        guard let app else { return }
-        running = Running(request: request, device: device)
-        try await launcher.run(app, on: device, present: { try await self.present(device) }, onBooted: {}, onStep: { await self.entered($0, request, device) })
+    /// 1 台で失敗しても、残りの端末には入れる
+    private func run(_ request: OpenRequest, on devices: [Device]) async throws {
+        guard let app, !devices.isEmpty else { return launch = nil }
+        running = request
+        var failures: [String] = []
+        for device in devices {
+            handled.insert(device.id)
+            do {
+                try await launcher.run(app, on: device, present: { try await self.present(device) }, onBooted: {}, onStep: { await self.entered($0, request, device) })
+            } catch {
+                failures.append(devices.count == 1 ? error.localizedDescription : "\(device.name): \(error.localizedDescription)")
+            }
+        }
+        guard failures.count < devices.count else { throw AjimiError(failures.joined(separator: "\n")) }
         launch = Launch(title: request.displayTitle, detail: "", fraction: 1, isFinished: true)
         // 満ちて笑ったところを見せてから、端末に替える
         try await Task.sleep(for: .milliseconds(900))
         launch = nil
-        onShowDevice?(device.id)
+        if failures.isEmpty {
+            onPresent?()
+        } else {
+            notice = .failed(request, failures.joined(separator: "\n"))
+            onPresent?()
+        }
     }
 
     private func entered(_ step: Step, _ request: OpenRequest, _ device: Device) {
@@ -179,11 +187,14 @@ final class PullRequestModel {
 
     /// 受け取りは、全体の 4 割とみなす
     private func downloaded(_ fraction: Double) {
-        guard isLaunching, running == nil, let current = launch else { return }
+        guard isLaunching, let current = launch else { return }
         launch?.fraction = max(current.fraction, 0.03 + 0.37 * fraction)
     }
 
-    private func present(_ device: Device) async throws { onShowDevice?(device.id) }
+    /// 端末を開いている窓が無いときだけ、その端末の窓を出す
+    private func present(_ device: Device) async throws {
+        if openDevices().isEmpty { onShowDevice?(device.id) }
+    }
 
     private func fail(_ request: OpenRequest?, _ error: any Error) {
         launch = nil

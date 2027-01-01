@@ -4,9 +4,11 @@ import SwiftUI
 /// 1 つの窓。端末ごとに状態（AppModel）を持つ。
 struct SimulatorWindow: View {
     let group: PaneGroup
+    @Environment(PullRequestModel.self) private var pullRequests
 
     var body: some View {
         ContentView(group: group)
+            .onChange(of: group.panes.compactMap(\.selectedDevice?.udid)) { pullRequests.sync() }
             .frame(minHeight: 480)
             .onDisappear { group.stopAll() }
     }

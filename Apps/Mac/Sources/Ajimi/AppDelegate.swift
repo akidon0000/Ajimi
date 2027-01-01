@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillFinishLaunching(_: Notification) {
+        model.openDevices = { [weak self] in self?.openDevices() ?? [] }
         model.onPresent = { [weak self] in self?.showWindow() }
         model.onShowDevice = { [weak self] in self?.show(device: $0) }
         model.onLaunchChange = { [weak self] in self?.updatePanel() }
@@ -21,7 +22,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func applicationDidFinishLaunching(_: Notification) {
         Task {
-            await model.loadDevices()
             // リンクで起動したときは、小皿だけを出す。窓は、アプリが動いてから出す
             if !openedByLink { showWindow() }
         }
@@ -68,6 +68,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let group = windows.front else { return }
         group.lead.preferredUDID = udid
         if !group.lead.devices.isEmpty { group.show(udid: udid) }
+    }
+
+    /// 全部の窓で、チェックを入れて開いている端末。前面の窓のものから
+    private func openDevices() -> [String] {
+        let front = windows.front
+        let all = (front.map { [$0] } ?? []) + groups.values.filter { $0 !== front }
+        var seen = Set<String>()
+        return all.flatMap(\.panes).compactMap { $0.selectedDevice?.udid ?? $0.preferredUDID }.filter { seen.insert($0).inserted }
     }
 
     private func updatePanel() { panel.update(isWindowVisible: window?.isVisible == true) }

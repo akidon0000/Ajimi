@@ -1,9 +1,9 @@
 import type WebSocket from "ws";
 import type { ClientSignal, InputEvent, RtcIceServer, ServerEvent } from "@wis/protocol";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 import type { IceServersProvider } from "./ice.ts";
-import { LatestFrameSender } from "./latestFrame.ts";
-import type { Lease, LeasePeer } from "./lease.ts";
+import { LatestFrameSender } from "../shared/latestFrame.ts";
+import type { Lease, LeasePeer } from "../hosts/lease.ts";
 import { parseViewerMessage } from "./viewerMessages.ts";
 
 type Viewer = {

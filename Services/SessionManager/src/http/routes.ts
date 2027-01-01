@@ -1,17 +1,17 @@
 import { createReadStream, statSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import type { CreateGitHubManifestRequest, CreateSessionRequest, JoinRequest, PrOpenRequest } from "@wis/protocol";
-import { HttpError } from "./errors.ts";
-import type { Fleet } from "./fleet.ts";
-import type { GitHubApp } from "./github/app.ts";
-import { manifestSuccessHtml } from "./github/manifestPage.ts";
-import { parseWebhookEvent, verifyWebhookSignature } from "./github/webhook.ts";
-import type { HostGateway } from "./hostGateway.ts";
+import { HttpError } from "../shared/errors.ts";
+import type { Fleet } from "../hosts/fleet.ts";
+import type { GitHubApp } from "../github/app.ts";
+import { manifestSuccessHtml } from "./manifestPage.ts";
+import { parseWebhookEvent, verifyWebhookSignature } from "../github/webhook.ts";
+import type { HostGateway } from "../hosts/hostGateway.ts";
 import { clientIp, headerValue, html, json, readJson, readRawBody } from "./httpMessages.ts";
-import type { PrService } from "./prService.ts";
+import type { PrService } from "../previews/prService.ts";
 import type { Route } from "./router.ts";
-import type { SessionManager } from "./sessions.ts";
-import type { Stats } from "./stats.ts";
+import type { SessionManager } from "../sessions/sessions.ts";
+import type { Stats } from "../sessions/stats.ts";
 
 const maxWebhookBytes = 5 * 1024 * 1024;
 

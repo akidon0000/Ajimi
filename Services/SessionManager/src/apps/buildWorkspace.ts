@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { LockedError, lockFile } from "./fileLock.ts";
+import { LockedError, lockFile } from "../shared/fileLock.ts";
 
 /** アプリの取得元（ADR 0026） */
 export type AppSource = {

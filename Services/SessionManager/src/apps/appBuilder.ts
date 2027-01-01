@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeSync } from "node:fs";
 import { basename, join, sep } from "node:path";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 import type { AppStore, BuiltApp } from "./appStore.ts";
 import type { AppSource, BuildWorkspace } from "./buildWorkspace.ts";
 

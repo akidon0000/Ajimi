@@ -1,10 +1,10 @@
 // GitHub のブランチの先頭を取ってきてビルドし、端末に入れるアプリを切り替える（ADR 0027）。動いている受付は、自分で気づいて入れ替える。
 // 使い方: make app APP_REPO=<owner/name> APP_BRANCH=<ブランチ> APP_DIR=<フォルダ> [APP_SCHEME=<スキーム>]
 // 2 回目からは make app だけでよい。前と変えるものだけを渡す。
-import { messageOf } from "./errors.ts";
-import { updateApp } from "./appBuilder.ts";
-import { AppStore } from "./appStore.ts";
-import type { AppSource } from "./buildWorkspace.ts";
+import { messageOf } from "./shared/errors.ts";
+import { updateApp } from "./apps/appBuilder.ts";
+import { AppStore } from "./apps/appStore.ts";
+import type { AppSource } from "./apps/buildWorkspace.ts";
 import { config } from "./config.ts";
 
 const { APP_REPO, APP_BRANCH, APP_DIR, APP_SCHEME } = process.env;

@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { writeJson } from "./files.ts";
+import { writeJson } from "../shared/files.ts";
 
 type Stored = {
   /** 新しい Mac を登録するときに要る。Mac の登録を取り消すと、新しいものに変わる */

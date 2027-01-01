@@ -11,8 +11,8 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { WebSocket as Socket, WebSocketServer as SocketServer } from "ws";
 import type { InputEvent } from "../../Packages/Protocol/src/index.ts";
-import { AgentClient } from "../../Services/SessionManager/src/agent.ts";
-import { startQuickTunnel } from "../../Services/SessionManager/src/tunnel.ts";
+import { AgentClient } from "../../Services/SessionManager/src/hosts/agent.ts";
+import { startQuickTunnel } from "../../Services/SessionManager/src/http/tunnel.ts";
 import { createConverter, MotionFile, type BrowserMotion } from "./motion.ts";
 
 const here = import.meta.dirname;

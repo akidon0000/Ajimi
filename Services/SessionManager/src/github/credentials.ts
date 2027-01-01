@@ -1,7 +1,7 @@
 // GitHub App の資格情報の読み込みと保存（ADR 0029）。
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import { HttpError } from "../errors.ts";
-import { writeJson } from "../files.ts";
+import { HttpError } from "../shared/errors.ts";
+import { writeJson } from "../shared/files.ts";
 
 export type GitHubAppCredentials = {
   appId: number;

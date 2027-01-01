@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { test } from "node:test";
-import { AccessVerifier } from "../src/access.ts";
-import { Fleet } from "../src/fleet.ts";
-import { HostGateway } from "../src/hostGateway.ts";
-import { HostRegistry } from "../src/hostRegistry.ts";
-import { createHttpServer } from "../src/http.ts";
-import { createRouter } from "../src/router.ts";
-import { createRoutes } from "../src/routes.ts";
-import { SessionManager } from "../src/sessions.ts";
-import { Stats } from "../src/stats.ts";
+import { AccessVerifier } from "../src/http/access.ts";
+import { Fleet } from "../src/hosts/fleet.ts";
+import { HostGateway } from "../src/hosts/hostGateway.ts";
+import { HostRegistry } from "../src/hosts/hostRegistry.ts";
+import { createHttpServer } from "../src/http/http.ts";
+import { createRouter } from "../src/http/router.ts";
+import { createRoutes } from "../src/http/routes.ts";
+import { SessionManager } from "../src/sessions/sessions.ts";
+import { Stats } from "../src/sessions/stats.ts";
 
 const services = () => {
   const fleet = new Fleet();

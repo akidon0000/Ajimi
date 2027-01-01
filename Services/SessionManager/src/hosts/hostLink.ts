@@ -1,7 +1,7 @@
 import WebSocket from "ws";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 import { closeCodes, encodeJpeg, hostPath, hostProtocolVersion, joinTokenHeader, type HostCommand, type HostMessage } from "./hostProtocol.ts";
-import { LatestFrameSender } from "./latestFrame.ts";
+import { LatestFrameSender } from "../shared/latestFrame.ts";
 import type { Lease, LeasePeer } from "./lease.ts";
 import type { LocalHost } from "./localHost.ts";
 

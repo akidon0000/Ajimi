@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cpuUsage, parseBattery, parseMemoryFree, readMachine } from "../src/machine.ts";
+import { cpuUsage, parseBattery, parseMemoryFree, readMachine } from "../src/hosts/machine.ts";
 
 test("電池で動いているときだけ、残りを返す", () => {
   assert.equal(parseBattery("Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t57%; discharging; 3:10 remaining present: true"), 0.57);

@@ -4,11 +4,11 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { cpus, totalmem } from "node:os";
 import { dirname } from "node:path";
-import { messageOf } from "./errors.ts";
-import { recommendedDevices } from "./balance.ts";
+import { messageOf } from "./shared/errors.ts";
+import { recommendedDevices } from "./hosts/balance.ts";
 import { config } from "./config.ts";
 import { createLocalHost } from "./createLocalHost.ts";
-import { HostLink, hostUrl } from "./hostLink.ts";
+import { HostLink, hostUrl } from "./hosts/hostLink.ts";
 
 const url = process.argv[2];
 const usage = (message: string): never => {

@@ -4,11 +4,11 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { repositoryUrl, updateApp } from "../src/appBuilder.ts";
-import { AppStore } from "../src/appStore.ts";
-import type { AppSource } from "../src/buildWorkspace.ts";
-import type { AgentClient } from "../src/agent.ts";
-import { LocalHost } from "../src/localHost.ts";
+import { repositoryUrl, updateApp } from "../src/apps/appBuilder.ts";
+import { AppStore } from "../src/apps/appStore.ts";
+import type { AppSource } from "../src/apps/buildWorkspace.ts";
+import type { AgentClient } from "../src/hosts/agent.ts";
+import { LocalHost } from "../src/hosts/localHost.ts";
 import { FakeAgent, tick } from "./fakes.ts";
 
 /** xcodebuild の代わり。渡された引数を残し、プロジェクトの隣の message.txt を入れた .app を作る */

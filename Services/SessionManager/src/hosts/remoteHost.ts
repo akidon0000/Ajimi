@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
 import type { ClientSignal, HostInfo, InputEvent, MachineStatus, RtcIceServer, SlotInfo } from "@wis/protocol";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 import { closeCodes, decodeJpeg, isStatus, type HostCommand, type HostMessage } from "./hostProtocol.ts";
 import { noHandlers, type DeviceHost, type Lease, type LeasePeer, type PeerHandlers } from "./lease.ts";
 

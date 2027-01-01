@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chooseHost, recommendedDevices, type Candidate } from "../src/balance.ts";
+import { chooseHost, recommendedDevices, type Candidate } from "../src/hosts/balance.ts";
 
 const mac = (id: string, over: Partial<Candidate> = {}, machine: Partial<Candidate["machine"]> = {}): Candidate => ({
   id,

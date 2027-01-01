@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { AgentEvent, SlotInfo, SlotState } from "@wis/protocol";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 import type { AgentClient } from "./agent.ts";
 
 type Slot = {

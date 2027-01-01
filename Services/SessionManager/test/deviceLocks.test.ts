@@ -4,8 +4,8 @@ import { mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { AppStore } from "../src/appStore.ts";
-import { claimDevices } from "../src/deviceLocks.ts";
+import { AppStore } from "../src/apps/appStore.ts";
+import { claimDevices } from "../src/hosts/deviceLocks.ts";
 
 function directory(t: TestContext) {
   const dir = mkdtempSync(join(tmpdir(), "wis-locks-"));

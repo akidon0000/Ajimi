@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, rmSync, statSync, unwatchFile, utimesSync, watchFile } from "node:fs";
 import { join } from "node:path";
 import { BuildWorkspace, shortHash, type AppSource } from "./buildWorkspace.ts";
-import { placeApp, writeJson } from "./files.ts";
+import { placeApp, writeJson } from "../shared/files.ts";
 
 /** ビルドの済んだアプリ */
 export type BuiltApp = { path: string; repo: string; branch: string; commit: string; builtAt: string };

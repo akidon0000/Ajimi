@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
-import { defaultDeviceType } from "./lease.ts";
+import { defaultDeviceType } from "./hosts/lease.ts";
 
 /** リポジトリの直下 */
 export const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");

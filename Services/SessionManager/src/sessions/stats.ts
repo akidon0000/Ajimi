@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import type { StatsDay, StatsResponse } from "@wis/protocol";
-import { writeJson } from "./files.ts";
+import { writeJson } from "../shared/files.ts";
 
 type Stored = {
   /** IP をハッシュにするときの秘密。ファイルの外には出さない */

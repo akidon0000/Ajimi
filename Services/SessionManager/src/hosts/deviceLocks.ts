@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { LockedError, lockFile } from "./fileLock.ts";
+import { LockedError, lockFile } from "../shared/fileLock.ts";
 
 const defaultDirectory = join(homedir(), "Library/Application Support/web-ios-simulator/locks");
 

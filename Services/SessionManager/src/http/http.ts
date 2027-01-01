@@ -1,8 +1,8 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { WebSocketServer } from "ws";
 import type { AccessVerifier } from "./access.ts";
-import { HttpError, messageOf } from "./errors.ts";
-import { hostPath } from "./hostProtocol.ts";
+import { HttpError, messageOf } from "../shared/errors.ts";
+import { hostPath } from "../hosts/hostProtocol.ts";
 import { json } from "./httpMessages.ts";
 import { createRouter } from "./router.ts";
 import { createRoutes, type RouteServices } from "./routes.ts";

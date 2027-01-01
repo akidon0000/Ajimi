@@ -143,6 +143,24 @@ public struct DeviceChrome: Equatable, Sendable {
         public var rolloverOffset: CGPoint
         public var usagePage: UInt64
         public var usage: UInt64
+
+        /// 枠の左上から見た、ボタンの絵の位置。
+        public func frame(imageSize: CGSize, offset: CGPoint, body: CGSize) -> CGRect {
+            func along(_ offset: CGFloat, length: CGFloat, total: CGFloat) -> CGFloat {
+                switch align {
+                case .leading: offset
+                case .center: (total - length) / 2 + offset
+                case .trailing: total + offset - length
+                }
+            }
+            let origin = switch anchor {
+            case .left: CGPoint(x: offset.x - imageSize.width / 2, y: along(offset.y, length: imageSize.height, total: body.height))
+            case .right: CGPoint(x: body.width + offset.x - imageSize.width / 2, y: along(offset.y, length: imageSize.height, total: body.height))
+            case .top: CGPoint(x: along(offset.x, length: imageSize.width, total: body.width), y: offset.y - imageSize.height / 2)
+            case .bottom: CGPoint(x: along(offset.x, length: imageSize.width, total: body.width), y: body.height + offset.y - imageSize.height / 2)
+            }
+            return CGRect(origin: origin, size: imageSize)
+        }
     }
 
     /// 枠の絵の部品。角はそのまま置き、辺は伸ばす。

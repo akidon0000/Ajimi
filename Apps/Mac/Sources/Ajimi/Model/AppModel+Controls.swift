@@ -278,6 +278,12 @@ extension AppModel {
         await applyContentSize(next)
     }
 
+    // MARK: - 側面のボタン
+
+    func sendButton(usagePage: UInt64, usage: UInt64, down: Bool) {
+        report { try touch?.sendButton(usagePage: usagePage, usage: usage, down: down) }
+    }
+
     // MARK: - スクリーンショットと録画
 
     func takeScreenshot() async {

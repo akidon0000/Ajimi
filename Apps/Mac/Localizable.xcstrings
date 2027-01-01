@@ -4126,6 +4126,36 @@
           }
         }
       }
+    },
+    "Side Button": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドボタン"
+          }
+        }
+      }
+    },
+    "Action Button": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクションボタン"
+          }
+        }
+      }
+    },
+    "Mute Switch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消音スイッチ"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

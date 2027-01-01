@@ -41,6 +41,10 @@ struct DeviceProfileTests {
         let power = try #require(chrome.buttons.first)
         #expect(power.anchor == .right)
         #expect(power.rolloverOffset.x - power.offset.x == 5)
+        let body = CGSize(width: 514, height: 706)
+        let size = CGSize(width: 16, height: 113)
+        #expect(power.frame(imageSize: size, offset: power.offset, body: body) == CGRect(x: 491, y: 202, width: 16, height: 113))
+        #expect(power.frame(imageSize: size, offset: power.rolloverOffset, body: body).minX == 496, "外へ 5 ポイント浮く")
     }
 
     @Test func keepsTheRealSizeRatioBetweenDevices() {

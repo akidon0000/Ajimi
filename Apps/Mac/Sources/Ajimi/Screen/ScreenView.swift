@@ -11,6 +11,7 @@ struct ScreenView: View {
     var isCompact = false
     /// 並べている端末の大きさ。実物と同じ大きさの比で描く。
     var neighbors: [DeviceScale.Item] = []
+    @State private var sideButtons = SideButtonState()
 
     var body: some View {
         GeometryReader { geometry in
@@ -37,9 +38,11 @@ struct ScreenView: View {
             .padding(EdgeInsets(top: insets.top * scale, leading: insets.left * scale, bottom: insets.bottom * scale, trailing: insets.right * scale))
             .background {
                 if let image = DeviceFrame.image(for: display) {
-                    Image(nsImage: image).resizable().interpolation(.high).accessibilityHidden(true)
+                    DeviceSideButtons(display: display, scale: scale, state: sideButtons)
+                    Image(nsImage: image).resizable().interpolation(.high).allowsHitTesting(false).accessibilityHidden(true)
                 }
             }
+            .overlay { DeviceSideButtonAreas(model: model, display: display, scale: scale, state: $sideButtons) }
             .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
     }
 

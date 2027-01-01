@@ -7,7 +7,7 @@ import { updateApp } from "./appBuilder.ts";
 import { AppStore } from "./appStore.ts";
 import { commentOnPullRequest, listOpenPullRequests, upsertCheckRun, type CheckRunInput } from "./github.ts";
 import type { GitHubAppStore, WebhookEvent } from "./githubApp.ts";
-import { HttpError } from "./http.ts";
+import { HttpError, messageOf } from "./errors.ts";
 import { MacApps } from "./macApps.ts";
 import { Previews, type Preview, type PullRequest } from "./previews.ts";
 import type { SessionManager } from "./sessions.ts";
@@ -153,7 +153,7 @@ export class PrService {
     try {
       await this.previews.sync();
     } catch (error) {
-      console.warn(`[pr] PR の一覧を取れなかった: ${error instanceof Error ? error.message : error}`);
+      console.warn(`[pr] PR の一覧を取れなかった: ${messageOf(error)}`);
     } finally {
       this.syncing = false;
     }
@@ -300,6 +300,6 @@ export class PrService {
   private enqueue(task: () => Promise<void> | undefined, label: string): void {
     this.notifyQueue = this.notifyQueue
       .then(() => task())
-      .catch((error) => console.warn(`[${label}] GitHub へ書き込めなかった: ${error instanceof Error ? error.message : error}`));
+      .catch((error) => console.warn(`[${label}] GitHub へ書き込めなかった: ${messageOf(error)}`));
   }
 }

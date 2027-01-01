@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import type { StatsDay, StatsResponse } from "@wis/protocol";
+import { writeJson } from "./files.ts";
 
 type Stored = {
   /** IP をハッシュにするときの秘密。ファイルの外には出さない */
@@ -76,10 +76,7 @@ export class Stats {
   /** 保存する。止める前にも呼ぶ */
   flush(): void {
     if (!this.file || !this.dirty) return;
-    mkdirSync(dirname(this.file), { recursive: true });
-    const temporary = `${this.file}.tmp`;
-    writeFileSync(temporary, JSON.stringify(this.data));
-    renameSync(temporary, this.file);
+    writeJson(this.file, this.data);
     this.dirty = false;
   }
 

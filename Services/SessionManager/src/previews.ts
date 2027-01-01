@@ -1,10 +1,11 @@
 // 開いている PR ごとに、ビルドしたアプリを置いておく（ADR 0028）。
 // 端末は持たない。PR が 100 件あっても、増えるのはディスクの上のアプリだけにする。
 
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import type { PrPreviewState } from "@wis/protocol";
+import { messageOf } from "./errors.ts";
+import { placeApp } from "./files.ts";
 
 export type PullRequest = { number: number; title: string; branch: string; sha: string; updatedAt: string };
 
@@ -165,7 +166,7 @@ export class Previews {
       if (this.entries.get(entry.number) !== entry) return;
       result = { ...this.store(entry.number, path, commit), state: "ready" };
     } catch (error) {
-      result = { state: "failed", error: error instanceof Error ? error.message : String(error) };
+      result = { state: "failed", error: messageOf(error) };
     }
     if (this.entries.get(entry.number) !== entry) return;
     // ビルドの間に push された。取ってきたコミットが最新なら、そのままでよい
@@ -186,19 +187,13 @@ export class Previews {
     }
   }
 
-  /** 書きかけを見せないよう、写し終えてから置き換える。APFS では写しても容量はほとんど増えない */
+  /** 置いて、前のビルドを消す */
   private store(number: number, app: string, commit: string): Pick<Entry, "path" | "builtSha" | "builtAt"> {
     const folder = this.folder(number);
-    const partial = join(folder, `${commit}.partial`);
-    rmSync(partial, { recursive: true, force: true });
-    mkdirSync(partial, { recursive: true });
-    execFileSync("/bin/cp", ["-Rc", app, join(partial, basename(app))]);
     const builtAt = new Date().toISOString();
-    writeFileSync(join(partial, "preview.json"), JSON.stringify({ sha: commit, builtAt } satisfies Stored));
-    rmSync(join(folder, commit), { recursive: true, force: true });
-    renameSync(partial, join(folder, commit));
+    const path = placeApp(app, join(folder, commit), { name: "preview.json", value: { sha: commit, builtAt } satisfies Stored });
     for (const name of readdirSync(folder)) if (name !== commit) rmSync(join(folder, name), { recursive: true, force: true });
-    return { path: join(folder, commit, basename(app)), builtSha: commit, builtAt };
+    return { path, builtSha: commit, builtAt };
   }
 
   private stored(number: number): Pick<Entry, "path" | "builtSha" | "builtAt"> | undefined {

@@ -1,12 +1,10 @@
 import type { ClientSignal, HostInfo, InputEvent, MachineStatus, RtcIceServer } from "@wis/protocol";
+import { messageOf } from "./errors.ts";
 import type { AgentClient } from "./agent.ts";
-import { noHandlers, type DeviceHost, type Lease, type LeasePeer, type PeerHandlers } from "./lease.ts";
+import { defaultDeviceType, noHandlers, type DeviceHost, type Lease, type LeasePeer, type PeerHandlers } from "./lease.ts";
 import { claimDevices } from "./deviceLocks.ts";
 import { createViewerPeer, type PeerFactory, type ViewerPeerLike } from "./peer.ts";
 import { SlotPool } from "./slots.ts";
-
-/** 端末の機種。全部の Mac でこの機種にそろえる（ADR 0011）。DEVICE_TYPE で変えられる。 */
-export const defaultDeviceType = "iPhone 17 Pro";
 
 /** 端末のスロットの名前。シミュレーターの一覧で、これ用の端末だと分かるようにする（例: WebIOSSim iPhone 17 Pro #1）。 */
 export const slotDeviceName = (slot: number, deviceType: string) => `WebIOSSim ${deviceType} #${slot + 1}`;
@@ -197,7 +195,7 @@ class LocalLease implements Lease {
           peer.handleSignal(signal);
         } catch (error) {
           // peer が不正なシグナルで例外を投げても、プロセスを落とさず、この閲覧者だけ JPEG に戻す
-          console.warn(`[webrtc] シグナルを処理できなかった: ${error instanceof Error ? error.message : error}`);
+          console.warn(`[webrtc] シグナルを処理できなかった: ${messageOf(error)}`);
           fail();
         }
       },

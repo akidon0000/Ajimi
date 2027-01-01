@@ -5,6 +5,7 @@ import { pipeline } from "node:stream/promises";
 import { WebSocketServer } from "ws";
 import type { CreateGitHubManifestRequest, CreateSessionRequest, JoinRequest, PrOpenRequest } from "@wis/protocol";
 import type { AccessVerifier } from "./access.ts";
+import { HttpError, messageOf } from "./errors.ts";
 import type { Fleet } from "./fleet.ts";
 import { parseWebhookEvent, verifyWebhookSignature, type GitHubAppStore } from "./githubApp.ts";
 import type { HostGateway } from "./hostGateway.ts";
@@ -25,15 +26,6 @@ const mime: Record<string, string> = {
 };
 
 const maxWebhookBytes = 5 * 1024 * 1024;
-
-/** HTTP エラーを状態コード付きで投げる */
-export class HttpError extends Error {
-  readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
 
 /** 接続元の IP。Cloudflare のトンネル越しなら CF-Connecting-IP に入っている */
 function clientIp(req: IncomingMessage): string {
@@ -277,7 +269,7 @@ export function createHttpServer(options: {
       serveStatic(webDir, req, res);
     } catch (error) {
       const status = error instanceof HttpError ? error.status : 500;
-      json(res, status, { error: error instanceof Error ? error.message : String(error) });
+      json(res, status, { error: messageOf(error) });
     }
   });
 

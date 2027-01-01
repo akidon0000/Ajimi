@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { AgentEvent, SlotInfo, SlotState } from "@wis/protocol";
+import { messageOf } from "./errors.ts";
 import type { AgentClient } from "./agent.ts";
 
 type Slot = {
@@ -174,7 +175,7 @@ export class SlotPool {
     try {
       await slot.agent.connect();
     } catch (error) {
-      if (slot.attempt?.requestId === requestId) this.fail(slot, error instanceof Error ? error.message : String(error));
+      if (slot.attempt?.requestId === requestId) this.fail(slot, messageOf(error));
       return;
     }
     if (slot.attempt?.requestId !== requestId) return;

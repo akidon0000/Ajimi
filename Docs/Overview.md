@@ -40,7 +40,9 @@ flowchart LR
 | 部品 | ファイル | 受け持ち |
 |---|---|---|
 | Session Manager | `main.ts` | 部品の組み立てと起動の順番 |
-| | `config.ts` | 環境変数の読み込み |
+| | `config.ts` | 環境変数の読み込み。値だけを持つ |
+| | `createLocalHost.ts` | 設定から、この Mac の端末を組み立てる |
+| | `errors.ts`、`files.ts` | 利用者に返すエラー、途中で落ちても壊れない保存 |
 | | `http.ts` | API、WebSocket の受け口、静的ファイル |
 | | `sessions.ts` | セッションの状態、待機列、タイマー、JPEG の配信 |
 | | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |

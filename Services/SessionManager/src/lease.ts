@@ -1,5 +1,8 @@
 import type { AgentEvent, ClientSignal, HostInfo, InputEvent, RtcIceServer, ServerEvent } from "@wis/protocol";
 
+/** 端末の機種。全部の Mac でこの機種にそろえる（ADR 0011）。DEVICE_TYPE で変えられる。 */
+export const defaultDeviceType = "iPhone 17 Pro";
+
 export type LeaseHandlers = {
   onEvent(event: AgentEvent): void;
   onJpeg(jpeg: Buffer): void;

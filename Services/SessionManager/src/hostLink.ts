@@ -1,4 +1,5 @@
 import WebSocket from "ws";
+import { messageOf } from "./errors.ts";
 import { closeCodes, encodeJpeg, hostPath, hostProtocolVersion, joinTokenHeader, type HostCommand, type HostMessage } from "./hostProtocol.ts";
 import { LatestFrameSender } from "./latestFrame.ts";
 import type { Lease, LeasePeer } from "./lease.ts";
@@ -107,7 +108,7 @@ export class HostLink {
       try {
         this.onCommand(JSON.parse(data.toString()) as HostCommand);
       } catch (error) {
-        console.warn(`[受付] 命令を処理できなかった: ${error instanceof Error ? error.message : error}`);
+        console.warn(`[受付] 命令を処理できなかった: ${messageOf(error)}`);
       }
     });
     socket.on("ping", () => (this.lastSeen = Date.now()));

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
 import type { ClientSignal, HostInfo, InputEvent, MachineStatus, RtcIceServer, SlotInfo } from "@wis/protocol";
+import { messageOf } from "./errors.ts";
 import { closeCodes, decodeJpeg, isStatus, type HostCommand, type HostMessage } from "./hostProtocol.ts";
 import { noHandlers, type DeviceHost, type Lease, type LeasePeer, type PeerHandlers } from "./lease.ts";
 
@@ -74,7 +75,7 @@ export class RemoteHost implements DeviceHost {
         if (isBinary) this.onJpeg(data as Buffer);
         else this.onMessage(JSON.parse(data.toString()) as HostMessage);
       } catch (error) {
-        console.warn(`[host ${this.name}] 読めないメッセージなので切る: ${error instanceof Error ? error.message : error}`);
+        console.warn(`[host ${this.name}] 読めないメッセージなので切る: ${messageOf(error)}`);
         socket.terminate();
       }
     });

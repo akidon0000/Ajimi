@@ -17,9 +17,9 @@ struct Launch: Equatable {
 final class PullRequestModel {
     /// 端末の画面の代わりに、窓の中央に出すもの
     enum Notice: Equatable {
-        /// 初めてのサーバーなので、開いてよいか聞いている
-        case confirming(OpenRequest)
-        case failed(OpenRequest?, String)
+        /// 初めてのサーバーか、ほかの人のフォークなので、開いてよいか聞いている
+        case confirming(BuildSource)
+        case failed(BuildSource?, String)
     }
 
     private(set) var notice: Notice?
@@ -32,9 +32,8 @@ final class PullRequestModel {
     /// 画面の上の小皿に出すもの。端末が複数あるときは、いちばん遅れているもの
     var launch: Launch? { preparing ?? progress.values.min { $0.fraction < $1.fraction } }
     /// 開いている PR。起動の途中から入る
-    private(set) var running: OpenRequest?
+    private(set) var running: BuildSource?
     private(set) var trustedServers: [String]
-    private(set) var recents: [RecentPullRequest]
     /// 窓を出す
     @ObservationIgnored var onPresent: (() -> Void)?
     /// 窓に、その端末の画面を出す
@@ -45,33 +44,37 @@ final class PullRequestModel {
     /// いまのアプリを入れようとした端末。失敗した端末に、何度も入れ直さないためにも使う
     @ObservationIgnored private var handled: Set<String> = []
 
+    let account = GitHubAccount()
+    let repositories: RepositoryList
     private let defaults = UserDefaults.standard
     private let launcher = Launcher()
     /// 受け取ったアプリ。あとからチェックした端末にも入れる
     @ObservationIgnored private var app: FetchedApp?
     /// 動いている間に届いたリンク。終わってから、最後のものだけを開く
-    @ObservationIgnored private var next: OpenRequest?
+    @ObservationIgnored private var next: BuildSource?
     private(set) var isLaunching = false
 
     init() {
+        repositories = RepositoryList(account: account)
         trustedServers = defaults.stringArray(forKey: "trustedServers") ?? []
-        recents = defaults.data(forKey: "recents").flatMap { try? JSONDecoder().decode([RecentPullRequest].self, from: $0) } ?? []
     }
 
     // MARK: - リンク
 
     func receive(_ url: URL) {
         do {
-            let request = try OpenRequest(url: url)
+            let request = BuildSource.server(try OpenRequest(url: url))
             if isLaunching { next = request } else { consider(request) }
         } catch {
             if !isLaunching { fail(nil, error) }
         }
     }
 
-    func trust(_ request: OpenRequest) {
-        trustedServers.append(request.server.absoluteString)
-        defaults.set(trustedServers, forKey: "trustedServers")
+    func trust(_ request: BuildSource) {
+        if case let .server(link) = request {
+            trustedServers.append(link.server.absoluteString)
+            defaults.set(trustedServers, forKey: "trustedServers")
+        }
         notice = nil
         open(request)
     }
@@ -92,11 +95,31 @@ final class PullRequestModel {
         failures = [:]
     }
 
-    /// PR のページを開く。ページが新しい鍵を作り、ここへ戻ってくる
-    func openPage(server: URL, pullRequest: Int) { NSWorkspace.shared.open(server.appending(path: "pr/\(pullRequest)/mac")) }
+    /// 最新のビルドを受け取り直す
+    func reopen(_ source: BuildSource) {
+        switch source {
+        case let .server(link):
+            // ページが新しい鍵を作り、ここへ戻ってくる
+            NSWorkspace.shared.open(link.server.appending(path: "pr/\(link.pullRequest)/mac"))
+        case let .github(pullRequest):
+            Task {
+                await repositories.refresh()
+                select(repositories.pullRequests[pullRequest.repository.id]?.first { $0.id == pullRequest.id } ?? pullRequest)
+            }
+        }
+    }
 
     func reopen() {
-        if let request = running { openPage(server: request.server, pullRequest: request.pullRequest) }
+        if let running { reopen(running) }
+    }
+
+    /// 一覧から選んだ PR を開く
+    func select(_ pullRequest: GitHubPullRequest) {
+        if isLaunching { next = .github(pullRequest) } else { consider(.github(pullRequest)) }
+    }
+
+    func isRunning(_ pullRequest: GitHubPullRequest) -> Bool {
+        if case let .github(current) = running { current.id == pullRequest.id } else { false }
     }
 
     /// チェックが増えたら、その端末にも同じアプリを入れる
@@ -114,8 +137,13 @@ final class PullRequestModel {
 
     // MARK: - 開く
 
-    private func consider(_ request: OpenRequest) {
-        if trustedServers.contains(request.server.absoluteString) {
+    private func consider(_ request: BuildSource) {
+        let isTrusted = switch request {
+        case let .server(link): trustedServers.contains(link.server.absoluteString)
+        // リポジトリは利用者が自分で登録したもの。フォークは、書き込めない人でも PR を出せるので、毎回聞く
+        case let .github(pullRequest): !pullRequest.isFork
+        }
+        if isTrusted {
             notice = nil
             open(request)
         } else {
@@ -124,18 +152,17 @@ final class PullRequestModel {
         }
     }
 
-    private func open(_ request: OpenRequest) {
+    private func open(_ request: BuildSource) {
         perform(request) { [self] in
             failures = [:]
             let waiting = Launch(title: request.displayTitle, detail: "ビルドを取得中", fraction: 0.03)
             let opened = openDevices()
             if opened.isEmpty { preparing = waiting }
             progress = Dictionary(uniqueKeysWithValues: opened.map { ($0, waiting) })
-            let app = try await launcher.fetch(request) { fraction in
+            let app = try await launcher.fetch(request, token: token(for: request)) { fraction in
                 Task { @MainActor in self.downloaded(fraction) }
             }
             self.app = app
-            remember(request)
             handled = []
             let found = try await Simulator().devices()
             let last = defaults.string(forKey: AppModel.lastSelectedUDIDKey)
@@ -143,7 +170,11 @@ final class PullRequestModel {
         }
     }
 
-    private func perform(_ request: OpenRequest, _ work: @escaping () async throws -> Void) {
+    private func token(for source: BuildSource) async -> String? {
+        if case .github = source { await account.token() } else { nil }
+    }
+
+    private func perform(_ request: BuildSource, _ work: @escaping () async throws -> Void) {
         notice = nil
         isLaunching = true
         Task {
@@ -162,7 +193,7 @@ final class PullRequestModel {
     }
 
     /// 端末ごとに並行して入れる。1 台で失敗しても、残りは続ける
-    private func run(_ request: OpenRequest, on devices: [Device]) async throws {
+    private func run(_ request: BuildSource, on devices: [Device]) async throws {
         preparing = nil
         progress = progress.filter { id, _ in devices.contains { $0.id == id } }
         guard let app, !devices.isEmpty else { return }
@@ -183,7 +214,7 @@ final class PullRequestModel {
     }
 
     /// 失敗したら、端末と理由を返す
-    private func run(_ app: FetchedApp, _ request: OpenRequest, on device: Device) async -> (Device, String)? {
+    private func run(_ app: FetchedApp, _ request: BuildSource, on device: Device) async -> (Device, String)? {
         do {
             try await launcher.run(app, on: device, present: { try await self.present(device) }, onBooted: {}, onStep: { await self.entered($0, request, device) })
             progress[device.id] = Launch(title: request.displayTitle, detail: "", fraction: 1, isFinished: true)
@@ -197,7 +228,7 @@ final class PullRequestModel {
         }
     }
 
-    private func entered(_ step: Step, _ request: OpenRequest, _ device: Device) {
+    private func entered(_ step: Step, _ request: BuildSource, _ device: Device) {
         // 起動は長く、進み具合も分からない。止まって見えないように、ゆっくり満たす
         let (detail, fraction, pace): (String, Double, Double) = switch step {
         case .download: ("ビルドを取得中", 0.03, 0.6)
@@ -225,19 +256,10 @@ final class PullRequestModel {
         if openDevices().isEmpty { onShowDevice?(device.id) }
     }
 
-    private func fail(_ request: OpenRequest?, _ error: any Error) {
+    private func fail(_ request: BuildSource?, _ error: any Error) {
         preparing = nil
         progress = [:]
         notice = .failed(request, error.localizedDescription)
         onPresent?()
     }
-
-    private func remember(_ request: OpenRequest) {
-        recents = recents.adding(RecentPullRequest(request))
-        defaults.set(try? JSONEncoder().encode(recents), forKey: "recents")
-    }
-}
-
-extension OpenRequest {
-    var displayTitle: String { title.isEmpty ? "PR #\(pullRequest)" : title }
 }

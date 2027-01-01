@@ -103,12 +103,15 @@ flowchart TD
 PR のアプリを、ブラウザではなく自分の Mac の Simulator で動かす（[ADR 0032](adr/0032-open-pr-builds-on-the-local-simulator.md)）。macOS 15 以降の Apple Silicon の Mac と、Xcode 27 が要る。
 
 1. 使う Mac でこのリポジトリを取り、`make mac` を実行する。できた `Apps/Mac/.build/Ajimi.app` を「アプリケーション」に移し、一度開く。
-2. PR の Bot コメントの「Mac アプリで味見」か、`/pr/<番号>` の「Mac で開く」を押す。
-3. 初めてのサーバーでは、アドレスが自分のチームのものかを見て「許可して開く」を押す。
+2. 試したいアプリのリポジトリに、[Tools/ajimi-workflow.yml](../Tools/ajimi-workflow.yml) を `.github/workflows/ajimi.yml` として置く。プロジェクトがルートに無いときは、`PROJECT_DIR` を直す。サーバーも Cloudflare も要らない（[ADR 0038](adr/0038-hand-over-pr-builds-through-github.md)）。
+3. Ajimi の左下の「開いている PR」の + で、リポジトリを足す。`gh auth login` が済んでいれば、ログインは要らない。無ければ、設定（⌘,）の「PR」でトークンを入れる。
+4. 一覧の PR を押すと、左でチェックした端末すべてに、そのアプリが入って開く。
 
-アプリは Ajimi の窓の中で動く（[ADR 0033](adr/0033-show-the-simulator-inside-the-mac-app.md)）。クリックがタップ、ドラッグがスワイプになり、Mac のキーボードで打てる。画面を出せないときは、Xcode の Device Hub が開く。
+ブラウザ用のサーバーを動かしているときは、PR の Bot コメントの「Mac アプリで味見」からも開ける。初めてのサーバーでは、アドレスが自分のチームのものかを見て「許可して開く」を押す。
 
-準備の間は、画面の上に小皿が出る。中身が満ちるとアプリが開く（[ADR 0036](adr/0036-show-a-filling-dish-while-opening.md)）。端末は、窓の上のメニューで選び直せる。スクリーンショットと録画はデスクトップに保存する。
+アプリは Ajimi の窓の中で動く（[ADR 0033](adr/0033-show-the-simulator-inside-the-mac-app.md)）。クリックがタップ、ドラッグがスワイプになり、Mac のキーボードで打てる。
+
+準備の間は、画面の上に小皿が出る。中身が満ちるとアプリが開く（[ADR 0036](adr/0036-show-a-filling-dish-while-opening.md)）。端末は、左の一覧で選ぶ。スクリーンショットと録画はデスクトップに保存する。
 
 PR を開かなくても、起動中の Simulator の読み上げ順、監査、設定、保存データを扱える（[ADR 0037](adr/0037-bring-axsimulator-into-the-mac-app.md)）。MCP サーバーは次で登録する。
 

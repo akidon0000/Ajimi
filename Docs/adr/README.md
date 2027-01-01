@@ -48,6 +48,7 @@
 | 0035 | 製品とリポジトリの名前を Ajimi に変える | Accepted | 0031 を置き換える。同名のライブラリとは別のものであることを README に書く | [0035-rename-the-product-ajimi.md](0035-rename-the-product-ajimi.md) |
 | 0036 | Mac アプリは、開いている途中を小皿で見せ、窓を PR と端末だけにする | Accepted | 皿の中身が満ちて進み具合を表す。窓はアプリが動いてから出す | [0036-show-a-filling-dish-while-opening.md](0036-show-a-filling-dish-while-opening.md) |
 | 0037 | AXSimulator をこのリポジトリに取り込み、Mac アプリを単体で同じように使えるようにする | Accepted | ax-simulator の画面、土台、MCP を Apps/Mac に写す。見た目も同じにする | [0037-bring-axsimulator-into-the-mac-app.md](0037-bring-axsimulator-into-the-mac-app.md) |
+| 0038 | Mac アプリは、PR のアプリを GitHub から直接受け取る | Accepted | GitHub Actions の成果物を使い、サーバーと Cloudflare を通らない。一覧は開いている PR だけ | [0038-hand-over-pr-builds-through-github.md](0038-hand-over-pr-builds-through-github.md) |
 
 ### 状態
 

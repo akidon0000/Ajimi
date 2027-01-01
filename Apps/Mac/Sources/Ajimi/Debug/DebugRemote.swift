@@ -15,6 +15,7 @@ enum DebugRemote {
     private nonisolated(unsafe) static var observer: NSObjectProtocol?
     static var inspectorTab: ((String) -> Void)?
     static var openWindow: ((String) -> Void)?
+    weak static var pullRequests: PullRequestModel?
     /// 窓の画面の組（複数並べる確認用）。
     weak static var paneGroup: PaneGroup?
 
@@ -96,6 +97,12 @@ enum DebugRemote {
             Task { await model.toggle(setting) }
         } else if command.hasPrefix("hinge:"), let degrees = Double(command.dropFirst(6)) {
             (paneGroup?.active ?? model).setHinge(degrees)
+        } else if command.hasPrefix("pr:"), let number = Int(command.dropFirst(3)) {
+            // 「pr:<番号>」。一覧の PR を選ぶ
+            Task {
+                await pullRequests?.repositories.refresh()
+                pullRequests?.repositories.pullRequests.values.joined().first { $0.number == number }.map { pullRequests?.select($0) }
+            }
         } else if command.hasPrefix("swing:"), let degrees = Double(command.dropFirst(6)) {
             (paneGroup?.active ?? model).swingHinge(to: degrees)
         } else if command.hasPrefix("volume:"), let level = Int(command.dropFirst(7)) {

@@ -2,86 +2,82 @@
 
 <img src="Docs/images/app-icon.png" width="128" alt="Ajimi のアイコン。笑顔の木のスプーン">
 
-Ajimi は、iOS アプリの PR をマージの前に試すための道具です。PR のアプリを、手元でビルドせずに Mac の Simulator やブラウザで動かせます。名前は「味見」から取りました。
+Ajimi は、iOS アプリの PR をマージの前に試せる Mac アプリです。一覧から PR を選ぶと、そのアプリが Mac の中の iPhone（Simulator）で動きます。自分でビルドする必要はありません。名前は「味見」から取りました。
 
-アプリは GitHub Actions が PR ごとにビルドします。受け取り方は2つあり、どちらも同じビルドを使います。
+## できること
 
-| 試す場所 | 向いている人 | 要るもの |
-|---|---|---|
-| Mac アプリ | 開発者、Xcode を入れているデザイナー | 自分の Mac と Xcode |
-| ブラウザ | アプリを入れずに試したい人、スマートフォンで見たい人 | サーバーとして動かし続ける Mac |
+- 開いている PR のアプリを、一覧から選んで動かせます。
+- 最大8台の Simulator を並べ、同じ操作や設定をまとめて送れます。
+- ダークモード、文字サイズ、位置情報、カメラの映像を切り替えられます。
+- VoiceOver の読み上げ順と、アクセシビリティの問題を画面に表示します。
+- スクリーンショットと録画をデスクトップに保存できます。
 
-## Mac アプリでできること
+## 用意するもの
 
-- GitHub で開いている PR を一覧から選び、そのアプリを Simulator で開く。
-- Simulator を最大8台まで並べ、操作と設定を同期する。
-- VoiceOver の読み上げ順を表示し、アクセシビリティの問題を調べる。
-- ダークモード、文字サイズ、位置情報、カメラの映像を切り替える。
-- アプリが保存したデータを見る。
+- macOS 15 以降の Mac（Apple シリコン）
+- Xcode（App Store から無料で入手できます。十数 GB の空きが要ります）
+- 試したいリポジトリを読める GitHub アカウント
 
-## Mac アプリで試す
+Xcode や iOS の Simulator が無いときは、Ajimi が最初に開いたときに入れ方を案内します。
 
-macOS 15 以降の Apple シリコンの Mac と Xcode 27 が要ります。ビルド済みのアプリはまだ配布していないため、このリポジトリから作ります。
+## 入れる
 
-1. 次のコマンドで `Apps/Mac/.build/Ajimi.app` を作り、「アプリケーション」フォルダへ移して開きます。
+ダウンロードできる版は準備中です。今すぐ使うには、[ソースからビルド](Docs/Development.md)してください。
 
-   ```bash
-   make mac
-   ```
+## はじめて使うとき
 
-2. 試したいアプリのリポジトリに、[Tools/ajimi-workflow.yml](Tools/ajimi-workflow.yml) を `.github/workflows/ajimi.yml` という名前で置きます。Xcode のプロジェクトがリポジトリの直下に無いときは、ファイルの中の `PROJECT_DIR` を直します。
-3. Ajimi の左下にある「開いている PR」の「+」から、リポジトリを追加します。
-4. 一覧の PR を押すと、左でチェックした端末にアプリが入って開きます。
+1. Ajimi を開きます。
+2. GitHub にログインします。Ajimi の設定（⌘,）の「PR」で「トークンを作る…」を押し、できたトークンを貼り付けて保存します。`gh` コマンドでログイン済みの Mac では、この手順は要りません。
+3. 左下の「開いている PR」の「+」を押し、リポジトリの名前（`owner/name`）か URL を入れて追加します。
 
-公開のリポジトリでも、ビルドを受け取るには GitHub へのログインが要ります。`gh auth login` を済ませた Mac では、そのログインを使います。`gh` を使わないときは、設定の「PR」でトークンを入れてください。
+PR のアプリは自分の Mac の中で動きます。信頼できるリポジトリだけを追加してください。
 
-ビルドは14日で消えます。消えたあとは、GitHub Actions でビルドし直すとまた開けます。
+## PR を試す
 
-## ブラウザで試す
+1. 左の一覧で、使う iPhone にチェックを付けます。
+2. 左下の「開いている PR」から、試したい PR を押します。チェックした iPhone すべてにアプリが入って開きます。
+3. 画面をクリックするとタップ、ドラッグするとスワイプになります。文字は Mac のキーボードで打てます。
 
-サーバーを動かす Mac には、Xcode 27、Node 24、pnpm 10 が要ります。外へ公開するときは `cloudflared` も使います。足りないものは `make bootstrap` が確かめ、入れられるものを入れます。
+マージされた PR と閉じられた PR は、一覧から自動で消えます。
 
-```bash
-make bootstrap  # 最初に一度だけ
-make run        # この Mac の中だけで試す
-make tunnel     # 外から開ける URL を出す
-make previews PR_REPO=owner/name  # PR ごとの URL を用意する
-```
+よく使うキーは次のとおりです。
 
-`make previews` を使うときは、Mac アプリと同じワークフローのファイルを対象のリポジトリに置いておきます。
-
-表示された URL を開くと、ブラウザから Simulator を操作できます。初期設定では、URL を知っている人は誰でも開けます。見る人を限るときは、[ログインの設定](Docs/Setup.md#ログインした人だけに見せるcloudflare-access)をしてください。
-
-アプリの指定や環境変数は [Docs/Server.md](Docs/Server.md)、新しい Mac への構築、URL の固定、PR のコメントに出すボタンの設定は [Docs/Setup.md](Docs/Setup.md) にあります。
-
-## 制限
-
-Ajimi は Simulator を操作するために、Apple が公開していない仕組みを使っています。Xcode を更新すると動かなくなることがあります。
-
-フォークからの PR は、ブラウザでは開けません。Mac アプリでは、開く前に毎回確認します。
-
-## 開発する
-
-| 場所 | 中身 |
+| キー | 動き |
 |---|---|
-| `Services/SimulatorAgent/` | Swift。Simulator の起動、画面（JPEG）、タッチ、キー入力 |
-| `Services/SessionManager/` | Node（TypeScript をそのまま実行）。HTTP、セッションの状態、トンネル |
-| `Apps/Web/` | React + TypeScript。参加者の画面と主催者の画面 |
-| `Apps/Mac/` | SwiftUI の Mac アプリ。PR のビルドを受け取り、手元の Simulator で動かして窓の中に出す |
-| `Apps/Sample/` | SwiftUI。push した変更が Web で触れることを見せるサンプルアプリ |
-| `Packages/Protocol/` | 3 者が共有するメッセージの型 |
+| ⇧⌘R | 最新のビルドで開き直す |
+| ⇧⌘H | ホーム画面に戻る |
+| ⌘S | スクリーンショットを保存する |
+| ⌥⌘R | 録画を始める、止める |
+| ⌘+、⌘− | 文字サイズを変える |
 
-変更したら `make test` で型とテストを確かめます。Mac アプリのテストは `make test-mac` です。
+## リポジトリを Ajimi に対応させる
 
-- [Docs/Overview.md](Docs/Overview.md)：構成図と通信の流れ
-- [Docs/Architecture.md](Docs/Architecture.md)：最初に書いた基本設計
-- [Docs/adr/](Docs/adr/README.md)：設計判断の記録
+アプリは GitHub Actions が PR ごとにビルドします。リポジトリごとに一度だけ、開発者が設定してください。
 
-AI エージェント向けのスキルは `.apm/skills/` にあり、`make setup` で使えるようになります。
+1. [ajimi-workflow.yml](Tools/ajimi-workflow.yml) を、対象のリポジトリの `.github/workflows/ajimi.yml` に置きます。中身は Ajimi の一覧からもコピーできます。
+2. Xcode のプロジェクトがリポジトリの直下に無いときは、ファイルの中の `PROJECT_DIR` を直します。
 
-## 同じ名前のライブラリ
+非公開のリポジトリでは、GitHub Actions の利用時間を消費します。
 
-iOS アプリに組み込むフィードバック用のライブラリ [nakajijapan/Ajimi](https://github.com/nakajijapan/Ajimi) とは、別のものです。
+## 困ったとき
+
+**「ビルドがまだありません」と出る**
+
+GitHub Actions のビルドが終わるまで待ってください。終わっても変わらないときは、上の設定ができているかを開発者に確かめてください。
+
+**前は開けた PR が開けない**
+
+ビルドは14日で消えます。GitHub の PR の画面から GitHub Actions を開き、ビルドし直してください。
+
+**Xcode を更新したら動かなくなった**
+
+Ajimi は Apple が公開していない仕組みを使っているため、Xcode の更新で動かなくなることがあります。[Issue](https://github.com/akidon0000/Ajimi/issues) で知らせてください。
+
+## そのほか
+
+- スマートフォンなどのブラウザから試すこともできます。サーバーとして動かし続ける Mac が別に要ります（[サーバーの動かし方](Docs/Server.md)）。
+- Ajimi のコードを変えたい人は、[開発の手引き](Docs/Development.md)を読んでください。
+- iOS アプリに組み込むライブラリ [nakajijapan/Ajimi](https://github.com/nakajijapan/Ajimi) とは、別のものです。
 
 ## ライセンス
 

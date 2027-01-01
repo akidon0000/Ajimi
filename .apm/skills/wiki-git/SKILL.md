@@ -132,7 +132,7 @@ git -C .git/pr-assets rev-parse HEAD
 ```
 
 ```markdown
-![変更後](https://github.com/akidon0000/ajimi/blob/<SHA>/<ブランチ名>/after.png?raw=true)
+![変更後](https://github.com/akidon0000/Ajimi/blob/<SHA>/<ブランチ名>/after.png?raw=true)
 ```
 
 画像の下に、撮った環境を一行書く（例: 機種と OS のバージョン）。

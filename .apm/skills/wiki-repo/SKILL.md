@@ -19,6 +19,8 @@ description: ajimi のリポジトリの構成、フォルダの名前の付け�
 | 設計書 | `Docs/Architecture.md` | 基本設計書（Version 0.1） |
 | 説明資料 | `Docs/Overview.md` など | 実装の構成図、通信の流れ、状態遷移（Mermaid） |
 | 構築の手順 | `Docs/Setup.md` | 新しい Mac に入れてデモ URL を出すまで |
+| 利用者向けの説明 | `README.md` | Mac アプリを使う人だけに向けて書く。開発とサーバーの話は `Docs/` に置く |
+| 開発の手引き | `Docs/Development.md` | ビルド、フォルダの構成、テスト |
 | サーバーの使い方 | `Docs/Server.md` | 起動、アプリの指定、環境変数 |
 | 進み具合 | `Docs/milestones/` | マイルストーンとタスク |
 | 設計と計画 | `Docs/specs/`、`Docs/plans/` | 機能ごとの設計書と実装の計画。書いた時点の記録で、実装に合わせて直さない |
@@ -93,7 +95,7 @@ PR を作る前に [auto-create-documentation](../auto-create-documentation/SKIL
 | `apm.lock.yaml` | 解決済みの版と、生成したファイルの記録。コミットする |
 | `.agents/`、`.claude/`、`.cursor/`、`.codex/` など | `apm install` が生成する。Git 管理外（`.gitignore`） |
 
-ほかのリポジトリからは、`apm.yml` の `dependencies.apm` に `akidon0000/ajimi/.apm/skills/<名前>#<コミット>` と書いて取り込む。
+ほかのリポジトリからは、`apm.yml` の `dependencies.apm` に `akidon0000/Ajimi/.apm/skills/<名前>#<コミット>` と書いて取り込む。
 
 ### 命名の決まり
 

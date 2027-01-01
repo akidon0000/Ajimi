@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import type { AgentCommand, AgentEvent, InputEvent } from "@wis/protocol";
 import type { AgentHandlers } from "../src/agent.ts";
+import type { PullRequest, PullRequestHost } from "../src/github/pullRequests.ts";
 
 type Prepare = Extract<AgentCommand, { type: "prepare" }>;
 
@@ -64,4 +65,15 @@ export class FakeViewer extends EventEmitter {
   say(message: unknown) {
     this.emit("message", Buffer.from(JSON.stringify(message)), false);
   }
+}
+
+/** PR の一覧とコメントだけを持つ、偽物の GitHub */
+export function fakeGitHub(options: { open?: () => PullRequest[]; onComment?: (number: number, body: string) => void } = {}): PullRequestHost {
+  return {
+    listOpen: async () => options.open?.() ?? [],
+    comment: async (number, body) => options.onComment?.(number, body),
+    reportCheck: async () => {},
+    gitToken: async () => undefined,
+    onChange: () => () => {},
+  };
 }

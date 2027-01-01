@@ -5,9 +5,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:f
 import { join } from "node:path";
 import type { PrPreviewState } from "@wis/protocol";
 import { messageOf } from "./errors.ts";
+import type { PullRequest } from "./github/pullRequests.ts";
 import { placeApp } from "./files.ts";
-
-export type PullRequest = { number: number; title: string; branch: string; sha: string; updatedAt: string };
 
 export type Preview = PullRequest & {
   /** waiting: 順番待ち、asleep: 上限を超えたので置いていない。開こうとするとビルドする */

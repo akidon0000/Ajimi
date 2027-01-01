@@ -2,46 +2,60 @@ import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeSync } from "node:fs";
 import { basename, join, sep } from "node:path";
 import { messageOf } from "./errors.ts";
-import type { AppSource, AppStore, BuiltApp } from "./appStore.ts";
+import type { AppStore, BuiltApp } from "./appStore.ts";
+import type { AppSource, BuildWorkspace } from "./buildWorkspace.ts";
 
 const gitTimeoutMs = 5 * 60_000;
 const buildTimeoutMs = 30 * 60_000;
 
-export type UpdateOptions = {
-  store: AppStore;
+export type BuildOptions = {
+  workspace: BuildWorkspace;
   source: AppSource;
   /** GitHub App の Installation Access Token。URL や引数に残さず環境変数の HTTP ヘッダーで渡す（ADR 0029） */
-  gitToken?: string | (() => Promise<string | undefined>);
+  gitToken?: () => Promise<string | undefined>;
+  /** すでにビルドしたものがあれば、その場所を返す */
+  find?: (source: AppSource, commit: string) => string | undefined;
   /** テストで差し替える */
   xcodebuild?: string[];
   onProgress?: (message: string) => void;
 };
 
-/**
- * ブランチの先頭を取ってきてビルドし、端末に入れるアプリを切り替える（ADR 0027）。
- * 途中で失敗したら、今のアプリも登録も変えない。
- */
-export async function updateApp({ store, source, gitToken, xcodebuild = ["/usr/bin/xcrun", "xcodebuild"], onProgress = () => {} }: UpdateOptions): Promise<{ app: BuiltApp; built: boolean }> {
-  const url = repositoryUrl(source.repo);
-  const unlock = store.lock();
-  try {
-    const work = store.workDirectory(source);
-    onProgress(`${source.repo} の ${source.branch} を取得している…`);
-    const checkout = join(work, "repository");
-    const resolvedToken = typeof gitToken === "function" ? await gitToken() : gitToken;
-    const commit = await fetchBranch(url, source.branch, checkout, join(work, "git.log"), resolvedToken);
+/** source は、スキームを決めたあとの取得元。path は次のビルドで上書きされるので、残すものは写す */
+export type BuildResult = { source: AppSource; commit: string; path: string; built: boolean };
 
-    const { container, scheme } = findProject(checkout, source);
-    const resolved = { ...source, scheme };
-    const existing = store.find(resolved, commit);
-    if (existing) return { app: store.publish(resolved, commit, existing), built: false };
+/** ブランチの先頭を取ってきてビルドする。use は、ほかのビルドが始まらないうちに、できたものを受け取る */
+export async function buildBranch<T>(options: BuildOptions, use: (result: BuildResult) => T): Promise<T> {
+  const { workspace, gitToken, find, xcodebuild = ["/usr/bin/xcrun", "xcodebuild"], onProgress = () => {} } = options;
+  const { repo, branch } = options.source;
+  const url = repositoryUrl(repo);
+  const unlock = workspace.lock();
+  try {
+    const work = workspace.workDirectory(options.source);
+    onProgress(`${repo} の ${branch} を取得している…`);
+    const checkout = join(work, "repository");
+    const commit = await fetchBranch(url, branch, checkout, join(work, "git.log"), await gitToken?.());
+
+    const { container, scheme } = findProject(checkout, options.source);
+    const source = { ...options.source, scheme };
+    const existing = find?.(source, commit);
+    if (existing) return use({ source, commit, path: existing, built: false });
 
     onProgress(`${commit.slice(0, 7)} をビルドしている…`);
-    const app = await build({ xcodebuild, container, scheme, commit, branch: source.branch, work });
-    return { app: store.publish(resolved, commit, store.add(resolved, commit, app)), built: true };
+    return use({ source, commit, path: await build({ xcodebuild, container, scheme, commit, branch, work }), built: true });
   } finally {
     unlock();
   }
+}
+
+/**
+ * ブランチの先頭をビルドし、端末に入れるアプリを切り替える（ADR 0027）。
+ * 途中で失敗したら、今のアプリも登録も変えない。
+ */
+export function updateApp({ store, ...options }: Omit<BuildOptions, "workspace" | "find"> & { store: AppStore }): Promise<{ app: BuiltApp; built: boolean }> {
+  return buildBranch({ ...options, workspace: store, find: (source, commit) => store.find(source, commit) }, ({ source, commit, path, built }) => ({
+    app: store.publish(source, commit, built ? store.add(source, commit, path) : path),
+    built,
+  }));
 }
 
 /** `owner/name` は GitHub とみなす。取得には、この Mac の Git に設定済みの認証を使う */

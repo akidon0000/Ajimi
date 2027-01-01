@@ -52,12 +52,14 @@ flowchart LR
 | | `fileLock.ts` | 番号を書いたファイルでの排他。端末とアプリの更新で使う |
 | | `latestFrame.ts` | 遅い相手に、途中の画面を捨てて最後の 1 枚を届ける |
 | | `machine.ts` | CPU、メモリ、電池の状態の読み取り |
-| | `updateApp.ts`、`appBuilder.ts` | `make app` と PR ビルド。GitHub からの取得とビルド |
+| | `buildWorkspace.ts`、`appBuilder.ts` | ブランチの取得とビルド。`make app` と PR プレビューが使う |
+| | `updateApp.ts` | `make app`。ビルドして、端末に入れるアプリを切り替える |
 | | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
 | | `previews.ts`、`prService.ts` | PR ごとの自動ビルドと `.app` の保管、Webhook 反映、`/pr/<番号>` からの割り当て |
+| | `previewMessages.ts` | PR のコメント、Check Run、画面に出す文言 |
 | | `macApps.ts` | Mac アプリに渡す 1 回限りの鍵と zip（ADR 0032） |
 | | `access.ts` | Cloudflare Access のログインの確認（ADR 0030） |
-| | `githubApp.ts`、`github.ts` | GitHub App 認証（JWT / Installation Token）、Manifest 自動作成、Webhook 署名検証、Check Run・PR コメント |
+| | `github/` | GitHub とのやり取り。`connect.ts` が、GitHub App（`appPullRequests.ts`）と `gh`（`ghPullRequests.ts`）を選ぶ。資格情報、App の作成、REST API、Webhook の署名検証もここ |
 | | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
 | | `join.ts`、`hostLink.ts` | `make join` の側。受付につなぎ、命令どおりに端末を貸す |
 | | `slots.ts` | 端末の状態。返却された端末の消去と準備、貸し出し |

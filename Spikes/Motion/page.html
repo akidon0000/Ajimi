@@ -7,11 +7,6 @@
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: #111; color: #fff; font: 16px/1.5 -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; user-select: none; -webkit-user-select: none; }
-  header { display: flex; gap: 12px; padding: max(8px, env(safe-area-inset-top)) 16px 4px; font-size: 14px; }
-  header a { color: #9cf; white-space: nowrap; }
-  #title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #notice { position: absolute; inset: 8px; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 24px; background: #111; text-align: center; overflow: auto; }
-  #notice pre { margin: 0; text-align: left; white-space: pre-wrap; font-size: 12px; user-select: text; -webkit-user-select: text; }
   main { position: relative; flex: 1; min-height: 0; display: flex; justify-content: center; padding: max(8px, env(safe-area-inset-top)) 8px 8px; }
   #screen { height: 100%; max-width: 100%; object-fit: contain; border-radius: 28px; background: #000; touch-action: none; }
   #camera-source { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -23,8 +18,7 @@
   button:disabled { background: #222; color: #999; }
   [hidden] { display: none !important; }
 </style>
-<header id="header" hidden><a href="/">PR の一覧</a><span id="title"></span></header>
-<main><canvas id="screen" width="506" height="1100"></canvas><div id="notice" role="alert" hidden></div></main>
+<main><canvas id="screen" width="506" height="1100"></canvas></main>
 <footer>
   <p id="status" role="status">つないでいます</p>
   <div class="buttons">
@@ -39,45 +33,20 @@
 <script>
 const $ = (id) => document.getElementById(id);
 const status = (text) => { $("status").textContent = text; };
-const pr = location.pathname.match(/^\/pr\/(\d+)$/)?.[1];
 let socket, recording = false, replaying = false, sending = false, sent = 0, roundTrip = null;
 let orientation = null, lastSentAt = 0;
 
 function send(message) { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message)); }
 
 function connect() {
-  socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws${pr ? `?pr=${pr}` : ""}`);
+  socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws`);
   socket.binaryType = "blob";
-  socket.onopen = () => status(sending ? "送っています" : failed || "傾きとカメラは、下のボタンで使えます");
+  socket.onopen = () => status(sending ? "送っています" : "傾きとカメラは、下のボタンで使えます");
   socket.onclose = () => { status("切れました。つなぎ直しています"); setTimeout(connect, 1000); };
   socket.onmessage = (event) => typeof event.data === "string" ? control(JSON.parse(event.data)) : draw(event.data);
 }
 
-// PR のアプリが開くまでは、端末の画面の代わりに今の様子を出す
-function notice(text, detail) {
-  $("notice").hidden = !text;
-  $("notice").replaceChildren(...[text && Object.assign(document.createElement("p"), { textContent: text }), detail && Object.assign(document.createElement("pre"), { textContent: detail })].filter(Boolean));
-}
-let opened = false, failed = "";
-if (pr) { $("header").hidden = false; $("title").textContent = `#${pr}`; notice("開いています"); }
-
 function control(message) {
-  if (message.type === "preview") {
-    if (message.state !== "failed") failed = "";
-    if (message.title) $("title").textContent = `#${message.number} ${message.title}`;
-    if (message.state === "closed") { opened = false; notice("この PR は閉じました。確認用のアプリは消してあります"); }
-    else if (message.state === "failed") {
-      failed = message.builtSha ? `${message.sha} はビルドできませんでした。前の ${message.builtSha} を表示しています` : "";
-      if (failed) status(failed); else notice("ビルドできませんでした", message.error);
-    }
-    else if (message.state !== "ready" && !opened && !message.builtSha) notice(message.state === "building" ? "ビルドしています" : "ビルドの順番を待っています");
-    else if (message.state === "building" && opened) status(`${message.sha} をビルドしています。できたら入れ替わります`);
-  }
-  if (message.type === "opened") {
-    opened = String(message.number) === pr;
-    notice(opened ? "" : `#${message.number} に切り替わりました。このページを読み込み直すと戻ります`);
-    if (opened && !sending) status(failed || `${message.sha} を表示しています`);
-  }
   if (message.type === "pong") roundTrip = Math.round(performance.now() - message.at);
   if (message.type === "recording") {
     recording = message.active;

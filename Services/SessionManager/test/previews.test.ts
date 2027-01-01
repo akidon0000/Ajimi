@@ -11,11 +11,13 @@ import { HostGateway } from "../src/hostGateway.ts";
 import { HostRegistry } from "../src/hostRegistry.ts";
 import { createHttpServer } from "../src/http.ts";
 import { LocalHost } from "../src/localHost.ts";
-import { Previews, type PullRequest } from "../src/previews.ts";
-import { PrService, sanitizeError } from "../src/prService.ts";
+import type { PullRequest } from "../src/github/pullRequests.ts";
+import { sanitizeError } from "../src/previewMessages.ts";
+import { Previews } from "../src/previews.ts";
+import { PrService } from "../src/prService.ts";
 import { SessionManager } from "../src/sessions.ts";
 import { Stats } from "../src/stats.ts";
-import { FakeAgent, tick } from "./fakes.ts";
+import { FakeAgent, fakeGitHub, tick } from "./fakes.ts";
 
 function fakeApp(dir: string, name: string): string {
   const app = join(dir, `${name}.app`);
@@ -85,11 +87,8 @@ test("HTTP API から PR を開いてセッションを取得でき、別の PR 
     storeDir: join(root, "store"),
     sessions,
     publicUrl: () => "https://preview.example",
-    list: async () => open,
+    github: fakeGitHub({ open: () => open, onComment: (number, body) => void comments.push({ number, body }) }),
     build: async (pr) => ({ path: fakeApp(root, `app-${pr.number}`), commit: pr.sha }),
-    writeComment: async (number, body) => {
-      comments.push({ number, body });
-    },
   });
 
   const server = createHttpServer({ sessions, fleet, gateway, adminToken: "secret", webDir: "/nonexistent", join: false, stats: new Stats(), prService });

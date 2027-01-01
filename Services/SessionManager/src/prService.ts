@@ -1,15 +1,14 @@
 // PR ごとの自動ビルド、Webhook 反映、Check Run・コメント投稿、リンクからセッションを開く処理をつなぐ（ADR 0028、0029）。
-import { rmSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import type { MacOpenResult, PrListResponse, PrOpenRequest, PrOpenResult, PrPreviewInfo } from "@wis/protocol";
-import { updateApp } from "./appBuilder.ts";
-import { AppStore } from "./appStore.ts";
-import { commentOnPullRequest, listOpenPullRequests, upsertCheckRun, type CheckRunInput } from "./github.ts";
-import type { GitHubAppStore, WebhookEvent } from "./githubApp.ts";
+import { buildBranch } from "./appBuilder.ts";
+import { BuildWorkspace } from "./buildWorkspace.ts";
 import { HttpError, messageOf } from "./errors.ts";
+import type { PullRequest, PullRequestHost } from "./github/pullRequests.ts";
+import type { WebhookEvent } from "./github/webhook.ts";
 import { MacApps } from "./macApps.ts";
-import { Previews, type Preview, type PullRequest } from "./previews.ts";
+import { checkFor, closedComment, commentFor, toInfo } from "./previewMessages.ts";
+import { Previews, type Preview } from "./previews.ts";
 import type { SessionManager } from "./sessions.ts";
 
 export type PrServiceOptions = {
@@ -19,52 +18,22 @@ export type PrServiceOptions = {
   storeDir: string;
   sessions: SessionManager;
   publicUrl: () => string;
-  githubApp?: GitHubAppStore;
-  /** true: 常に投稿、false: 投稿しない、"auto": GitHub App 設定時のみ Bot コメントを投稿（既定 false） */
-  comment?: boolean | "auto";
+  github: PullRequestHost;
   syncSeconds?: number;
   keep?: number;
   /** テストで差し替える */
-  list?: () => Promise<PullRequest[]>;
   build?: (pr: PullRequest) => Promise<{ path: string; commit: string }>;
-  writeComment?: (number: number, body: string) => Promise<void>;
-  writeCheckRun?: (check: CheckRunInput) => Promise<void>;
 };
-
-/** この Mac のフォルダ名を、PR のコメントや画面に出さない */
-export function sanitizeError(error: string): string {
-  return error
-    .split("\n")
-    .filter((line) => !line.startsWith("全部のログ"))
-    .map((line) => line.replace(/\/\S*?\/repository\//g, "").replaceAll(homedir(), "~"))
-    .join("\n")
-    .slice(0, 1500);
-}
-
-function toInfo(preview: Preview): PrPreviewInfo {
-  return {
-    number: preview.number,
-    title: preview.title,
-    branch: preview.branch,
-    sha: preview.sha.slice(0, 7),
-    updatedAt: preview.updatedAt,
-    state: preview.state,
-    builtSha: preview.builtSha?.slice(0, 7),
-    builtAt: preview.builtAt,
-    error: preview.error ? sanitizeError(preview.error) : undefined,
-  };
-}
 
 export class PrService {
   readonly repository: string;
   private readonly sessions: SessionManager;
   private readonly publicUrl: () => string;
+  private readonly github: PullRequestHost;
   private readonly previews: Previews;
   private readonly macApps = new MacApps();
   private readonly syncSeconds: number;
-  private readonly writeComment?: (number: number, body: string) => Promise<void>;
-  private readonly writeCheckRun?: (check: CheckRunInput) => Promise<void>;
-  private readonly unlistenApp?: () => void;
+  private readonly unlistenGitHub: () => void;
   private timer?: NodeJS.Timeout;
   private syncing = false;
   private notifyQueue: Promise<void> = Promise.resolve();
@@ -73,62 +42,25 @@ export class PrService {
     this.repository = options.repo;
     this.sessions = options.sessions;
     this.publicUrl = options.publicUrl;
+    this.github = options.github;
     this.syncSeconds = options.syncSeconds ?? 30;
-
-    if (options.writeComment) {
-      this.writeComment = options.writeComment;
-    } else if (options.comment === true) {
-      this.writeComment = (number, body) => commentOnPullRequest(options.repo, number, body, options.githubApp);
-    } else if (options.comment === "auto" && options.githubApp) {
-      const app = options.githubApp;
-      this.writeComment = (number, body) => (app.isConfigured() ? commentOnPullRequest(options.repo, number, body, app) : Promise.resolve());
-    }
-
-    if (options.writeCheckRun) {
-      this.writeCheckRun = options.writeCheckRun;
-    } else if (options.githubApp) {
-      const app = options.githubApp;
-      this.writeCheckRun = (check) => (app.isConfigured() ? upsertCheckRun(options.repo, check, app) : Promise.resolve());
-    }
-
-    if (options.githubApp) {
-      this.unlistenApp = options.githubApp.onChange(() => {
-        if (this.timer) void this.sync();
-      });
-    }
-
-    const store = new AppStore(options.storeDir);
-    const dir = options.dir ?? ".";
+    this.unlistenGitHub = this.github.onChange(() => {
+      if (this.timer) void this.sync();
+    });
     this.previews = new Previews({
-      directory: join(store.directory, "prs"),
-      keep: options.keep ?? 100,
-      list: options.list ?? (() => listOpenPullRequests(options.repo, options.githubApp)),
-      build:
-        options.build ??
-        (async (pr) => {
-          const began = Date.now();
-          const { app } = await updateApp({
-            store,
-            source: { repo: options.repo, branch: pr.branch, dir, scheme: options.scheme },
-            gitToken: () => (options.githubApp?.isConfigured() ? options.githubApp.installationToken(options.repo) : Promise.resolve(undefined)),
-          });
-          console.log(`[pr #${pr.number}] ${app.commit.slice(0, 7)} をビルドした（${((Date.now() - began) / 1000).toFixed(1)} 秒）`);
-          return app;
-        }),
+      directory: join(options.storeDir, "prs"),
+      keep: options.keep,
+      list: () => this.github.listOpen(),
+      build: options.build ?? ((pr) => this.build(pr, options)),
       onChanged: (preview) => {
-        // PR ごとの置き場に写し終えたので、updateApp の一時保管先は消す（マージ後に残らないように）
-        if (preview.state === "ready") rmSync(join(store.directory, "versions"), { recursive: true, force: true });
-        if (preview.state === "waiting" || preview.state === "building" || preview.state === "ready" || preview.state === "failed") {
-          this.announceCheckRun(preview);
-        }
-        if (preview.state === "ready" || preview.state === "failed") {
-          this.announceComment(preview);
-        }
+        this.reportCheck(preview);
+        const comment = commentFor(preview, this.linkTo(preview));
+        if (comment) this.comment(preview.number, comment);
       },
       onRemoved: (preview) => {
         console.log(`[pr #${preview.number}] 閉じたので確認用アプリを消した`);
         if (preview.path) this.sessions.terminateByAppPath(preview.path, "この PR は閉じました");
-        this.enqueue(() => this.writeComment?.(preview.number, "この PR は閉じたので、確認用のアプリを消しました。"), `pr #${preview.number} コメント`);
+        this.comment(preview.number, closedComment);
       },
     });
   }
@@ -144,7 +76,7 @@ export class PrService {
   stop(): void {
     clearInterval(this.timer);
     this.timer = undefined;
-    this.unlistenApp?.();
+    this.unlistenGitHub();
   }
 
   async sync(): Promise<void> {
@@ -181,7 +113,7 @@ export class PrService {
     // Re-run で GitHub が「待ち」に戻した Check Run に、ビルド済みなら成功を報告し直す
     for (const num of targets) {
       const preview = this.previews.get(num);
-      if (preview?.state === "ready") this.announceCheckRun(preview);
+      if (preview?.state === "ready") this.reportCheck(preview);
     }
     return { handled: targets.length > 0, action: "retried" };
   }
@@ -243,63 +175,31 @@ export class PrService {
     return zip;
   }
 
-  private announceComment(preview: Preview): void {
-    const write = this.writeComment;
-    if (!write) return;
-    const link = `${this.publicUrl().replace(/\/$/, "")}/pr/${preview.number}`;
-    const body =
-      preview.state === "ready"
-        ? `📱 はい、どうぞ！ **[ブラウザでこの PR を試す](${link})**（\`${preview.builtSha!.slice(0, 7)}\`）\n\nビルド済みです。Mac で動かすなら [手元の Simulator で開く](${link}/mac)（Hidouzo の Mac アプリと Xcode が要ります）。`
-        : `⚠️ \`${preview.sha.slice(0, 7)}\` をビルドできませんでした。\n\n\`\`\`\n${sanitizeError(preview.error!)}\n\`\`\``;
-    this.enqueue(() => write(preview.number, body), `pr #${preview.number} コメント`);
+  private async build(pr: PullRequest, { repo, dir = ".", scheme, storeDir }: PrServiceOptions): Promise<{ path: string; commit: string }> {
+    const began = Date.now();
+    const result = await buildBranch(
+      { workspace: new BuildWorkspace(storeDir), source: { repo, branch: pr.branch, dir, scheme }, gitToken: () => this.github.gitToken() },
+      ({ path, commit }) => ({ path, commit }),
+    );
+    console.log(`[pr #${pr.number}] ${result.commit.slice(0, 7)} をビルドした（${((Date.now() - began) / 1000).toFixed(1)} 秒）`);
+    return result;
   }
 
-  private announceCheckRun(preview: Preview): void {
-    const write = this.writeCheckRun;
-    if (!write) return;
-    const link = `${this.publicUrl().replace(/\/$/, "")}/pr/${preview.number}`;
-    const sha = preview.state === "ready" && preview.builtSha ? preview.builtSha : preview.sha;
-    let check: CheckRunInput;
-    if (preview.state === "waiting") {
-      check = {
-        sha,
-        state: "waiting",
-        detailsUrl: link,
-        title: "ビルドの順番を待っています…",
-        summary: `PR #${preview.number}（\`${sha.slice(0, 7)}\`）のビルド順番待ちです。`,
-      };
-    } else if (preview.state === "building") {
-      check = {
-        sha,
-        state: "building",
-        detailsUrl: link,
-        title: "iOS Simulator 用アプリをビルド中…",
-        summary: `PR #${preview.number}（\`${sha.slice(0, 7)}\`）をビルドしています。`,
-      };
-    } else if (preview.state === "ready") {
-      check = {
-        sha,
-        state: "ready",
-        detailsUrl: link,
-        title: "ブラウザで今すぐ試せます",
-        summary: `📱 **[ブラウザで PR #${preview.number} を開く](${link})**（\`${sha.slice(0, 7)}\`）`,
-      };
-    } else {
-      check = {
-        sha,
-        state: "failed",
-        detailsUrl: link,
-        title: "ビルドに失敗しました",
-        summary: `\`\`\`\n${sanitizeError(preview.error ?? "ビルドエラー")}\n\`\`\``,
-      };
-    }
-    this.enqueue(() => write(check), `pr #${preview.number} Check Run`);
+  private linkTo(preview: Preview): string {
+    return `${this.publicUrl().replace(/\/$/, "")}/pr/${preview.number}`;
+  }
+
+  private comment(number: number, body: string): void {
+    this.enqueue(() => this.github.comment(number, body), `pr #${number} コメント`);
+  }
+
+  private reportCheck(preview: Preview): void {
+    const check = checkFor(preview, this.linkTo(preview));
+    if (check) this.enqueue(() => this.github.reportCheck(check), `pr #${preview.number} Check Run`);
   }
 
   /** GitHub API への書き込みは 1 つずつ順番に送る（まとめて送るとレート制限に引っかかるため） */
-  private enqueue(task: () => Promise<void> | undefined, label: string): void {
-    this.notifyQueue = this.notifyQueue
-      .then(() => task())
-      .catch((error) => console.warn(`[${label}] GitHub へ書き込めなかった: ${messageOf(error)}`));
+  private enqueue(task: () => Promise<void>, label: string): void {
+    this.notifyQueue = this.notifyQueue.then(task).catch((error) => console.warn(`[${label}] GitHub へ書き込めなかった: ${messageOf(error)}`));
   }
 }

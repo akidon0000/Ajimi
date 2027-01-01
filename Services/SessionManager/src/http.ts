@@ -7,7 +7,8 @@ import type { CreateGitHubManifestRequest, CreateSessionRequest, JoinRequest, Pr
 import type { AccessVerifier } from "./access.ts";
 import { HttpError, messageOf } from "./errors.ts";
 import type { Fleet } from "./fleet.ts";
-import { parseWebhookEvent, verifyWebhookSignature, type GitHubAppStore } from "./githubApp.ts";
+import type { GitHubApp } from "./github/app.ts";
+import { parseWebhookEvent, verifyWebhookSignature } from "./github/webhook.ts";
 import type { HostGateway } from "./hostGateway.ts";
 import { hostPath } from "./hostProtocol.ts";
 import type { PrService } from "./prService.ts";
@@ -145,7 +146,7 @@ export function createHttpServer(options: {
   join: boolean;
   stats: Stats;
   prService?: PrService;
-  githubApp?: GitHubAppStore;
+  githubApp?: GitHubApp;
   access?: AccessVerifier;
 }): Server {
   const { sessions, fleet, gateway, adminToken, webDir, join, stats, prService, githubApp, access } = options;
@@ -164,7 +165,7 @@ export function createHttpServer(options: {
     }
     if (pathname === "/api/github/app" && req.method === "DELETE") {
       if (!githubApp) throw new HttpError(404, "GitHub App 管理は無効です");
-      githubApp.clear();
+      githubApp.credentials.clear();
       return json(res, 200, { ok: true });
     }
     if (pathname === "/api/github/manifest" && req.method === "POST") {
@@ -201,7 +202,7 @@ export function createHttpServer(options: {
       const { pathname } = url;
       if (pathname === "/api/health") return json(res, 200, { ok: true, join, previews: !!prService, githubApp: !!githubApp?.isConfigured() });
       if (pathname === "/api/github/webhook" && req.method === "POST") {
-        const active = githubApp?.current();
+        const active = githubApp?.credentials.current();
         if (!active) throw new HttpError(404, "GitHub App が設定されていません");
         const raw = await readRawBody(req, maxWebhookBytes);
         if (!verifyWebhookSignature(active.credentials.webhookSecret, raw, headerValue(req, "x-hub-signature-256"))) {

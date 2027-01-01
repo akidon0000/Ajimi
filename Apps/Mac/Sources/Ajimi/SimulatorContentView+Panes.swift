@@ -68,6 +68,7 @@ extension ContentView {
             // 見出しは上に付け、画面は残りの高さいっぱいに広げる
             screenArea(for: pane, showsHeader: isMultiple)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay { if let udid = pane.selectedDevice?.udid { PullRequestPaneOverlay(model: pullRequests, udid: udid) } }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.primary.opacity(isActive ? 0.05 : 0), in: RoundedRectangle(cornerRadius: 12))

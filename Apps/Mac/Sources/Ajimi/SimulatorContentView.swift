@@ -3,7 +3,7 @@ import SwiftUI
 
 struct ContentView: View {
     let group: PaneGroup
-    @Environment(PullRequestModel.self) private var pullRequests
+    @Environment(PullRequestModel.self) var pullRequests
     /// ツールバーとインスペクターが向く画面（いま触っている画面）。
     var model: AppModel {
         group.active

@@ -1,21 +1,49 @@
 import AjimiKit
 import SwiftUI
 
-/// PR を開いている間の皿と、開く前の確認を、端末の画面に重ねる
+/// 開く前の確認と、開けなかった理由を、窓の中央に重ねる
 struct PullRequestOverlay: View {
     let model: PullRequestModel
 
     var body: some View {
-        Group {
-            if let notice = model.notice {
-                NoticeView(model: model, notice: notice).background(.background)
-            } else if let launch = model.launch {
-                LaunchView(launch: launch).frame(maxWidth: 260).frame(maxWidth: .infinity, maxHeight: .infinity).background(.background)
-            }
+        if let notice = model.notice {
+            NoticeView(model: model, notice: notice).background(veil)
         }
-        .animation(.smooth(duration: 0.3), value: model.launch == nil)
     }
 }
+
+/// 端末の画面に重ねる皿。後ろの様子が、うっすら見える
+struct PullRequestPaneOverlay: View {
+    let model: PullRequestModel
+    let udid: String
+
+    var body: some View {
+        Group {
+            if let launch = model.progress[udid] {
+                GeometryReader { area in
+                    LaunchView(launch: launch)
+                        .frame(width: 260)
+                        .scaleEffect(min(1, area.size.width / 280, area.size.height / 280))
+                        .frame(width: area.size.width, height: area.size.height)
+                }
+                .background(veil)
+                .transition(.opacity)
+            } else if let message = model.failures[udid] {
+                ContentUnavailableView {
+                    Label("開けませんでした", systemImage: "exclamationmark.triangle")
+                } description: {
+                    Text(message).textSelection(.enabled)
+                } actions: {
+                    Button("閉じる") { model.dismissFailure(on: udid) }
+                }
+                .background(veil)
+            }
+        }
+        .animation(.smooth(duration: 0.3), value: model.progress[udid] == nil)
+    }
+}
+
+private var veil: Color { Color(nsColor: .windowBackgroundColor).opacity(0.72) }
 
 /// サイドバーの下の、最近開いた PR
 struct RecentPullRequests: View {

@@ -23,7 +23,14 @@ final class PullRequestModel {
     }
 
     private(set) var notice: Notice?
-    private(set) var launch: Launch? { didSet { if launch != oldValue { onLaunchChange?() } } }
+    /// 窓に端末が無いときの、受け取りの様子
+    private var preparing: Launch? { didSet { if preparing != oldValue { onLaunchChange?() } } }
+    /// 端末ごとの、開いている途中の様子
+    private(set) var progress: [String: Launch] = [:] { didSet { if progress != oldValue { onLaunchChange?() } } }
+    /// 端末ごとの、開けなかった理由
+    private(set) var failures: [String: String] = [:]
+    /// 画面の上の小皿に出すもの。端末が複数あるときは、いちばん遅れているもの
+    var launch: Launch? { preparing ?? progress.values.min { $0.fraction < $1.fraction } }
     /// 開いている PR。起動の途中から入る
     private(set) var running: OpenRequest?
     private(set) var trustedServers: [String]
@@ -75,12 +82,14 @@ final class PullRequestModel {
     }
 
     func dismissNotice() { notice = nil }
+    func dismissFailure(on udid: String) { failures[udid] = nil }
 
     func close() {
         guard !isLaunching else { return }
         running = nil
         app = nil
         handled = []
+        failures = [:]
     }
 
     /// PR のページを開く。ページが新しい鍵を作り、ここへ戻ってくる
@@ -117,7 +126,11 @@ final class PullRequestModel {
 
     private func open(_ request: OpenRequest) {
         perform(request) { [self] in
-            launch = Launch(title: request.displayTitle, detail: "ビルドを取得中", fraction: 0.03)
+            failures = [:]
+            let waiting = Launch(title: request.displayTitle, detail: "ビルドを取得中", fraction: 0.03)
+            let opened = openDevices()
+            if opened.isEmpty { preparing = waiting }
+            progress = Dictionary(uniqueKeysWithValues: opened.map { ($0, waiting) })
             let app = try await launcher.fetch(request) { fraction in
                 Task { @MainActor in self.downloaded(fraction) }
             }
@@ -148,29 +161,39 @@ final class PullRequestModel {
         }
     }
 
-    /// 1 台で失敗しても、残りの端末には入れる
+    /// 端末ごとに並行して入れる。1 台で失敗しても、残りは続ける
     private func run(_ request: OpenRequest, on devices: [Device]) async throws {
-        guard let app, !devices.isEmpty else { return launch = nil }
+        preparing = nil
+        progress = progress.filter { id, _ in devices.contains { $0.id == id } }
+        guard let app, !devices.isEmpty else { return }
         running = request
-        var failures: [String] = []
-        for device in devices {
+        let tasks = devices.map { device in
             handled.insert(device.id)
-            do {
-                try await launcher.run(app, on: device, present: { try await self.present(device) }, onBooted: {}, onStep: { await self.entered($0, request, device) })
-            } catch {
-                failures.append(devices.count == 1 ? error.localizedDescription : "\(device.name): \(error.localizedDescription)")
-            }
+            return Task { await self.run(app, request, on: device) }
         }
-        guard failures.count < devices.count else { throw AjimiError(failures.joined(separator: "\n")) }
-        launch = Launch(title: request.displayTitle, detail: "", fraction: 1, isFinished: true)
-        // 満ちて笑ったところを見せてから、端末に替える
-        try await Task.sleep(for: .milliseconds(900))
-        launch = nil
-        if failures.isEmpty {
-            onPresent?()
-        } else {
-            notice = .failed(request, failures.joined(separator: "\n"))
-            onPresent?()
+        var errors: [(Device, String)] = []
+        for task in tasks {
+            if let failure = await task.value { errors.append(failure) }
+        }
+        guard errors.count < devices.count else {
+            throw AjimiError(errors.map { devices.count == 1 ? $0.1 : "\($0.0.name): \($0.1)" }.joined(separator: "\n"))
+        }
+        for (device, message) in errors { failures[device.id] = message }
+        onPresent?()
+    }
+
+    /// 失敗したら、端末と理由を返す
+    private func run(_ app: FetchedApp, _ request: OpenRequest, on device: Device) async -> (Device, String)? {
+        do {
+            try await launcher.run(app, on: device, present: { try await self.present(device) }, onBooted: {}, onStep: { await self.entered($0, request, device) })
+            progress[device.id] = Launch(title: request.displayTitle, detail: "", fraction: 1, isFinished: true)
+            // 満ちて笑ったところを見せてから、端末に替える
+            try await Task.sleep(for: .milliseconds(900))
+            progress[device.id] = nil
+            return nil
+        } catch {
+            progress[device.id] = nil
+            return (device, error.localizedDescription)
         }
     }
 
@@ -182,13 +205,19 @@ final class PullRequestModel {
         case .install: ("インストール中", 0.85, 0.6)
         case .launch: ("アプリを開いています", 0.95, 0.6)
         }
-        launch = Launch(title: request.displayTitle, detail: detail, fraction: fraction, pace: pace)
+        preparing = nil
+        progress[device.id] = Launch(title: request.displayTitle, detail: detail, fraction: fraction, pace: pace)
     }
 
     /// 受け取りは、全体の 4 割とみなす
     private func downloaded(_ fraction: Double) {
-        guard isLaunching, let current = launch else { return }
-        launch?.fraction = max(current.fraction, 0.03 + 0.37 * fraction)
+        let value = 0.03 + 0.37 * fraction
+        preparing?.fraction = max(preparing?.fraction ?? 0, value)
+        progress = progress.mapValues { launch in
+            var launch = launch
+            if launch.detail == "ビルドを取得中" { launch.fraction = max(launch.fraction, value) }
+            return launch
+        }
     }
 
     /// 端末を開いている窓が無いときだけ、その端末の窓を出す
@@ -197,7 +226,8 @@ final class PullRequestModel {
     }
 
     private func fail(_ request: OpenRequest?, _ error: any Error) {
-        launch = nil
+        preparing = nil
+        progress = [:]
         notice = .failed(request, error.localizedDescription)
         onPresent?()
     }

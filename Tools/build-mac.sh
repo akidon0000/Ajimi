@@ -7,7 +7,9 @@ cd "$(dirname "$0")/../Apps/Mac"
 app=.build/Ajimi.app
 /bin/rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp .build/release/Ajimi "$app/Contents/MacOS/"
+cp .build/release/Ajimi .build/release/axsim-mcp "$app/Contents/MacOS/"
+# 画面の文言の翻訳
+/usr/bin/xcrun xcstringstool compile Localizable.xcstrings --output-directory "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
 # 外形は macOS の標準の角丸（1024 のうち 824 角、半径 185）に合わせる。違う形だと、灰色の枠に入れて縮められる
 cp AppIcon.icns "$app/Contents/Resources/"

@@ -1,0 +1,59 @@
+# 見本のアプリ（Apps/Sample）を PR ごとにビルドする。中身は Tools/ajimi-workflow.yml と同じで、対象の指定だけが違う。
+name: Ajimi
+
+on:
+  pull_request:
+    # macOS の実行時間を使うので、見本のアプリが変わる PR だけにする
+    paths: [Apps/Sample/**, .github/workflows/ajimi.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ajimi-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  # .xcodeproj か .xcworkspace があるフォルダ
+  PROJECT_DIR: Apps/Sample
+  # 空なら、プロジェクトと同じ名前のスキームを使う
+  SCHEME: ""
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Build
+        env:
+          BRANCH: ${{ github.head_ref }}
+          COMMIT: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_DIR"
+          shopt -s nullglob
+          workspaces=(*.xcworkspace) projects=(*.xcodeproj)
+          if [ ${#workspaces[@]} -gt 0 ]; then container=(-workspace "${workspaces[0]}"); name="${workspaces[0]%.*}"
+          elif [ ${#projects[@]} -gt 0 ]; then container=(-project "${projects[0]}"); name="${projects[0]%.*}"
+          else echo "::error::$PROJECT_DIR に Xcode のプロジェクトがない。PROJECT_DIR を直す"; exit 1; fi
+          # WIS_ で始まる値は、アプリの Info.plist に $(WIS_GIT_COMMIT) と書くと、どのコミットかを画面に出せる
+          xcodebuild "${container[@]}" -scheme "${SCHEME:-$name}" -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/build" \
+            ARCHS=arm64 WIS_GIT_BRANCH="$BRANCH" WIS_GIT_COMMIT="$COMMIT" build
+          products="$RUNNER_TEMP/build/Build/Products/Debug-iphonesimulator"
+          apps=("$products"/*.app)
+          app="$products/${SCHEME:-$name}.app"
+          [ -d "$app" ] || app="${apps[0]:?.app ができなかった}"
+          # 実行の許可とシンボリックリンクを保つため、先に ditto で固める
+          ditto -c -k --norsrc --keepParent "$app" "$RUNNER_TEMP/app.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          # Ajimi は、この名前で探す
+          name: ajimi-app
+          path: ${{ runner.temp }}/app.zip
+          compression-level: 0
+          retention-days: 14
+          if-no-files-found: error

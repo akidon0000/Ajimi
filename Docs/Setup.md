@@ -110,7 +110,11 @@ PR のアプリを、ブラウザではなく自分の Mac の Simulator で動�
 
 準備の間は、画面の上に小皿が出る。中身が満ちるとアプリが開く（[ADR 0036](adr/0036-show-a-filling-dish-while-opening.md)）。端末は、窓の上のメニューで選び直せる。スクリーンショットと録画はデスクトップに保存する。
 
-ビルドには、非公開の `akidon0000/ax-simulator` を SSH で読める GitHub のアカウントが要る。
+PR を開かなくても、起動中の Simulator の読み上げ順、監査、設定、保存データを扱える（[ADR 0037](adr/0037-bring-axsimulator-into-the-mac-app.md)）。MCP サーバーは次で登録する。
+
+```bash
+claude mcp add axsimulator -- /Applications/Ajimi.app/Contents/MacOS/axsim-mcp
+```
 
 ## ログインした人だけに見せる（Cloudflare Access）
 

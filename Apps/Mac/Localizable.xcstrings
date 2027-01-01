@@ -1,0 +1,4212 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "!": {
+      "shouldTranslate": false
+    },
+    "%@ is not running": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は起動していません"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ · %@ (off)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@（停止中）"
+          }
+        }
+      }
+    },
+    "%@: %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@: %2$lld"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "shouldTranslate": false
+    },
+    "%lld elements in swipe order": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スワイプ順に %lld 個の要素"
+          }
+        }
+      }
+    },
+    "%lld issues": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件の問題"
+          }
+        }
+      }
+    },
+    "%lld points · %lld m · about %lld s": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 地点 · %lld m · 約 %lld 秒"
+          }
+        }
+      }
+    },
+    "(no name)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（名前なし）"
+          }
+        }
+      }
+    },
+    "(silent — VoiceOver reads nothing)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（無音 — VoiceOver は何も読み上げません）"
+          }
+        }
+      }
+    },
+    "(silent)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（無音）"
+          }
+        }
+      }
+    },
+    "3D Room": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D の部屋"
+          }
+        }
+      }
+    },
+    "A route needs at least two points.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経路には 2 つ以上の地点が要ります。"
+          }
+        }
+      }
+    },
+    "A separate window for VoiceOver controls": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoiceOver の操作を別の窓に"
+          }
+        }
+      }
+    },
+    "A text field in the simulator is being edited, so the keys you press go to it. Arrow keys move the text cursor instead of the VoiceOver cursor.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターのテキスト欄が入力中なので、押したキーはその欄に入ります。矢印キーは VoiceOver のカーソルではなく、文字のカーソルを動かします。"
+          }
+        }
+      }
+    },
+    "Ajimi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi"
+          }
+        }
+      }
+    },
+    "Ajimi checks the accessibility of iOS apps on the simulator. It shows the VoiceOver reading order and what is read, audits the screen, and lets you operate and set up the simulator.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi は、シミュレーター上の iOS アプリのアクセシビリティを確かめるアプリです。VoiceOver の読み上げ順と読み上げ文を見て、画面を監査し、シミュレーターの操作と設定もできます。"
+          }
+        }
+      }
+    },
+    "Ajimi does not bundle libraries other than Apple’s system frameworks. The sample app (DemoApp) uses Realm Swift (Apache License 2.0), which is not part of Ajimi.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi は、Apple のシステムのフレームワーク以外のライブラリを同梱していません。サンプルアプリ（DemoApp）は Realm Swift（Apache License 2.0）を使いますが、Ajimi には含まれません。"
+          }
+        }
+      }
+    },
+    "Ajimi is developed by akidon0000 as an open source project for people who build iOS apps and care about accessibility.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi は、iOS アプリを作り、アクセシビリティを大切にする人のために、akidon0000 がオープンソースで開発しています。"
+          }
+        }
+      }
+    },
+    "Ajimi is free. If it helps your work, you can support its development, or just star the project and tell others about it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi は無料です。仕事の役に立ったら、開発を支援したり、プロジェクトにスターを付けて周りに伝えたりしてもらえると助かります。"
+          }
+        }
+      }
+    },
+    "Ajimi is not allowed to use the camera. Allow it in System Settings › Privacy & Security › Camera.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi にカメラの利用が許可されていません。システム設定 › プライバシーとセキュリティ › カメラ で許可してください。"
+          }
+        }
+      }
+    },
+    "About": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリについて"
+          }
+        }
+      }
+    },
+    "About Ajimi, the developer, the roadmap, support and licenses (⌘,)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi について、開発者、ロードマップ、支援、ライセンス（⌘,）"
+          }
+        }
+      }
+    },
+    "About and Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアプリについて・設定"
+          }
+        }
+      }
+    },
+    "Actions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクション"
+          }
+        }
+      }
+    },
+    "Activate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行"
+          }
+        }
+      }
+    },
+    "Activate (Double-Tap)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行（ダブルタップ）"
+          }
+        }
+      }
+    },
+    "Activate (double-tap)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "実行（ダブルタップ）"
+          }
+        }
+      }
+    },
+    "Add": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加"
+          }
+        }
+      }
+    },
+    "Add checks for more kinds of problems and show how to fix them.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見つけられる問題の種類を増やし、直し方も示します。"
+          }
+        }
+      }
+    },
+    "Also hit-tests every element. Slower than the automatic audit (⇧⌘A).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての要素をヒットテストします。自動の監査より時間がかかります（⇧⌘A）。"
+          }
+        }
+      }
+    },
+    "Apache License, Version 2.0. You may use, change and share it under the terms of the license.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apache License 2.0 です。ライセンスの条件のもとで、使う・変更する・配ることができます。"
+          }
+        }
+      }
+    },
+    "App": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ"
+          }
+        }
+      }
+    },
+    "Appearance": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外観"
+          }
+        }
+      }
+    },
+    "Apple": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple"
+          }
+        }
+      }
+    },
+    "Apply setting changes (dark mode, text size, accessibility, location, camera, volume) to every simulator in the view": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定の変更（ダークモード、文字サイズ、アクセシビリティ、位置情報、カメラ、音量）を、並べた全部のシミュレーターに入れます"
+          }
+        }
+      }
+    },
+    "Apps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ"
+          }
+        }
+      }
+    },
+    "At least one simulator stays in the view": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後の 1 台は外せません"
+          }
+        }
+      }
+    },
+    "Audit Automatically": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動で監査"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻る"
+          }
+        }
+      }
+    },
+    "Back (Two-Finger Scrub)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻る（2本指でこする）"
+          }
+        }
+      }
+    },
+    "Back (two-finger scrub)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻る（2本指でこする）"
+          }
+        }
+      }
+    },
+    "Basic": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "基本"
+          }
+        }
+      }
+    },
+    "Bicycle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自転車"
+          }
+        }
+      }
+    },
+    "Bold Text": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太字"
+          }
+        }
+      }
+    },
+    "Bold Text: check that text and icons stay readable in bold": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太字: 太字にしても文字やアイコンが読めるかを確かめる"
+          }
+        }
+      }
+    },
+    "Boot": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動"
+          }
+        }
+      }
+    },
+    "Boot the simulator to inspect its accessibility.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターを起動すると、アクセシビリティを確認できます。"
+          }
+        }
+      }
+    },
+    "Booting…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動中…"
+          }
+        }
+      }
+    },
+    "Camera": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラ"
+          }
+        }
+      }
+    },
+    "Camera Move Pad": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラの移動キー"
+          }
+        }
+      }
+    },
+    "Camera: taking photos and reading QR codes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラ: 写真の撮影と QR コードの読み取り"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
+        }
+      }
+    },
+    "Car": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "車"
+          }
+        }
+      }
+    },
+    "Change how the simulator looks": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見た目を変える"
+          }
+        }
+      }
+    },
+    "Change the text size, light and dark mode, Increase Contrast, Bold Text and other accessibility settings in the panel on the right.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字サイズ、ライトとダーク、コントラストを上げる、太字などのアクセシビリティの設定は、右の列で切り替えます。"
+          }
+        }
+      }
+    },
+    "Check Large Text": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きな文字で確かめる"
+          }
+        }
+      }
+    },
+    "Choose Open in New Window in the simulator menu to show another device side by side.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末のメニューの「新しいウィンドウで開く」で、別の端末を並べて見られます。"
+          }
+        }
+      }
+    },
+    "Choose Simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターを選択"
+          }
+        }
+      }
+    },
+    "Choose Video…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画を選ぶ…"
+          }
+        }
+      }
+    },
+    "Choose a running simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動中のシミュレーターを選んでください"
+          }
+        }
+      }
+    },
+    "Choose an App": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリを選択"
+          }
+        }
+      }
+    },
+    "Choose or add a location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所を選ぶか、追加してください"
+          }
+        }
+      }
+    },
+    "Choose or add a route": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経路を選ぶか、追加してください"
+          }
+        }
+      }
+    },
+    "Choose the simulator to inspect": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認するシミュレーターを選びます"
+          }
+        }
+      }
+    },
+    "Choose what the simulator’s camera shows: a looping video, this Mac’s camera, or a 3D room": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターのカメラに映すものを選びます（動画のループ、この Mac のカメラ、3D の部屋）"
+          }
+        }
+      }
+    },
+    "Choose what to draw over the screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面に重ねて表示するものを選びます"
+          }
+        }
+      }
+    },
+    "City Bicycle Ride": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "街のサイクリング"
+          }
+        }
+      }
+    },
+    "City Run": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "街のランニング"
+          }
+        }
+      }
+    },
+    "Class": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラス"
+          }
+        }
+      }
+    },
+    "Classic Invert": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラシック反転"
+          }
+        }
+      }
+    },
+    "Classic Invert: invert every color on the screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クラシック反転: 画面のすべての色を反転する"
+          }
+        }
+      }
+    },
+    "Click an element on the screen or move with the arrow keys.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面の要素をクリックするか、矢印キーで移動してください。"
+          }
+        }
+      }
+    },
+    "Click the map to add a point.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図をクリックして地点を足します。"
+          }
+        }
+      }
+    },
+    "Click the map to set the location.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地図をクリックして場所を決めます。"
+          }
+        }
+      }
+    },
+    "Click to tap and drag to swipe. Scrolling with two fingers on the trackpad moves the screen as a finger would, and while a text field in the simulator is being edited, the keys you type go to it. Option-click or right-click moves the VoiceOver cursor to an element without touching it. Use the arrow keys to move between elements, Space to activate, and Esc to go back.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックでタップ、ドラッグでスワイプ。トラックパッドの 2 本指のスクロールは、指で画面をなぞるのと同じ。シミュレーターのテキスト欄が入力中のあいだは、打った文字がその欄に入る。Option を押したクリックか右クリックで、触らずに VoiceOver のカーソルを要素に移す。矢印キーで前後の要素へ、Space で実行、Esc で戻る"
+          }
+        }
+      }
+    },
+    "Clicks and drags are sent to the simulator as taps and swipes, and two-finger trackpad scrolling drags the screen like a finger. Option-click or right-click moves the VoiceOver cursor to an element without touching it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックとドラッグは、タップとスワイプとしてシミュレーターに送る。トラックパッドの 2 本指のスクロールは、指で画面をなぞるのと同じ。Option を押したクリックか右クリックで、触らずに VoiceOver のカーソルを要素に移す"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる"
+          }
+        }
+      }
+    },
+    "Considering": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検討中"
+          }
+        }
+      }
+    },
+    "Contrast": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントラスト"
+          }
+        }
+      }
+    },
+    "Control Center": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンター"
+          }
+        }
+      }
+    },
+    "Copy Speech": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げ文をコピー"
+          }
+        }
+      }
+    },
+    "Copyright 2026 akidon0000. Apache License 2.0.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copyright 2026 akidon0000. Apache License 2.0."
+          }
+        }
+      }
+    },
+    "Could not create the shared camera file.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラの共有ファイルを作れませんでした。"
+          }
+        }
+      }
+    },
+    "Could not read a latitude and longitude from that text.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この文字から緯度と経度を読み取れませんでした。"
+          }
+        }
+      }
+    },
+    "Current text size %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今の文字サイズ %@"
+          }
+        }
+      }
+    },
+    "Custom": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分で決める"
+          }
+        }
+      }
+    },
+    "Custom Content": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カスタムコンテンツ"
+          }
+        }
+      }
+    },
+    "Dark": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダーク"
+          }
+        }
+      }
+    },
+    "Dark Mode": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダークモード"
+          }
+        }
+      }
+    },
+    "Data": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データ"
+          }
+        }
+      }
+    },
+    "Databases": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データベース"
+          }
+        }
+      }
+    },
+    "Decrement": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値を下げる"
+          }
+        }
+      }
+    },
+    "Decrement (swipe down)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値を下げる（下にスワイプ）"
+          }
+        }
+      }
+    },
+    "Developer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開発者"
+          }
+        }
+      }
+    },
+    "Device": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末"
+          }
+        }
+      }
+    },
+    "Device Buttons": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末のボタン"
+          }
+        }
+      }
+    },
+    "Device buttons and capture": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "端末のボタンと撮影"
+          }
+        }
+      }
+    },
+    "Differentiate Without Color: apps should add shapes or text where they use color alone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カラー以外で区別: 色だけで区別しているところに、形や文字を足すべきか確かめる"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる"
+          }
+        }
+      }
+    },
+    "Distribute a signed build so it opens without extra steps.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名した版を配り、余計な手順なしで開けるようにします。"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        }
+      }
+    },
+    "Don’t show this again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次回から表示しない"
+          }
+        }
+      }
+    },
+    "Double-tap with one finger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1本指でダブルタップ"
+          }
+        }
+      }
+    },
+    "Double-tap with two fingers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2本指でダブルタップ"
+          }
+        }
+      }
+    },
+    "Drag to rearrange": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグで並べ替え"
+          }
+        }
+      }
+    },
+    "Drag up or down to change the simulator’s text size (⌘+ / ⌘−). L is the default.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下にドラッグしてシミュレーターの文字サイズを変える（⌘+ / ⌘−）。標準は L です。"
+          }
+        }
+      }
+    },
+    "Drag up or down to press the simulator’s volume buttons. The simulator’s volume cannot be read, so the level is counted from the presses until you drag to the top or bottom.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上下にドラッグすると、シミュレーターの音量ボタンを押します。シミュレーターの音量は読めないので、いちばん上か下まで動かすまでは、押した回数から数えた見込みです。"
+          }
+        }
+      }
+    },
+    "Edit Locations & Routes…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所と経路を編集…"
+          }
+        }
+      }
+    },
+    "Element": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要素"
+          }
+        }
+      }
+    },
+    "Element %lld of %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 個中 %1$lld 番目の要素"
+          }
+        }
+      }
+    },
+    "Element Frames": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要素の枠"
+          }
+        }
+      }
+    },
+    "Empty": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空"
+          }
+        }
+      }
+    },
+    "Enabled": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有効"
+          }
+        }
+      }
+    },
+    "Errors": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エラー"
+          }
+        }
+      }
+    },
+    "File": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル"
+          }
+        }
+      }
+    },
+    "Find accessibility issues": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセシビリティの問題を見つける"
+          }
+        }
+      }
+    },
+    "First Element": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最初の要素"
+          }
+        }
+      }
+    },
+    "Flick down with one finger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1本指で下にフリック"
+          }
+        }
+      }
+    },
+    "Flick left with one finger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1本指で左にフリック"
+          }
+        }
+      }
+    },
+    "Flick right with one finger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1本指で右にフリック"
+          }
+        }
+      }
+    },
+    "Flick up with one finger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1本指で上にフリック"
+          }
+        }
+      }
+    },
+    "Forward": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前へ"
+          }
+        }
+      }
+    },
+    "Frame": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フレーム"
+          }
+        }
+      }
+    },
+    "Freeway Drive": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高速道路のドライブ"
+          }
+        }
+      }
+    },
+    "Fukuoka": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "福岡"
+          }
+        }
+      }
+    },
+    "Give the simulator a fake location, or play a route": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターに疑似の位置を与えるか、経路を再生します"
+          }
+        }
+      }
+    },
+    "Grayscale": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グレイスケール"
+          }
+        }
+      }
+    },
+    "Grayscale: check that information does not depend on color": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グレイスケール: 色だけに頼った情報がないかを確かめる"
+          }
+        }
+      }
+    },
+    "Has issues": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題あり"
+          }
+        }
+      }
+    },
+    "Heading Level": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見出しレベル"
+          }
+        }
+      }
+    },
+    "Hide Control Center": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターを隠す"
+          }
+        }
+      }
+    },
+    "Hide the Control Center": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターを隠す"
+          }
+        }
+      }
+    },
+    "Hide the Control Center to give the screen more room": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターを隠して、画面を広く使う"
+          }
+        }
+      }
+    },
+    "Hint": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヒント"
+          }
+        }
+      }
+    },
+    "Home": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホーム"
+          }
+        }
+      }
+    },
+    "Ideas and requests are welcome on GitHub": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アイデアや要望は GitHub で歓迎します"
+          }
+        }
+      }
+    },
+    "Identifier": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "識別子"
+          }
+        }
+      }
+    },
+    "Increase Contrast": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントラストを上げる"
+          }
+        }
+      }
+    },
+    "Increase Contrast: system colors and separators get stronger": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントラストを上げる: システムの色や区切り線が濃くなる"
+          }
+        }
+      }
+    },
+    "Increment": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値を上げる"
+          }
+        }
+      }
+    },
+    "Increment (swipe up)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値を上げる（上にスワイプ）"
+          }
+        }
+      }
+    },
+    "Input Labels (Voice Control)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力ラベル（音声コントロール）"
+          }
+        }
+      }
+    },
+    "Inspector": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "インスペクター"
+          }
+        }
+      }
+    },
+    "Install an iOS simulator runtime in Xcode, then choose a device from the toolbar.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode で iOS シミュレーターのランタイムを入れてから、ツールバーで端末を選んでください。"
+          }
+        }
+      }
+    },
+    "Issue Markers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題の印"
+          }
+        }
+      }
+    },
+    "Issues": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題"
+          }
+        }
+      }
+    },
+    "Keep the simctl speed playback or the per-point timing playback, after trying both.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "simctl の速さの再生と、地点ごとの秒数の再生を、使ってみてから残すほうを決めます。"
+          }
+        }
+      }
+    },
+    "Keychain": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーチェーン"
+          }
+        }
+      }
+    },
+    "Kind": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "種類"
+          }
+        }
+      }
+    },
+    "Label": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ラベル"
+          }
+        }
+      }
+    },
+    "Language": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言語"
+          }
+        }
+      }
+    },
+    "Larger Text": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字を大きく"
+          }
+        }
+      }
+    },
+    "Last Element": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後の要素"
+          }
+        }
+      }
+    },
+    "Latitude": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "緯度"
+          }
+        }
+      }
+    },
+    "Launch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動"
+          }
+        }
+      }
+    },
+    "Launch an app on the simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターでアプリを起動します"
+          }
+        }
+      }
+    },
+    "Launch with Injection": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inject して起動"
+          }
+        }
+      }
+    },
+    "Layout": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示の形"
+          }
+        }
+      }
+    },
+    "Licenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライセンス"
+          }
+        }
+      }
+    },
+    "Light": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライト"
+          }
+        }
+      }
+    },
+    "List": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一覧"
+          }
+        }
+      }
+    },
+    "Live": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライブ"
+          }
+        }
+      }
+    },
+    "Loading apps…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリを読んでいます…"
+          }
+        }
+      }
+    },
+    "Location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置情報"
+          }
+        }
+      }
+    },
+    "Location access for Ajimi is off. Allow it in System Settings > Privacy & Security > Location Services.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi の位置情報が許可されていません。システム設定 > プライバシーとセキュリティ > 位置情報サービス で許可してください。"
+          }
+        }
+      }
+    },
+    "Locations": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "場所"
+          }
+        }
+      }
+    },
+    "Lock": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロック"
+          }
+        }
+      }
+    },
+    "Longitude": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経度"
+          }
+        }
+      }
+    },
+    "Look inside the app’s data": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリのデータを見る"
+          }
+        }
+      }
+    },
+    "Mac Camera": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac のカメラ"
+          }
+        }
+      }
+    },
+    "Magic Tap": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マジックタップ"
+          }
+        }
+      }
+    },
+    "Manage Simulators…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターを管理…"
+          }
+        }
+      }
+    },
+    "More accessibility audits": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセシビリティの監査を増やす"
+          }
+        }
+      }
+    },
+    "Move left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左へ移動"
+          }
+        }
+      }
+    },
+    "Move right": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右へ移動"
+          }
+        }
+      }
+    },
+    "Move the VoiceOver buttons and the reading text out of the bottom bar into their own window.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoiceOver のボタンと読み上げの文章を、下の帯から出して、別の窓にします。"
+          }
+        }
+      }
+    },
+    "Mute": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミュート"
+          }
+        }
+      }
+    },
+    "Mute the Mac’s voice that reads the focused element aloud": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォーカスした要素を読み上げる Mac の声をミュートします"
+          }
+        }
+      }
+    },
+    "Nagoya": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名古屋"
+          }
+        }
+      }
+    },
+    "Naha": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "那覇"
+          }
+        }
+      }
+    },
+    "Name": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前"
+          }
+        }
+      }
+    },
+    "Navigation Path": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移動の経路"
+          }
+        }
+      }
+    },
+    "New Location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい場所"
+          }
+        }
+      }
+    },
+    "New Route": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい経路"
+          }
+        }
+      }
+    },
+    "New value": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい値"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次"
+          }
+        }
+      }
+    },
+    "Next Element": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の要素"
+          }
+        }
+      }
+    },
+    "Next: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次: %@"
+          }
+        }
+      }
+    },
+    "No": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いいえ"
+          }
+        }
+      }
+    },
+    "No Element Selected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要素が選ばれていません"
+          }
+        }
+      }
+    },
+    "No Elements": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要素がありません"
+          }
+        }
+      }
+    },
+    "No Issues Found": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題は見つかりませんでした"
+          }
+        }
+      }
+    },
+    "No Keychain items": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーチェーンの項目はありません"
+          }
+        }
+      }
+    },
+    "No Simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターがありません"
+          }
+        }
+      }
+    },
+    "No Tree": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツリーがありません"
+          }
+        }
+      }
+    },
+    "No accessibility elements on screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面にアクセシビリティ要素がありません"
+          }
+        }
+      }
+    },
+    "No apps installed by you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分で入れたアプリはありません"
+          }
+        }
+      }
+    },
+    "No databases found": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データベースはありません"
+          }
+        }
+      }
+    },
+    "No preferences found": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定値はありません"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なし"
+          }
+        }
+      }
+    },
+    "Not Now": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "今はしない"
+          }
+        }
+      }
+    },
+    "Not Running": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止中"
+          }
+        }
+      }
+    },
+    "Not reachable by swiping": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スワイプでは届かない要素"
+          }
+        }
+      }
+    },
+    "Nothing on screen is exposed to VoiceOver.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面のどの要素も VoiceOver に公開されていません。"
+          }
+        }
+      }
+    },
+    "Numbered frames show where VoiceOver stops when swiping. The black-and-white frame is the cursor and the orange dashed frame is the next element. The caption bar shows what VoiceOver reads.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "番号の付いた枠は、スワイプで VoiceOver が止まる場所です。黒と白の枠がカーソル、オレンジの破線が次の要素です。下の帯に読み上げ文が出ます。"
+          }
+        }
+      }
+    },
+    "Object %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オブジェクト %lld"
+          }
+        }
+      }
+    },
+    "Off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフ"
+          }
+        }
+      }
+    },
+    "On": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン"
+          }
+        }
+      }
+    },
+    "On/Off Labels": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン/オフラベル"
+          }
+        }
+      }
+    },
+    "On/Off Labels: show I and O marks on switches": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オン/オフラベル: スイッチに I と O の印を出す"
+          }
+        }
+      }
+    },
+    "Open in New Window": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいウィンドウで開く"
+          }
+        }
+      }
+    },
+    "Operate the simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターを操作する"
+          }
+        }
+      }
+    },
+    "Order Numbers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "順番の番号"
+          }
+        }
+      }
+    },
+    "Osaka": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大阪"
+          }
+        }
+      }
+    },
+    "Overlay": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重ね表示"
+          }
+        }
+      }
+    },
+    "Paste from Clipboard": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリップボードから貼り付け"
+          }
+        }
+      }
+    },
+    "Paste “35.6812, 139.7671”": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「35.6812, 139.7671」を貼り付け"
+          }
+        }
+      }
+    },
+    "Pause": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一時停止"
+          }
+        }
+      }
+    },
+    "Pick an app to read its UserDefaults and Keychain.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UserDefaults とキーチェーンを読むアプリを選んでください。"
+          }
+        }
+      }
+    },
+    "Placeholder": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレースホルダー"
+          }
+        }
+      }
+    },
+    "Planned": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "予定"
+          }
+        }
+      }
+    },
+    "Play": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生"
+          }
+        }
+      }
+    },
+    "Playback": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生のしかた"
+          }
+        }
+      }
+    },
+    "Playing": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再生中"
+          }
+        }
+      }
+    },
+    "Press the Home button": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホームボタンを押します"
+          }
+        }
+      }
+    },
+    "Press the Home button (⇧⌘H)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホームボタンを押す（⇧⌘H）"
+          }
+        }
+      }
+    },
+    "Press the side (lock) button": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドボタン（ロック）を押します"
+          }
+        }
+      }
+    },
+    "Press the side (lock) button (⌘L)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドボタン（ロック）を押す（⌘L）"
+          }
+        }
+      }
+    },
+    "Previous": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前"
+          }
+        }
+      }
+    },
+    "Previous Element": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の要素"
+          }
+        }
+      }
+    },
+    "Read All": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて読む"
+          }
+        }
+      }
+    },
+    "Read from Here": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここから読む"
+          }
+        }
+      }
+    },
+    "Read from the plist file. Recent changes may not be written yet.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "plist ファイルから読みました。直前の変更はまだ書き出されていないことがあります。"
+          }
+        }
+      }
+    },
+    "Read from the running app": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動いているアプリから読みました"
+          }
+        }
+      }
+    },
+    "Read the focused element aloud with the Mac’s voice": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カーソルのある要素を Mac の声で読み上げます"
+          }
+        }
+      }
+    },
+    "Read the license": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライセンスを読む"
+          }
+        }
+      }
+    },
+    "Realm files are read from inside the app. Launch the app with the inspector agent, then reload.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Realm はアプリの中から読みます。Inject して起動してから再読み込みしてください。"
+          }
+        }
+      }
+    },
+    "Reconnect": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つなぎ直す"
+          }
+        }
+      }
+    },
+    "Reconnect Accessibility": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセシビリティにつなぎ直す"
+          }
+        }
+      }
+    },
+    "Reconnecting to the simulator’s accessibility service…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターのアクセシビリティにつなぎ直しています…"
+          }
+        }
+      }
+    },
+    "Record": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録画"
+          }
+        }
+      }
+    },
+    "Record Screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面を録画"
+          }
+        }
+      }
+    },
+    "Record the simulator screen to a video on the Desktop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの画面を録画して、デスクトップに保存します"
+          }
+        }
+      }
+    },
+    "Record the simulator screen to a video on the Desktop (⌥⌘R)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの画面を録画してデスクトップに保存（⌥⌘R）"
+          }
+        }
+      }
+    },
+    "Recording… press the button again to stop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録画中… もう一度押すと止まります"
+          }
+        }
+      }
+    },
+    "Reduce Motion": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "視差効果を減らす"
+          }
+        }
+      }
+    },
+    "Reduce Motion: check that animations are replaced or removed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "視差効果を減らす: アニメーションが控えめになるかを確かめる"
+          }
+        }
+      }
+    },
+    "Reduce Transparency": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明度を下げる"
+          }
+        }
+      }
+    },
+    "Reduce Transparency: blurred and translucent backgrounds become solid": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明度を下げる: ぼかしや半透明の背景が不透明になる"
+          }
+        }
+      }
+    },
+    "Reduce White Point: lower the intensity of bright colors": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホワイトポイントを下げる: 明るい色の強さを抑える"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再読み込み"
+          }
+        }
+      }
+    },
+    "Refresh Automatically": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動で再読み込み"
+          }
+        }
+      }
+    },
+    "Refresh Tree": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツリーを再読み込み"
+          }
+        }
+      }
+    },
+    "Relaunches the app with a small inspector library so its Keychain and live UserDefaults can be read.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小さなライブラリを入れてアプリを起動し直し、キーチェーンと UserDefaults の今の値を読めるようにします。"
+          }
+        }
+      }
+    },
+    "Reload": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再読み込み"
+          }
+        }
+      }
+    },
+    "Reload App List": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ一覧を再読み込み"
+          }
+        }
+      }
+    },
+    "Reload the accessibility tree (⌘R)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクセシビリティツリーを読み直します（⌘R）"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除"
+          }
+        }
+      }
+    },
+    "Remove from View": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示から外す"
+          }
+        }
+      }
+    },
+    "Remove from the side-by-side view": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "並べた表示から外す"
+          }
+        }
+      }
+    },
+    "Remove this simulator from the view": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このシミュレーターを表示から外す"
+          }
+        }
+      }
+    },
+    "Rename": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前を変える"
+          }
+        }
+      }
+    },
+    "Rename Simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの名前を変える"
+          }
+        }
+      }
+    },
+    "Rename…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名前を変える…"
+          }
+        }
+      }
+    },
+    "Repeat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "繰り返す"
+          }
+        }
+      }
+    },
+    "Report a problem or ask for a feature": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不具合の報告・機能の要望"
+          }
+        }
+      }
+    },
+    "Reset Control Center Order": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターの並び順を戻す"
+          }
+        }
+      }
+    },
+    "Restart": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再起動"
+          }
+        }
+      }
+    },
+    "Restart the simulator’s accessibility bridge when the tree stays empty": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツリーが空のままのときに、シミュレーターの中のブリッジを起動し直す"
+          }
+        }
+      }
+    },
+    "Restarting apps to simulate the camera": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラ擬似再現のため、アプリを再起動します"
+          }
+        }
+      }
+    },
+    "Roadmap": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ロードマップ"
+          }
+        }
+      }
+    },
+    "Role": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "役割"
+          }
+        }
+      }
+    },
+    "Rotate two fingers to the left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2本指で左に回す"
+          }
+        }
+      }
+    },
+    "Rotate two fingers to the right": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2本指で右に回す"
+          }
+        }
+      }
+    },
+    "Rotor Down": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローター 下"
+          }
+        }
+      }
+    },
+    "Rotor Up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローター 上"
+          }
+        }
+      }
+    },
+    "Rotor ←": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローター ←"
+          }
+        }
+      }
+    },
+    "Rotor →": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ローター →"
+          }
+        }
+      }
+    },
+    "Route: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経路: %@"
+          }
+        }
+      }
+    },
+    "Routes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経路"
+          }
+        }
+      }
+    },
+    "Routes: choose a playback method": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経路: 再生のしかたを決める"
+          }
+        }
+      }
+    },
+    "Row %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 行目"
+          }
+        }
+      }
+    },
+    "Run": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走る"
+          }
+        }
+      }
+    },
+    "Run Full Audit": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳しく監査"
+          }
+        }
+      }
+    },
+    "Running": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "起動中"
+          }
+        }
+      }
+    },
+    "Same as double-tapping with VoiceOver (Space)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoiceOver のダブルタップと同じです（スペース）"
+          }
+        }
+      }
+    },
+    "Same as the two-finger scrub gesture (Esc)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2本指でこするジェスチャと同じです（Esc）"
+          }
+        }
+      }
+    },
+    "Sample Video": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプル動画"
+          }
+        }
+      }
+    },
+    "San Francisco": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンフランシスコ"
+          }
+        }
+      }
+    },
+    "Sapporo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "札幌"
+          }
+        }
+      }
+    },
+    "Save a screenshot of the simulator to the Desktop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターのスクリーンショットをデスクトップに保存します"
+          }
+        }
+      }
+    },
+    "Save a screenshot of the simulator to the Desktop (⌘S)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターのスクリーンショットをデスクトップに保存（⌘S）"
+          }
+        }
+      }
+    },
+    "Saved recording to %@ on the Desktop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録画をデスクトップの %@ に保存しました"
+          }
+        }
+      }
+    },
+    "Saved screenshot to %@ on the Desktop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーンショットをデスクトップの %@ に保存しました"
+          }
+        }
+      }
+    },
+    "Screenshot": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクショ"
+          }
+        }
+      }
+    },
+    "Scroll down (three-finger swipe up)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下へスクロール（3本指で上にスワイプ）"
+          }
+        }
+      }
+    },
+    "Scroll left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左へスクロール"
+          }
+        }
+      }
+    },
+    "Scroll right": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右へスクロール"
+          }
+        }
+      }
+    },
+    "Scroll to visible": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見える位置までスクロール"
+          }
+        }
+      }
+    },
+    "Scroll up (three-finger swipe down)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上へスクロール（3本指で下にスワイプ）"
+          }
+        }
+      }
+    },
+    "Scrub back and forth with two fingers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2本指で左右にこする"
+          }
+        }
+      }
+    },
+    "Seconds to wait before moving to this point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この地点へ移るまでに待つ秒数"
+          }
+        }
+      }
+    },
+    "See the VoiceOver order": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoiceOver の順番を見る"
+          }
+        }
+      }
+    },
+    "Select": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選ぶ"
+          }
+        }
+      }
+    },
+    "Select an element to read it here": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要素を選ぶと、ここに読み上げ文が出る"
+          }
+        }
+      }
+    },
+    "Selected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示中"
+          }
+        }
+      }
+    },
+    "Send taps, swipes, buttons, keys and volume to every simulator in the view at once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タップ・スワイプ・ボタン・キー・音量を、並べた全部のシミュレーターに同時に送ります"
+          }
+        }
+      }
+    },
+    "Set": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        }
+      }
+    },
+    "Set how many seconds to wait before moving to each point.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各地点へ移るまでに、何秒待つかを決めます。"
+          }
+        }
+      }
+    },
+    "Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        }
+      }
+    },
+    "Several simulators at once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複数のシミュレーターを同時に"
+          }
+        }
+      }
+    },
+    "Show %@ Side by Side": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を並べて表示"
+          }
+        }
+      }
+    },
+    "Show Borders": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "枠線を表示"
+          }
+        }
+      }
+    },
+    "Show Borders: draw a border around buttons that are only text, so they look like buttons": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "枠線を表示: 文字だけのボタンに枠線を付けて、ボタンと分かるようにする"
+          }
+        }
+      }
+    },
+    "Show Control Center": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターを表示"
+          }
+        }
+      }
+    },
+    "Show Secrets": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中身を表示"
+          }
+        }
+      }
+    },
+    "Show Side by Side": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "並べて表示"
+          }
+        }
+      }
+    },
+    "Show menu": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メニューを表示"
+          }
+        }
+      }
+    },
+    "Show side by side with the others (up to 8)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかのシミュレーターと並べて表示（最大 8 台）"
+          }
+        }
+      }
+    },
+    "Show the Control Center": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントロールセンターを表示する"
+          }
+        }
+      }
+    },
+    "Show the caption bar: what the cursor says, and the previous, next, activate and back buttons. It also shows while the simulator’s VoiceOver is on.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字幕の帯を出す。カーソルの読み上げ文と、前・次・実行・戻るのボタンを出す。シミュレーターの VoiceOver を入れているあいだは、自動で出る"
+          }
+        }
+      }
+    },
+    "Show what Ajimi can do": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi でできることを表示します"
+          }
+        }
+      }
+    },
+    "Showing the first %lld of %lld rows": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 行のうち先頭の %1$lld 行"
+          }
+        }
+      }
+    },
+    "Shut Down %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を終了"
+          }
+        }
+      }
+    },
+    "Signed and notarized releases": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "署名と公証をしたリリース"
+          }
+        }
+      }
+    },
+    "Simulator Screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの画面"
+          }
+        }
+      }
+    },
+    "Smaller Text": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字を小さく"
+          }
+        }
+      }
+    },
+    "Smart Invert": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スマート反転"
+          }
+        }
+      }
+    },
+    "Smart Invert: invert colors except images and media": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スマート反転: 画像や動画以外の色を反転する"
+          }
+        }
+      }
+    },
+    "Source code on GitHub": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub のソースコード"
+          }
+        }
+      }
+    },
+    "Speak": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げ"
+          }
+        }
+      }
+    },
+    "Speech": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げ"
+          }
+        }
+      }
+    },
+    "Speed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速さ"
+          }
+        }
+      }
+    },
+    "Speed (simctl)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速さで進む（simctl）"
+          }
+        }
+      }
+    },
+    "Sponsor on GitHub": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub で支援する"
+          }
+        }
+      }
+    },
+    "Star the project on GitHub": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub でスターを付ける"
+          }
+        }
+      }
+    },
+    "Stop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "停止"
+          }
+        }
+      }
+    },
+    "Stop Recording": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "録画を止める"
+          }
+        }
+      }
+    },
+    "Storage": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存データ"
+          }
+        }
+      }
+    },
+    "Suggestions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提案"
+          }
+        }
+      }
+    },
+    "Support": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支援"
+          }
+        }
+      }
+    },
+    "Support Ajimi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi を支援する"
+          }
+        }
+      }
+    },
+    "Support the shutter (photo output) and return QR results from the simulated camera.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シャッター（写真の出力）に対応し、擬似カメラから QR の結果を返します。"
+          }
+        }
+      }
+    },
+    "SwiftData, Core Data and SQLite files are copied before reading, so the running app is not affected.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SwiftData、Core Data、SQLite のファイルは写してから読むので、動いているアプリに影響しません。"
+          }
+        }
+      }
+    },
+    "Swipe down with two fingers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2本指で下にスワイプ"
+          }
+        }
+      }
+    },
+    "Swipe up with two fingers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2本指で上にスワイプ"
+          }
+        }
+      }
+    },
+    "Switch the simulator between light and dark appearance": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの外観をライトとダークで切り替える"
+          }
+        }
+      }
+    },
+    "Sync Input": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作を同期"
+          }
+        }
+      }
+    },
+    "Sync Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定を同期"
+          }
+        }
+      }
+    },
+    "System Apps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システムのアプリ"
+          }
+        }
+      }
+    },
+    "Tap with two fingers": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2本指でタップ"
+          }
+        }
+      }
+    },
+    "Temporarily switches the simulator to a larger text size (AX3 by default) and finds text that does not grow, runs off the screen or overlaps.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの文字サイズを一時的に大きくして（既定は AX3）、大きくならない文字、画面からはみ出す文字、重なる文字を探します。"
+          }
+        }
+      }
+    },
+    "Text Size": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字サイズ"
+          }
+        }
+      }
+    },
+    "The Issues tab lists missing labels, small hit areas, low contrast and more. Check Large Text switches to a large text size and finds text that does not grow, is clipped or overlaps.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「問題」タブに、ラベルの抜け、小さすぎるヒット領域、コントラスト不足などが並びます。「大きな文字で確かめる」で、大きくならない・切れる・重なる文字を探します。"
+          }
+        }
+      }
+    },
+    "The MCP server axsim-mcp in the app bundle offers the same features to coding agents.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリに同梱の MCP サーバー axsim-mcp から、同じ機能をコーディングエージェントで使えます。"
+          }
+        }
+      }
+    },
+    "The Mac camera starts only while an app is using the camera.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アプリ利用時のみ Mac カメラを起動します。"
+          }
+        }
+      }
+    },
+    "The Storage tab shows UserDefaults, Keychain items, SwiftData, Core Data and SQLite databases. Launch the app with the inspector agent to read the Keychain, live UserDefaults, Realm and the current view controller.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「保存データ」タブで UserDefaults、キーチェーン、SwiftData、Core Data、SQLite を見られます。「Inject して起動」すると、キーチェーン、UserDefaults の今の値、Realm、今の画面の UIViewController も読めます。"
+          }
+        }
+      }
+    },
+    "The automatic checks found nothing on this screen. Still try the screen with VoiceOver and larger text.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動のチェックでは問題が見つかりませんでした。VoiceOver や大きな文字でも実際に操作して確かめてください。"
+          }
+        }
+      }
+    },
+    "The camera image reaches an app because a camera library is added to it when it starts.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラの映像は、アプリの起動時にカメラ用のライブラリが差し込まれることで反映されます。"
+          }
+        }
+      }
+    },
+    "The real VoiceOver is running in the simulator. The purple frame is its cursor.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの中で本物の VoiceOver が動いています。紫の枠がそのカーソルです。"
+          }
+        }
+      }
+    },
+    "Third-party software": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部のソフトウェア"
+          }
+        }
+      }
+    },
+    "This Mac": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac の現在地"
+          }
+        }
+      }
+    },
+    "This Mac has no camera. Connect a camera or an iPhone (Continuity Camera), or choose another source.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac にはカメラがありません。カメラか iPhone（連係カメラ）をつなぐか、ほかの映像を選んでください。"
+          }
+        }
+      }
+    },
+    "Tiles": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マス"
+          }
+        }
+      }
+    },
+    "Time per point (Ajimi)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地点ごとの秒数（Ajimi）"
+          }
+        }
+      }
+    },
+    "Tokyo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "東京"
+          }
+        }
+      }
+    },
+    "Traits": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トレイト"
+          }
+        }
+      }
+    },
+    "Tree": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ツリー"
+          }
+        }
+      }
+    },
+    "Turn left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左を向く"
+          }
+        }
+      }
+    },
+    "Turn on VoiceOver in Simulator in the panel on the right, then use the gesture buttons for flicks, double-taps, the two-finger scrub and the rotor.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右の列で「シミュレーターの VoiceOver」を入れると、フリック、ダブルタップ、2本指でこする、ローターをボタンで送れます。"
+          }
+        }
+      }
+    },
+    "Turn right": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右を向く"
+          }
+        }
+      }
+    },
+    "Turn the real VoiceOver in the simulator on or off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの本物の VoiceOver を入れる・切る"
+          }
+        }
+      }
+    },
+    "Turn the real VoiceOver in the simulator on or off. While it is on, gesture buttons appear below.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの本物の VoiceOver を入れる・切る。入れているあいだ、下にジェスチャーのボタンが出ます。"
+          }
+        }
+      }
+    },
+    "Typing to Simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターに入力中"
+          }
+        }
+      }
+    },
+    "Up to 8 simulators can be shown at once": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "並べられるのは最大 8 台までです"
+          }
+        }
+      }
+    },
+    "Update every": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新の間隔"
+          }
+        }
+      }
+    },
+    "Use This Location": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この場所にする"
+          }
+        }
+      }
+    },
+    "Use it from Cursor or Claude Code": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cursor や Claude Code から使う"
+          }
+        }
+      }
+    },
+    "Use the real VoiceOver": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本物の VoiceOver を使う"
+          }
+        }
+      }
+    },
+    "UserDefaults": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UserDefaults"
+          }
+        }
+      }
+    },
+    "Value": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値"
+          }
+        }
+      }
+    },
+    "Version %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "バージョン %@"
+          }
+        }
+      }
+    },
+    "Video": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動画"
+          }
+        }
+      }
+    },
+    "VoiceOver": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoiceOver"
+          }
+        }
+      }
+    },
+    "VoiceOver Bar": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げバー"
+          }
+        }
+      }
+    },
+    "VoiceOver Gestures": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoiceOver のジェスチャー"
+          }
+        }
+      }
+    },
+    "VoiceOver On": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "VoiceOver 動作中"
+          }
+        }
+      }
+    },
+    "VoiceOver in Simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの VoiceOver"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量"
+          }
+        }
+      }
+    },
+    "Volume Down": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量を下げる"
+          }
+        }
+      }
+    },
+    "Volume Up": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量を上げる"
+          }
+        }
+      }
+    },
+    "Volume, screenshots and screen recordings are in the panel on the right, and Home and Lock are below the screen. Files are saved to the Desktop.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量、スクリーンショット、画面の録画は右の列に、ホームとロックは画面の下にあります。ファイルはデスクトップに保存します。"
+          }
+        }
+      }
+    },
+    "Waiting for the simulator to finish booting…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの起動を待っています…"
+          }
+        }
+      }
+    },
+    "Walk": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "歩く"
+          }
+        }
+      }
+    },
+    "Warnings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "警告"
+          }
+        }
+      }
+    },
+    "What You Can Do": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "できること"
+          }
+        }
+      }
+    },
+    "What You Can Do with Ajimi": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajimi でできること"
+          }
+        }
+      }
+    },
+    "What we plan to work on. The order and the contents can change.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り組む予定のものです。順番や内容は変わることがあります。"
+          }
+        }
+      }
+    },
+    "White Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ホワイトポイント"
+          }
+        }
+      }
+    },
+    "Without Color": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カラー以外で区別"
+          }
+        }
+      }
+    },
+    "You can show up to %lld simulators at once.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターは最大 %lld 台まで並べられます。"
+          }
+        }
+      }
+    },
+    "Your Apps": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のアプリ"
+          }
+        }
+      }
+    },
+    "akidon0000 on GitHub": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub の akidon0000"
+          }
+        }
+      }
+    },
+    "Available": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用できる端末"
+          }
+        }
+      }
+    },
+    "Search": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検索"
+          }
+        }
+      }
+    },
+    "Simulator": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレータ"
+          }
+        }
+      }
+    },
+    "Duplicate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "複製"
+          }
+        }
+      }
+    },
+    "Delete…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除…"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除"
+          }
+        }
+      }
+    },
+    "Delete “%@”?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」を削除しますか？"
+          }
+        }
+      }
+    },
+    "The apps and data in this simulator will be deleted too. This can’t be undone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中のアプリとデータも消えます。元には戻せません。"
+          }
+        }
+      }
+    },
+    "%@ copy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ のコピー"
+          }
+        }
+      }
+    },
+    "Side Button": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サイドボタン"
+          }
+        }
+      }
+    },
+    "Action Button": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アクションボタン"
+          }
+        }
+      }
+    },
+    "Mute Switch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消音スイッチ"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開く"
+          }
+        }
+      }
+    },
+    "Close iPhone Duo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Duo を閉じる"
+          }
+        }
+      }
+    },
+    "Open iPhone Duo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Duo を開く"
+          }
+        }
+      }
+    },
+    "Open or close iPhone Duo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Duo を開閉する"
+          }
+        }
+      }
+    },
+    "Hinge Angle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開き具合"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

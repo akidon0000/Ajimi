@@ -153,7 +153,10 @@ extension ContentView {
         if let device = pane.selectedDevice {
             if device.isBooted, pane.stream != nil {
                 VStack(spacing: 0) {
-                    ScreenView(model: pane, onActivate: showsHeader ? { group.activate(pane) } : nil, isCompact: showsHeader)
+                    ScreenView(
+                        model: pane, onActivate: showsHeader ? { group.activate(pane) } : nil, isCompact: showsHeader,
+                        neighbors: group.panes.compactMap(\.profile?.scaleItem)
+                    )
                     DeviceButtonBar(model: pane)
                         .padding(.bottom, showsHeader ? 6 : 14)
                 }

@@ -4156,6 +4156,56 @@
           }
         }
       }
+    },
+    "Open": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開く"
+          }
+        }
+      }
+    },
+    "Close iPhone Duo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Duo を閉じる"
+          }
+        }
+      }
+    },
+    "Open iPhone Duo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Duo を開く"
+          }
+        }
+      }
+    },
+    "Open or close iPhone Duo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone Duo を開閉する"
+          }
+        }
+      }
+    },
+    "Hinge Angle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開き具合"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

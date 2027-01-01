@@ -27,13 +27,16 @@ extension AppModel {
                     if stream === self.stream {
                         self.frameDidChange()
                     }
+                    self.foldSignal.fire()
                     self.chooseDisplaySoon()
                 }
             }
         }
         standby = streams[1]
         stream = streams[0]
+        hingeMovedAt = .distantPast
         chooseDisplay()
+        matchHingeToDisplay()
     }
 
     private func attach(_ newStream: ScreenStream) {
@@ -72,6 +75,7 @@ extension AppModel {
             touch?.target(screenID: display.screenID, isSideways: display.isSideways)
         }
         if stream !== current {
+            matchHingeToDisplay()
             frameDidChange()
         }
     }

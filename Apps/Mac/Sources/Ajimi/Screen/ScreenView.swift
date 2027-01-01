@@ -18,7 +18,13 @@ struct ScreenView: View {
             let bounds = geometry.size.inset(by: isCompact ? 6 : (geometry.size.width < 500 ? 10 : 24))
             Group {
                 if let display = model.display, let item = model.profile?.scaleItem {
-                    framed(display, scale: DeviceScale.factor(for: item, among: neighbors, in: bounds))
+                    let scale = DeviceScale.factor(for: item, among: neighbors, in: bounds)
+                    if model.showsFold, let displays = model.profile?.displays {
+                        FoldingView(model: model, outer: displays[0], inner: displays[1], scale: scale, degrees: model.hingeAngle, onActivate: onActivate)
+                            .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
+                    } else {
+                        framed(display, scale: scale)
+                    }
                 } else {
                     plain(in: bounds)
                 }

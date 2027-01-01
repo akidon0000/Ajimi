@@ -115,6 +115,15 @@ final class AppModel: Identifiable {
     /// 折りたためる端末の、いま映していないほうの画面。
     @ObservationIgnored var standby: ScreenStream?
     @ObservationIgnored var displayCheck: Task<Void, Never>?
+    /// 折りたためる端末の開き具合（0 = 閉じる、180 = 開ききる）。
+    var hingeAngle = 0.0
+    /// 端末に最後に送った角度。
+    @ObservationIgnored var hingeSent = 0.0
+    @ObservationIgnored var hingeMovedAt = Date.distantPast
+    @ObservationIgnored var hingeSending: Task<Void, Never>?
+    @ObservationIgnored var hingeSwing: Task<Void, Never>?
+    /// 開閉の途中の姿に、両方の画面の更新を伝える。
+    @ObservationIgnored let foldSignal = FrameSignal()
     @ObservationIgnored var linkObserver: NSObjectProtocol?
     @ObservationIgnored var monitorTask: Task<Void, Never>?
     /// ツリーの取得が続けて失敗した回数。アプリの起動中など一時的な失敗では知らせない。

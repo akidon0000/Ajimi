@@ -11,6 +11,7 @@ enum MirroredInput {
     case keyUp(UInt64)
     case tapKey(UInt64)
     case volume(Int)
+    case hinge(Double)
 }
 
 extension AppModel {
@@ -49,6 +50,7 @@ extension AppModel {
         case .keyUp(let usage): keyUp(usage: usage)
         case .tapKey(let usage): tapKey(usage: usage)
         case .volume(let level): setVolume(to: level)
+        case .hinge(let degrees): applyHinge(degrees)
         }
     }
 }

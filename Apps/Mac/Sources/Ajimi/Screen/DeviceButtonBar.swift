@@ -21,6 +21,10 @@ struct DeviceButtonBar: View {
             ) {
                 Task { await model.toggleRecording() }
             }
+            if model.isFoldable {
+                Divider().frame(height: 18).padding(.horizontal, 4)
+                hinge
+            }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
@@ -30,6 +34,23 @@ struct DeviceButtonBar: View {
         .disabled(model.session == nil)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Device Buttons")
+    }
+
+    /// iPhone Duo の開閉。両端のボタンは、閉じきる、開ききる。
+    private var hinge: some View {
+        HStack(spacing: 0) {
+            item(title: "Close", symbol: "rectangle.portrait", help: "Close iPhone Duo") { model.swingHinge(to: 0) }
+            Slider(value: Binding(get: { model.hingeAngle }, set: { angle in
+                model.hingeSwing?.cancel()
+                model.setHinge(angle)
+            }), in: 0...180)
+                .controlSize(.small)
+                .frame(minWidth: 40, idealWidth: 96, maxWidth: 96)
+                .help("Open or close iPhone Duo")
+                .accessibilityLabel("Hinge Angle")
+                .accessibilityValue("\(Int(model.hingeAngle))°")
+            item(title: "Open", symbol: "rectangle.split.2x1", help: "Open iPhone Duo") { model.swingHinge(to: 180) }
+        }
     }
 
     private func item(

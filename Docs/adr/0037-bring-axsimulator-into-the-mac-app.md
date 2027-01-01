@@ -35,6 +35,7 @@ Ajimi は単体で AXSimulator と同じ使い方ができる想定だった。�
 - アプリと MCP は、xcode-select の先が壊れていても、/Applications の一番新しい使える Xcode を選ぶ。指の操作は引き続き Xcode 27 が要る。
 - AXSimulator の直しは自動では届かない。
 - ADR 0033 の「画面の部品は持ってこない」と、ADR 0036 の窓の構成（PR の一覧と端末だけ）は、この決定で置き換える。小皿の決定は残る。
+- iPhone Duo の開閉は、Device Hub のスライダーと同じ形（非公開）で角度を送る。途中の姿は Ajimi が立体で描く。厚みは Xcode が持つ立体モデルの実測（片側 約 5.2 mm）に合わせる。
 - コードが参照する AXSimulator の ADR 番号は、ax-simulator のリポジトリのもの。
 
 ## References（参考）

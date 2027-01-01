@@ -1,5 +1,6 @@
 // 動作確認用: セッションの URL（または ID）へつないで、画面の受信とフレームレートを測り、タップを送る。
-// 使い方: node scripts/probe.ts <セッション URL または ID> [--tap x,y] [--swipe x,y,x2,y2] [--text 文字列] [--home] [--out frame.jpg]
+// 使い方: node scripts/probe.ts <セッション URL または ID> [--tap x,y] [--swipe x,y,x2,y2] [--text 文字列] [--home] [--out frame.jpg] [--seconds 秒] [--wait 秒]
+// --wait は、測り終えても 1 枚も届いていないとき、最初の 1 枚を待つ上限
 import { writeFileSync } from "node:fs";
 import WebSocket from "ws";
 
@@ -48,13 +49,16 @@ ws.on("open", () => {
     const home = args.includes("--home");
     if (home) ws.send(JSON.stringify({ type: "button", name: "home" }));
   }, 2000);
-  setTimeout(() => {
-    const seconds = Math.max((Date.now() - startedAt) / 1000, 0.001);
+  const report = () => {
+    const seconds = Math.max((Date.now() - (startedAt || Date.now())) / 1000, 0.001);
     console.log(`受信 ${frames} 枚 / ${seconds.toFixed(1)} 秒 = ${(frames / seconds).toFixed(1)} fps、${Math.round(bytes / Math.max(frames, 1) / 1024)} KB/枚`);
     if (out && first) writeFileSync(out, first);
     ws.close();
     process.exit(frames > 0 ? 0 : 1);
-  }, Number(flag("--seconds") ?? 8) * 1000);
+  };
+  const deadline = Date.now() + Number(flag("--wait") ?? 0) * 1000;
+  const finish = () => (frames > 0 || Date.now() >= deadline ? report() : void setTimeout(finish, 500));
+  setTimeout(finish, Number(flag("--seconds") ?? 8) * 1000);
 });
 ws.on("error", (error) => {
   console.error("接続できない", error.message);

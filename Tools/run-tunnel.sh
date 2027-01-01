@@ -15,13 +15,16 @@ fi
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 cd "$REPO"
-export TUNNEL_TOKEN="$(cat "$TOKEN_FILE")"
+TUNNEL_TOKEN="$(cat "$TOKEN_FILE")"
+export TUNNEL_TOKEN
 export PUBLIC_URL="https://web-ios-simulator.akidon0000.com"
 # WebRTC の中継（TURN）。無ければ STUN だけで動く（ADR 0020）
 SECRETS_DIR="$(dirname "$TOKEN_FILE")"
 if [[ -r "$SECRETS_DIR/turn-key-id" && -r "$SECRETS_DIR/turn-api-token" ]]; then
-  export CLOUDFLARE_TURN_KEY_ID="$(cat "$SECRETS_DIR/turn-key-id")"
-  export CLOUDFLARE_TURN_API_TOKEN="$(cat "$SECRETS_DIR/turn-api-token")"
+  CLOUDFLARE_TURN_KEY_ID="$(cat "$SECRETS_DIR/turn-key-id")"
+  export CLOUDFLARE_TURN_KEY_ID
+  CLOUDFLARE_TURN_API_TOKEN="$(cat "$SECRETS_DIR/turn-api-token")"
+  export CLOUDFLARE_TURN_API_TOKEN
 fi
 export PORT=8788
 # PR ごとのプレビュー（ADR 0028）。アプリは GitHub Actions（.github/workflows/ajimi.yml）がビルドする（ADR 0039）

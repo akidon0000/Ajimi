@@ -33,6 +33,8 @@ export const config = {
   idleSeconds: number("IDLE_SECONDS", 60),
   /** この Mac に載せる端末の数。0 なら、受付だけをして、端末は別の Mac に任せる（ADR 0024） */
   maxSessions: number("MAX_SESSIONS", 1),
+  /** 端末 1 台の準備（消去、起動、アプリの導入）を待つ上限。遅い Mac で延ばす */
+  prepareSeconds: number("PREPARE_SECONDS", 300),
   /** Cloudflare の TURN（ADR 0020）。両方あれば使う。無ければ STUN だけ。 */
   turnKeyId: env.CLOUDFLARE_TURN_KEY_ID,
   turnApiToken: env.CLOUDFLARE_TURN_API_TOKEN,

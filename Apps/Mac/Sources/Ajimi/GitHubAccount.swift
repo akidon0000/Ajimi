@@ -11,6 +11,12 @@ final class GitHubAccount {
     private(set) var login = Login.none
     @ObservationIgnored private var cached: String?
 
+    /// `token` を渡すと、キーチェーンも gh も見ない（テスト用）
+    init(token: String? = nil) {
+        cached = token
+        if token != nil { login = .token }
+    }
+
     func token() async -> String? {
         if let cached { return cached }
         if let saved = Keychain.read() {

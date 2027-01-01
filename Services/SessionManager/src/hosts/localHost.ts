@@ -24,6 +24,8 @@ export type LocalHostOptions = {
   /** 貸したときに起動するアプリ */
   bundleId?: string;
   createPeer?: PeerFactory;
+  /** 1 回の準備を待つ上限 */
+  prepareTimeoutMs?: number;
   /** 端末とポートを、この Mac でこのプロセスだけが使うようにする名前。省くと確かめない（テスト用） */
   exclusive?: (slot: number) => string;
   /** Mac の状態の読み取り。省くと、いつも空いていることにする（テスト用） */
@@ -58,6 +60,7 @@ export class LocalHost implements DeviceHost {
       deviceName,
       deviceType: this.deviceType,
       appPath: options.app?.path,
+      prepareTimeoutMs: options.prepareTimeoutMs,
       onChange: () => this.onChange(),
     });
     this.unwatchApp = options.app?.watch?.(() => this.pool.appChanged());

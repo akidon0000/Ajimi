@@ -37,12 +37,15 @@ Git と PR の流れをまとめる。判断の理由は `Docs/adr/` にある�
 |---|---|
 | `Services/SimulatorAgent/` | `make agent` と `make test-agent`（Xcode の `swift` を使う。別の toolchain では通らない） |
 | `Services/SessionManager/`、`Apps/Web/`、`Packages/Protocol/` | `make test`（型とテスト。Node 24、pnpm 10） |
-| `Apps/Mac/` | `make test-mac` |
+| `Apps/Mac/` | `make test-mac`。画面の文言を変えたら `make check-translations` も |
+| 画面の読み取りや指の操作（`AXSimBridge`、`AXSimCore`、`SimBridge`） | `make smoke` と `make smoke-server`（本物の Simulator を使う。それぞれ 1〜2 分） |
 | 画面や操作の流れ | `make run` でデモ URL を出し、`node Services/SessionManager/scripts/probe.ts <URL> --tap x,y` で画面と操作が通ることを確かめる |
-| `Docs/`、`README.md` | 流すものはない。リンク切れとプレースホルダー（`{{...}}`）が残っていないことを目で確かめる |
+| `Docs/`、`README.md`、`Tools/ajimi-workflow.yml` | `make check-docs`（リンク切れ、無い ADR への参照、配る ajimi.yml のずれ） |
 | `.apm/` | `make apm` と `apm audit --ci`（`wiki-repo` の「スキルを足す・変える」） |
 
-PR と `main` への push では、CI（`.github/workflows/check.yml`）が `make test`、`make web`、`make agent`、`make test-agent` を流す。Mac アプリは CI では流さない。手元で確かめる。
+PR と `main` への push では、CI（`.github/workflows/check.yml`）が、本物の Simulator を使うもの以外を全部流す。Simulator を使う確認（`simulator.yml`）は、関係する所を変えた PR と、毎週月曜に流す。Apple が公開していない仕組みを使っているので、Xcode が変わって壊れたことに気づくため。
+
+テストは、壊れると利用者が困る流れに書く。足したら、対象のコードをわざと壊して、失敗することを確かめる。
 
 ### Pull Request
 

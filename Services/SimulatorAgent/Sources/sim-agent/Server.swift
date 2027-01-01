@@ -138,24 +138,24 @@ final class AgentServer {
         session = nil
     }
 
-    private func send(_ outgoing: Session.Outgoing, on connection: NWConnection) {
-        let data: Data
-        let opcode: NWProtocolWebSocket.Opcode
+    /// 送る中身。読む側は Services/SessionManager/src/hosts/frames.ts
+    static func encode(_ outgoing: Session.Outgoing) -> (data: Data, opcode: NWProtocolWebSocket.Opcode)? {
         switch outgoing {
         case .json(let object):
-            guard let encoded = try? JSONSerialization.data(withJSONObject: object) else { return }
-            data = encoded
-            opcode = .text
+            guard let encoded = try? JSONSerialization.data(withJSONObject: object) else { return nil }
+            return (encoded, .text)
         case .frame(let bytes):
-            data = Data([0]) + bytes
-            opcode = .binary
+            return (Data([0]) + bytes, .binary)
         case .video(let frame):
             var header = Data([1, frame.isKeyframe ? 1 : 0])
             var milliseconds = frame.timestampMs.bigEndian
             withUnsafeBytes(of: &milliseconds) { header.append(contentsOf: $0) }
-            data = header + frame.data
-            opcode = .binary
+            return (header + frame.data, .binary)
         }
+    }
+
+    private func send(_ outgoing: Session.Outgoing, on connection: NWConnection) {
+        guard let (data, opcode) = Self.encode(outgoing) else { return }
         let metadata = NWProtocolWebSocket.Metadata(opcode: opcode)
         let context = NWConnection.ContentContext(identifier: "message", metadata: [metadata])
         connection.send(content: data, contentContext: context, isComplete: true, completion: .contentProcessed { _ in })

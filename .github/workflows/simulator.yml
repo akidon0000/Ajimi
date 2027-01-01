@@ -1,0 +1,43 @@
+# 本物の Simulator で動かす確認。Apple が公開していない仕組みを使っているので、Xcode が変わって壊れたことに気づくために、毎週も流す。
+name: simulator
+
+on:
+  pull_request:
+    paths:
+      - Apps/Mac/Sources/AXSim*/**
+      - Apps/Sample/**
+      - Services/**
+      - Tools/smoke-*
+      - .github/workflows/simulator.yml
+  schedule:
+    # 月曜の朝 7 時（日本時間）
+    - cron: "0 22 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: simulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: make smoke
+
+  server:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24.15.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: make smoke-server

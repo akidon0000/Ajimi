@@ -13,7 +13,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  # 文書、シェルスクリプト、ワークフローの書き間違い
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: make check-docs
+      - run: shellcheck Tools/*.sh Labs/*/*.sh
+      - name: actionlint
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yml Tools/ajimi-workflow.yml
+
+  # ブラウザ用のサーバーと画面
+  server:
     # テストが macOS のコマンド（ditto、cp -c）を使う
     runs-on: macos-15
     timeout-minutes: 20
@@ -29,3 +41,20 @@ jobs:
       - run: make web
       - run: make agent
       - run: make test-agent
+
+  # Mac アプリ
+  mac:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test-mac
+      - run: make check-translations
+      - run: make mac
+      - name: 組み立てたアプリに、要るものが入っているか
+        run: |
+          app=Apps/Mac/.build/Ajimi.app/Contents
+          codesign --verify --strict Apps/Mac/.build/Ajimi.app
+          for file in MacOS/Ajimi MacOS/axsim-mcp Resources/AppIcon.icns Resources/ajimi-workflow.yml Resources/ja.lproj/Localizable.strings; do
+            test -s "$app/$file" || { echo "::error::$file が無い"; exit 1; }
+          done

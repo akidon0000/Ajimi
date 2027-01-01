@@ -41,10 +41,12 @@ step "Node $NODE_VERSION と pnpm $PNPM_VERSION"
 if command -v mise >/dev/null; then
   # .mise.toml の 2 つだけを入れる（mise install だけだと、全体の設定にある別の版まで入れようとする）
   mise install --yes "node@$NODE_VERSION" "pnpm@$PNPM_VERSION"
-  export PATH="$(mise where "node@$NODE_VERSION")/bin:$(mise where "pnpm@$PNPM_VERSION"):$PATH"
+  PATH="$(mise where "node@$NODE_VERSION")/bin:$(mise where "pnpm@$PNPM_VERSION"):$PATH"
+  export PATH
 else
   [[ "$(node --version 2>/dev/null)" == v24.* ]] || brew install node@24
-  export PATH="$(brew --prefix)/opt/node@24/bin:$PATH"
+  PATH="$(brew --prefix)/opt/node@24/bin:$PATH"
+  export PATH
   [[ "$(pnpm --version 2>/dev/null)" == 10.* ]] || npm install --global "pnpm@$PNPM_VERSION"
 fi
 [[ "$(node --version)" == v24.* ]] || fail "Node 24 にならない（$(node --version)）"

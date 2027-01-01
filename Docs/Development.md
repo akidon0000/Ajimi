@@ -24,7 +24,15 @@ make mac
 
 ## 確かめる
 
-変更したら `make test` で型とテストを確かめる。Mac アプリのテストは `make test-mac`。
+| コマンド | 確かめること |
+|---|---|
+| `make test-mac` | Mac アプリのテスト |
+| `make test` | サーバーとブラウザの画面の、型とテスト |
+| `make check-translations` | Mac アプリに、訳していない英語が残っていないか |
+| `make check-docs` | 文書のリンクと参照 |
+| `make smoke`、`make smoke-server` | 本物の Simulator で、読み取り、指の操作、画面の配信ができるか |
+
+PR を出すと、GitHub Actions が同じものを流す。本物の Simulator を使うものは、関係する所を変えたときと、毎週月曜に流す。
 
 Mac アプリは、MCP サーバーも同梱している。起動中の Simulator の読み上げ順や監査を、AI エージェントから扱える（[ADR 0037](adr/app/0037-bring-axsimulator-into-the-mac-app.md)）。次で登録する。
 

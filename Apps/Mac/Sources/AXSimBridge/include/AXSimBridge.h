@@ -95,6 +95,8 @@ typedef NS_ERROR_ENUM(AXSBErrorDomain, AXSBErrorCode) {
 - (BOOL)sendButtonUsagePage:(uint64_t)usagePage usageCode:(uint64_t)usageCode down:(BOOL)down error:(NSError **)error;
 /// キーボードのキー（HID の keyboard page 0x07 の usage code）。`down` が YES で押す、NO で離す。
 - (BOOL)sendKeyboardUsage:(uint64_t)usageCode down:(BOOL)down error:(NSError **)error;
+/// 折りたためる端末の開き具合（0 = 閉じる、180 = 開ききる）。Device Hub の開閉のスライダーと同じものを送る。
+- (BOOL)sendHingeAngle:(double)degrees error:(NSError **)error;
 - (void)invalidate;
 - (instancetype)init NS_UNAVAILABLE;
 @end

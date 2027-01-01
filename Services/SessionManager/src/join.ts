@@ -4,11 +4,11 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { cpus, totalmem } from "node:os";
 import { dirname } from "node:path";
-import { recommendedDevices } from "./balance.ts";
+import { messageOf } from "./shared/errors.ts";
+import { recommendedDevices } from "./hosts/balance.ts";
 import { config } from "./config.ts";
-import { HostLink, hostUrl } from "./hostLink.ts";
-import { LocalHost } from "./localHost.ts";
-import { readMachine } from "./machine.ts";
+import { createLocalHost } from "./createLocalHost.ts";
+import { HostLink, hostUrl } from "./hosts/hostLink.ts";
 
 const url = process.argv[2];
 const usage = (message: string): never => {
@@ -19,7 +19,7 @@ if (!url) usage("使い方: make join URL=<受付の URL>");
 try {
   hostUrl(url!);
 } catch (error) {
-  usage(error instanceof Error ? error.message : String(error));
+  usage(messageOf(error));
 }
 
 function loadKey(file: string): string {
@@ -33,9 +33,9 @@ function loadKey(file: string): string {
 const size = config.devices ?? recommendedDevices(cpus().length, totalmem() / 1024 ** 3);
 const host = (() => {
   try {
-    return new LocalHost({ ...config.localHost, size, readMachine });
+    return createLocalHost(config, size);
   } catch (error) {
-    return usage(error instanceof Error ? error.message : String(error));
+    return usage(messageOf(error));
   }
 })();
 const link = new HostLink({

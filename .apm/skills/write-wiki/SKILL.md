@@ -1,6 +1,6 @@
 ---
 name: write-wiki
-description: hidouzo で作業者が辿るパス、コマンド、ワークフローを wiki-* スキル（wiki-git、wiki-repo のジャンルごと）の節として書く、または直す。「手順を書いて」「wiki を更新して」「運用ドキュメントを更新して」などの依頼で使う。
+description: ajimi で作業者が辿るパス、コマンド、ワークフローを wiki-* スキル（wiki-git、wiki-repo のジャンルごと）の節として書く、または直す。「手順を書いて」「wiki を更新して」「運用ドキュメントを更新して」などの依頼で使う。
 ---
 
 # wiki-* の執筆

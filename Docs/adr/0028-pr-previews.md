@@ -43,5 +43,7 @@
 
 ## References
 
+- [ADR 0039](0039-build-previews-once-on-github-actions.md): アプリのビルドは、GitHub Actions に移した
 - [ADR 0023](0023-erase-and-prewarm-devices.md)
 - [ADR 0027](0027-build-the-app-in-a-separate-process.md)
+- 先に作った試作の PR の部分は、製品に入れたので 2027-01-01 に `Spikes/Motion` から消した。傾きとカメラの試作は残している。

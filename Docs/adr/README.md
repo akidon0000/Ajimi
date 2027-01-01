@@ -41,9 +41,15 @@
 | 0028 | PR ごとにアプリを自動ビルドし、`/pr/<番号>` からブラウザで試せるようにする | Accepted | `make previews`。PR ごとに `.app` だけ保管し、`MAX_SESSIONS` 台の端末を使い回す。マージで削除 | [0028-pr-previews.md](0028-pr-previews.md) |
 | 0029 | PR プレビューの GitHub 連携を GitHub App で行い、Webhook と Check Run を使う | Accepted | Manifest で自前 App を作成し、Installation Token・Webhook 即時検知・Check Run・Bot コメントで動かす | [0029-integrate-pr-previews-with-github-app.md](0029-integrate-pr-previews-with-github-app.md) |
 | 0030 | 公開した画面の前に Cloudflare Access のログインを置き、受付でもトークンを確かめる | Accepted | `ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` で有効になる。Webhook、`make join`、health だけはログインなし | [0030-require-cloudflare-access-login.md](0030-require-cloudflare-access-login.md) |
-| 0031 | 製品とリポジトリの名前を Hidouzo にする | Accepted | 公開 URL、端末の名前、`@wis/` などの内部の名前は残す | [0031-name-the-product-hidouzo.md](0031-name-the-product-hidouzo.md) |
+| 0031 | 製品とリポジトリの名前を Hidouzo にする | Superseded（0035） | 公開 URL、端末の名前、`@wis/` などの内部の名前は残す | [0031-name-the-product-hidouzo.md](0031-name-the-product-hidouzo.md) |
 | 0032 | PR のアプリを、Mac アプリで手元の Simulator に開けるようにする | Accepted | `/pr/<番号>/mac` が 1 回限りの鍵を出し、`hidouzo://` で開く。受け取りの `/api/mac/app` は Access の外に置く | [0032-open-pr-builds-on-the-local-simulator.md](0032-open-pr-builds-on-the-local-simulator.md) |
 | 0033 | Mac アプリの窓の中に、AXSimulator の部品で Simulator の画面を出す | Accepted | `ax-simulator` の `AXSimCore` を取り込む。出せないときは Device Hub を開く。公開の前に `ax-simulator` の公開か切り出しが要る | [0033-show-the-simulator-inside-the-mac-app.md](0033-show-the-simulator-inside-the-mac-app.md) |
+| 0034 | Session Manager を責務ごとに分け、依存の向きを一方向にする | Accepted | 入口 → HTTP → 機能 → 共通の部品。設定は値だけを持ち、部品は入口が組み立てる | [0034-separate-session-manager-by-responsibility.md](0034-separate-session-manager-by-responsibility.md) |
+| 0035 | 製品とリポジトリの名前を Ajimi に変える | Accepted | 0031 を置き換える。同名のライブラリとは別のものであることを README に書く | [0035-rename-the-product-ajimi.md](0035-rename-the-product-ajimi.md) |
+| 0036 | Mac アプリは、開いている途中を小皿で見せ、窓を PR と端末だけにする | Accepted | 皿の中身が満ちて進み具合を表す。窓はアプリが動いてから出す | [0036-show-a-filling-dish-while-opening.md](0036-show-a-filling-dish-while-opening.md) |
+| 0037 | AXSimulator をこのリポジトリに取り込み、Mac アプリを単体で同じように使えるようにする | Accepted | ax-simulator の画面、土台、MCP を Apps/Mac に写す。見た目も同じにする | [0037-bring-axsimulator-into-the-mac-app.md](0037-bring-axsimulator-into-the-mac-app.md) |
+| 0038 | Mac アプリは、PR のアプリを GitHub から直接受け取る | Accepted | GitHub Actions の成果物を使い、サーバーと Cloudflare を通らない。一覧は開いている PR だけ | [0038-hand-over-pr-builds-through-github.md](0038-hand-over-pr-builds-through-github.md) |
+| 0039 | PR のアプリは GitHub Actions で 1 回だけビルドし、ブラウザと Mac で同じものを使う | Accepted | Session Manager は成果物を受け取るだけにする。0028 のビルドの部分を置き換える | [0039-build-previews-once-on-github-actions.md](0039-build-previews-once-on-github-actions.md) |
 
 ### 状態
 

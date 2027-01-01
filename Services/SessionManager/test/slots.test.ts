@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import type { AgentClient } from "../src/agent.ts";
-import { SlotPool } from "../src/slots.ts";
+import type { AgentClient } from "../src/hosts/agent.ts";
+import { SlotPool } from "../src/hosts/slots.ts";
 import { FakeAgent, tick } from "./fakes.ts";
 
 async function setup(t: TestContext, size = 1) {

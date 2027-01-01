@@ -1,6 +1,9 @@
-.PHONY: bootstrap setup install agent web run tunnel join app previews mac dev typecheck
+.PHONY: bootstrap setup install agent web run tunnel join app previews mac dev typecheck test test-agent test-mac
 
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
+# どれかがビルド済みのものより新しければ、起動の前に作り直す。pull しただけで古いまま動かないようにする。
+AGENT_SOURCES := Services/SimulatorAgent/Package.swift $(shell find Services/SimulatorAgent/Sources -type f -not -name '.*')
+WEB_SOURCES := $(addprefix Apps/Web/,index.html package.json tsconfig.json vite.config.ts) pnpm-lock.yaml $(shell find Apps/Web/src Apps/Web/public Packages/Protocol/src -type f -not -name '.*')
 
 # Node 24 と pnpm 10 を PATH の先頭に置く（mise か Homebrew の node@24。どちらも無ければ PATH のまま）。
 TOOL_BINS := $(wildcard $(HOME)/.local/share/mise/installs/node/24.*/bin $(HOME)/.local/share/mise/installs/pnpm/10.* /opt/homebrew/opt/node@24/bin)
@@ -48,12 +51,12 @@ join: $(AGENT_BIN)
 app:
 	@node Services/SessionManager/src/updateApp.ts
 
-# 開いている PR ごとにアプリをビルドして置いておき、/pr/<番号> でブラウザから試せるようにする（ADR 0028）。
-# 例: make previews PR_REPO=owner/name PR_DIR=Apps/Sample PR_COMMENT=1 PUBLIC_URL=https://mac-mini.example.ts.net:8447
+# 開いている PR のアプリを GitHub Actions から受け取り、/pr/<番号> でブラウザから試せるようにする（ADR 0028、0039）。
+# 例: make previews PR_REPO=owner/name PR_COMMENT=1 PUBLIC_URL=https://mac-mini.example.ts.net:8447
 previews: $(AGENT_BIN) Apps/Web/dist/index.html
 	caffeinate -dimsu node Services/SessionManager/src/main.ts
 
-# Mac アプリ（hidouzo:// のリンクから、PR のアプリを手元の Simulator で開く。ADR 0032）をビルドする。
+# Mac アプリ（ajimi:// のリンクから、PR のアプリを手元の Simulator で開く。ADR 0032）をビルドする。
 mac:
 	Tools/build-mac.sh
 
@@ -64,8 +67,23 @@ dev:
 typecheck:
 	pnpm -r typecheck
 
-$(AGENT_BIN):
-	$(MAKE) agent
+# 型とテスト。CI（.github/workflows/check.yml）も同じものを流す。
+test: typecheck
+	pnpm -r test
 
-Apps/Web/dist/index.html:
+# sim-agent のテスト。Simulator は動かさない。
+test-agent:
+	cd Services/SimulatorAgent && /usr/bin/xcrun swift test
+
+# Mac アプリのテスト。Xcode 27 が要るので、CI では流さない。
+test-mac:
+	cd Apps/Mac && /usr/bin/xcrun swift test
+
+# 中身が変わらないと出力の時刻も変わらないことがあるので、touch する
+$(AGENT_BIN): $(AGENT_SOURCES)
+	$(MAKE) agent
+	touch $@
+
+Apps/Web/dist/index.html: $(WEB_SOURCES)
 	$(MAKE) web
+	touch $@

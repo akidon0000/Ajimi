@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MacOpenResult } from "@wis/protocol";
-import { publicApi } from "../services/api";
+import { publicApi, reasonOf } from "../services/api";
 
 const pollMs = 2000;
 
-/** Mac の Simulator で開くページ（/pr/<番号>/mac）。Mac アプリを hidouzo:// で起動する。端末は割り当てない（ADR 0032） */
+/** Mac の Simulator で開くページ（/pr/<番号>/mac）。Mac アプリを ajimi:// で起動する。端末は割り当てない（ADR 0032） */
 export function MacPage({ number }: { number: number }) {
   const [result, setResult] = useState<MacOpenResult | null>(null);
   const [error, setError] = useState("");
@@ -21,7 +21,7 @@ export function MacPage({ number }: { number: number }) {
       if (next.kind === "ready") window.location.href = next.url;
       if (next.kind === "building") timer.current = setTimeout(() => void open(), pollMs);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(reasonOf(e));
     }
   }, [number]);
 
@@ -42,11 +42,13 @@ export function MacPage({ number }: { number: number }) {
       {isMac && !error && (
         <p>
           {result?.kind === "ready"
-            ? "Hidouzo アプリを開いています。確認が出たら「開く」を押してください。"
+            ? "Ajimi アプリを開いています。確認が出たら「開く」を押してください。"
             : result?.kind === "building"
               ? "ビルドが終わるのを待っています。終わると自動で開きます。"
               : result?.kind === "failed"
                 ? "この PR はビルドに失敗しました。"
+                : result?.kind === "expired"
+                  ? "ビルドの保存期限が切れました。ビルドし直すと、また開けます。"
                 : "準備しています…"}
         </p>
       )}
@@ -54,9 +56,10 @@ export function MacPage({ number }: { number: number }) {
       {error && <p className="error">{error}</p>}
       <div className="row">
         {isMac && (result?.kind === "ready" || error) && <button onClick={() => void open()}>もう一度開く</button>}
+        {(result?.kind === "failed" || result?.kind === "expired") && preview?.buildUrl && <a className="button" href={preview.buildUrl}>GitHub でビルドし直す</a>}
         <a className="button" href={`/pr/${number}`}>ブラウザで試す</a>
       </div>
-      {isMac && <p className="muted small">何も起きないときは、この Mac に Hidouzo アプリが入っていません。Xcode も要ります。</p>}
+      {isMac && <p className="muted small">何も起きないときは、この Mac に Ajimi アプリが入っていません。Xcode も要ります。</p>}
     </div>
   );
 }

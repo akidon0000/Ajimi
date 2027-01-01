@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cloudflareTurn } from "../src/ice.ts";
+import { cloudflareTurn } from "../src/sessions/ice.ts";
 
 test("Cloudflare の API を叩いて、iceServers をそのまま返す", async () => {
   const calls: { url: string; init: RequestInit }[] = [];

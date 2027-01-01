@@ -1,17 +1,23 @@
-import { AccessVerifier } from "./access.ts";
+import { messageOf } from "./shared/errors.ts";
+import { AccessVerifier, loadAccessFromEnv } from "./http/access.ts";
 import { config } from "./config.ts";
-import { createHttpServer } from "./http.ts";
-import { cloudflareTurn, stunOnly } from "./ice.ts";
-import { Fleet } from "./fleet.ts";
-import { GitHubAppStore } from "./githubApp.ts";
-import { HostGateway } from "./hostGateway.ts";
-import { HostRegistry } from "./hostRegistry.ts";
-import { LocalHost } from "./localHost.ts";
-import { readMachine } from "./machine.ts";
-import { PrService } from "./prService.ts";
-import { SessionManager } from "./sessions.ts";
-import { Stats } from "./stats.ts";
-import { startNamedTunnel, startQuickTunnel } from "./tunnel.ts";
+import { createLocalHost } from "./createLocalHost.ts";
+import { createHttpServer } from "./http/http.ts";
+import { cloudflareTurn, stunOnly } from "./sessions/ice.ts";
+import { Fleet } from "./hosts/fleet.ts";
+import { GitHubApp } from "./github/app.ts";
+import { connectPullRequests } from "./github/connect.ts";
+import { loadGitHubAppFromEnv } from "./github/credentials.ts";
+import { HostGateway } from "./hosts/hostGateway.ts";
+import { HostRegistry } from "./hosts/hostRegistry.ts";
+import { PrService } from "./previews/prService.ts";
+import { SessionManager } from "./sessions/sessions.ts";
+import { Stats } from "./sessions/stats.ts";
+import { startNamedTunnel, startQuickTunnel } from "./http/tunnel.ts";
+
+// 組で要る設定の片方だけを渡していたら、何も始めずに止まる
+const access = loadAccessFromEnv();
+const githubAppCredentials = loadGitHubAppFromEnv();
 
 const stats = new Stats(config.statsFile);
 let publicUrl = config.publicUrl ?? `http://localhost:${config.port}`;
@@ -22,24 +28,24 @@ const sessions = new SessionManager(fleet, () => publicUrl, {
   iceServers: config.turnKeyId && config.turnApiToken ? cloudflareTurn({ keyId: config.turnKeyId, apiToken: config.turnApiToken }) : stunOnly,
   stats,
 });
-if (config.maxSessions > 0) fleet.add(new LocalHost({ ...config.localHost, size: config.maxSessions, readMachine }).start());
+if (config.maxSessions > 0) fleet.add(createLocalHost(config, config.maxSessions).start());
 const registry = new HostRegistry(config.hostsFile);
 const gateway = new HostGateway({ fleet, registry, deviceType: config.deviceType });
 gateway.setPaused("local", registry.isPaused("local"));
-const githubApp = new GitHubAppStore({
+const githubApp = new GitHubApp({
   filePath: config.githubAppFile,
   publicUrl: () => publicUrl,
-  envCredentials: config.githubAppEnv,
+  envCredentials: githubAppCredentials,
 });
 const prService = config.previews
   ? new PrService({
       ...config.previews,
       sessions,
       publicUrl: () => publicUrl,
-      githubApp,
+      github: connectPullRequests({ repo: config.previews.repo, app: githubApp, comment: config.previews.comment }),
     })
   : undefined;
-const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService, githubApp, access: config.access && new AccessVerifier(config.access) });
+const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService, githubApp, access: access && new AccessVerifier(access) });
 
 await new Promise<void>((done) => server.listen(config.port, "127.0.0.1", done));
 console.log(`Session Manager: http://127.0.0.1:${config.port}`);
@@ -58,14 +64,14 @@ if (config.tunnel) {
     }
   } catch (error) {
     // トンネルが張れなくても、同じネットワークからは使える。URL はローカルのままにして続ける。
-    console.warn(`警告: 外部公開のトンネルを張れなかった。${error instanceof Error ? error.message : error}`);
+    console.warn(`警告: 外部公開のトンネルを張れなかった。${messageOf(error)}`);
     console.warn(`      このまま ${publicUrl} で動かす（同じネットワークからのみ）`);
   }
 }
 
 console.log(
-  config.access
-    ? `ログイン: Cloudflare Access（${config.access.issuer}）。この Mac からも ${publicUrl} で開く`
+  access
+    ? `ログイン: Cloudflare Access（${access.issuer}）。この Mac からも ${publicUrl} で開く`
     : "ログイン: なし（URL を知っている人は誰でも使える。Docs/Setup.md の「ログインした人だけに見せる」）",
 );
 console.log(`管理画面: ${publicUrl}/#admin=${config.adminToken}`);

@@ -1,21 +1,22 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { MacOpenResult } from "@wis/protocol";
-import { AccessVerifier } from "../src/access.ts";
-import { Fleet } from "../src/fleet.ts";
-import { HostGateway } from "../src/hostGateway.ts";
-import { HostRegistry } from "../src/hostRegistry.ts";
-import { createHttpServer } from "../src/http.ts";
-import { MacApps } from "../src/macApps.ts";
-import type { PullRequest } from "../src/previews.ts";
-import { PrService } from "../src/prService.ts";
-import { SessionManager } from "../src/sessions.ts";
-import { Stats } from "../src/stats.ts";
+import { AccessVerifier } from "../src/http/access.ts";
+import { Fleet } from "../src/hosts/fleet.ts";
+import { HostGateway } from "../src/hosts/hostGateway.ts";
+import { HostRegistry } from "../src/hosts/hostRegistry.ts";
+import { createHttpServer } from "../src/http/http.ts";
+import { MacApps } from "../src/previews/macApps.ts";
+import type { PullRequest } from "../src/github/pullRequests.ts";
+import { PrService } from "../src/previews/prService.ts";
+import { SessionManager } from "../src/sessions/sessions.ts";
+import { Stats } from "../src/sessions/stats.ts";
+import { fakeGitHub } from "./fakes.ts";
 
 test("引き換えの鍵は 1 回だけ、期限の中でだけ使える", () => {
   let now = 0;
@@ -40,14 +41,7 @@ async function start(t: { after: (fn: () => void) => void }, access?: AccessVeri
     storeDir: join(root, "store"),
     sessions,
     publicUrl: () => "https://preview.example/",
-    list: async () => open,
-    build: async (pr) => {
-      const app = join(root, "My App.app");
-      mkdirSync(app, { recursive: true });
-      writeFileSync(join(app, "Info.plist"), pr.sha);
-      return { path: app, commit: pr.sha };
-    },
-    writeComment: async (_number, body) => void comments.push(body),
+    github: fakeGitHub({ open: () => open, onComment: (_number, body) => void comments.push(body) }),
   });
   const gateway = new HostGateway({ fleet, registry: new HostRegistry(), deviceType: "iPhone 17 Pro" });
   const server = createHttpServer({ sessions, fleet, gateway, adminToken: "secret", webDir: "/nonexistent", join: false, stats: new Stats(), prService, access });
@@ -73,7 +67,7 @@ test("Mac で開くリンクから、ビルド済みのアプリをそのまま�
   const opened = await issue();
   assert.equal(opened.kind, "ready");
   const url = new URL((opened as { url: string }).url);
-  assert.equal(url.protocol, "hidouzo:");
+  assert.equal(url.protocol, "ajimi:");
   assert.equal(url.searchParams.get("server"), "https://preview.example");
   assert.equal(url.searchParams.get("pr"), "10");
   assert.equal(url.searchParams.get("title"), "ヘッダーを直す");
@@ -87,7 +81,7 @@ test("Mac で開くリンクから、ビルド済みのアプリをそのまま�
   assert.equal(response.headers.get("content-length"), String(body.length));
   writeFileSync(zip, body);
   execFileSync("/usr/bin/ditto", ["-x", "-k", zip, join(root, "out")]);
-  assert.equal(readFileSync(join(root, "out/My App.app/Info.plist"), "utf8"), "1111111a");
+  assert.equal(readFileSync(join(root, "out/My App.app/Info.plist"), "utf8"), "build 10");
   assert.equal(sessions.list().length, 0, "ブラウザ用の端末は割り当てない");
 
   assert.equal((await download(base, token)).status, 401, "同じ鍵は 2 回使えない");
@@ -96,8 +90,8 @@ test("Mac で開くリンクから、ビルド済みのアプリをそのまま�
   const both = await Promise.all([issue(), issue()]);
   assert.deepEqual(await Promise.all(both.map(async (r) => (await download(base, tokenOf(r))).status)), [200, 200], "同時でも受け取れる");
 
-  assert.match(comments[0]!, /\(https:\/\/preview\.example\/pr\/10\)/);
-  assert.match(comments[0]!, /\(https:\/\/preview\.example\/pr\/10\/mac\)/);
+  assert.match(comments[0]!, /href="https:\/\/preview\.example\/pr\/10"/);
+  assert.match(comments[0]!, /href="https:\/\/preview\.example\/pr\/10\/mac"/);
 
   const stale = tokenOf(await issue());
   await close();

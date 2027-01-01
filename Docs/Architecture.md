@@ -211,7 +211,7 @@ CREATED → STARTING → READY → CONNECTED → DISCONNECTED → TERMINATED
 最初の実装（PoC）のあとの構成。実際の中身は README を見る。フォルダ名は [ADR 0003](adr/0003-name-folders-in-upper-camel-case.md) に従い、大文字で始める。
 
 ```text
-hidouzo/
+ajimi/
 ├── Apps/
 │   └── Web/                 # React + TypeScript
 ├── Services/

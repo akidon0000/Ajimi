@@ -1,21 +1,24 @@
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { PrListResponse, PrOpenResult } from "@wis/protocol";
-import type { AgentClient } from "../src/agent.ts";
-import { Fleet } from "../src/fleet.ts";
-import { HostGateway } from "../src/hostGateway.ts";
-import { HostRegistry } from "../src/hostRegistry.ts";
-import { createHttpServer } from "../src/http.ts";
-import { LocalHost } from "../src/localHost.ts";
-import { Previews, type PullRequest } from "../src/previews.ts";
-import { PrService, sanitizeError } from "../src/prService.ts";
-import { SessionManager } from "../src/sessions.ts";
-import { Stats } from "../src/stats.ts";
-import { FakeAgent, tick } from "./fakes.ts";
+import type { AgentClient } from "../src/hosts/agent.ts";
+import { Fleet } from "../src/hosts/fleet.ts";
+import { HostGateway } from "../src/hosts/hostGateway.ts";
+import { HostRegistry } from "../src/hosts/hostRegistry.ts";
+import { createHttpServer } from "../src/http/http.ts";
+import { LocalHost } from "../src/hosts/localHost.ts";
+import { findBuild, type ApiBuilds } from "../src/github/builds.ts";
+import type { PullRequest } from "../src/github/pullRequests.ts";
+import { Previews, UnusableBuildError } from "../src/previews/previews.ts";
+import { PrService } from "../src/previews/prService.ts";
+import { receiveBuild } from "../src/previews/receiveBuild.ts";
+import { SessionManager } from "../src/sessions/sessions.ts";
+import { Stats } from "../src/sessions/stats.ts";
+import { FakeAgent, fakeBuild, fakeGitHub, tick, writeArtifact } from "./fakes.ts";
 
 function fakeApp(dir: string, name: string): string {
   const app = join(dir, `${name}.app`);
@@ -24,46 +27,156 @@ function fakeApp(dir: string, name: string): string {
   return app;
 }
 
-test("PR ごとにビルドして置き、マージで消し、100 件まで上限を守れる", async (t) => {
+/** 受け取った成果物の番号を記録する Previews */
+function makePreviews(t: { after: (fn: () => void) => void }, options: { open: () => PullRequest[]; builds: () => ApiBuilds; keep?: number; now?: () => number; fail?: () => Error | undefined }) {
   const root = mkdtempSync(join(tmpdir(), "wis-previews-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const built: number[] = [];
-  let open: PullRequest[] = [
-    { number: 1, title: "A", branch: "a", sha: "aaaaaaa1", updatedAt: "2026-12-30T01:00:00Z" },
-    { number: 2, title: "B", branch: "b", sha: "bbbbbbb1", updatedAt: "2026-12-30T02:00:00Z" },
-  ];
-  const previews = new Previews({
-    directory: join(root, "prs"),
-    keep: 2,
-    list: async () => open,
-    build: async (pr) => {
-      built.push(pr.number);
-      return { path: fakeApp(root, `pr-${pr.number}-${pr.sha}`), commit: pr.sha };
-    },
-  });
+  const received: number[] = [];
+  const changes: string[] = [];
+  const create = () =>
+    new Previews({
+      directory: join(root, "prs"),
+      keep: options.keep,
+      now: options.now,
+      list: async () => options.open(),
+      builds: async () => (pr) => findBuild(pr, options.builds()),
+      receive: async (id, use) => {
+        const error = options.fail?.();
+        if (error) throw error;
+        received.push(id);
+        use(fakeApp(root, `build-${id}`));
+      },
+      onChanged: ({ number, state }) => void changes.push(`${number} ${state}`),
+    });
+  const sync = async (previews: Previews) => {
+    await previews.sync();
+    await previews.idle();
+  };
+  return { create, sync, received, changes };
+}
 
-  await previews.sync();
-  await previews.idle();
-  assert.deepEqual(built, [2, 1], "最近更新された PR から順にビルドする");
+const merge = (...items: ApiBuilds[]): ApiBuilds => ({ runs: items.flatMap((item) => item.runs), artifacts: items.flatMap((item) => item.artifacts) });
+const prA: PullRequest = { number: 1, title: "A", branch: "a", sha: "aaaaaaa1", updatedAt: "2026-12-30T01:00:00Z" };
+const prB: PullRequest = { number: 2, title: "B", branch: "b", sha: "bbbbbbb1", updatedAt: "2026-12-30T02:00:00Z" };
+const prC: PullRequest = { number: 3, title: "C", branch: "c", sha: "ccccccc1", updatedAt: "2026-12-30T03:00:00Z" };
+
+test("PR ごとに GitHub のビルドを受け取って置き、マージで消し、上限を守る", async (t) => {
+  let open = [prA, prB];
+  const { create, sync, received, changes } = makePreviews(t, { open: () => open, builds: () => merge(fakeBuild(prA, 11), fakeBuild(prB, 12), fakeBuild(prC, 13)), keep: 2 });
+  const previews = create();
+  await sync(previews);
+  assert.deepEqual(received, [12, 11], "最近更新された PR から順に受け取る");
   assert.equal(previews.get(1)?.state, "ready");
-  assert.equal(previews.get(2)?.state, "ready");
+  assert.equal(previews.get(1)?.builtSubject, "A を直す");
+  assert.equal(previews.get(1)?.expiresAt, "2099-01-15T07:58:53Z");
+
+  changes.length = 0;
+  await sync(previews);
+  assert.deepEqual([received.length, changes], [2, []], "変わっていなければ、受け取り直さず、知らせない");
+
+  const restarted = create();
+  await sync(restarted);
+  assert.equal(received.length, 2, "起動し直しても、受け取り直さない");
+  assert.equal(restarted.get(1)?.builtSubject, "A を直す");
   const app1 = previews.get(1)!.path!;
   assert.equal(existsSync(app1), true);
 
-  // 上限（keep=2）を超えた PR が来たら古いほうを asleep にして消す
-  open = [...open, { number: 3, title: "C", branch: "c", sha: "ccccccc1", updatedAt: "2026-12-30T03:00:00Z" }];
-  await previews.sync();
-  await previews.idle();
+  // 上限（keep=2）を超えた PR が来たら、古いほうを消す。開こうとしたら、また受け取る
+  open = [prA, prB, prC];
+  await sync(previews);
   assert.equal(previews.get(1)?.state, "asleep");
   assert.equal(existsSync(app1), false);
   assert.equal(previews.get(3)?.state, "ready");
+  await sync(previews);
+  previews.request(1);
+  await previews.idle();
+  assert.equal(previews.get(1)?.state, "ready");
+  assert.equal(previews.get(2)?.state, "asleep");
 
-  // PR #3 が閉じたらアプリも消える
+  // 閉じたらアプリも消える
   const app3 = previews.get(3)!.path!;
-  open = open.filter((pr) => pr.number !== 3);
-  await previews.sync();
+  open = [prA, prB];
+  await sync(previews);
   assert.equal(previews.get(3), undefined);
   assert.equal(existsSync(app3), false);
+});
+
+test("ビルドし直している間は前のビルドを開け、終わると入れ替わる。期限が切れると消える", async (t) => {
+  let builds = fakeBuild(prA, 11, { artifact: { expires_at: "2027-01-15T00:00:00Z" } });
+  let now = Date.parse("2027-01-10T00:00:00Z");
+  const { create, sync, received } = makePreviews(t, { open: () => [prA], builds: () => builds, now: () => now });
+  const previews = create();
+  await sync(previews);
+  const first = previews.get(1)!.path!;
+
+  builds = { ...builds, runs: [{ ...builds.runs[0]!, status: "in_progress", conclusion: null }] };
+  await sync(previews);
+  assert.equal(previews.get(1)?.state, "building");
+  assert.equal(existsSync(first), true);
+
+  builds = merge(builds, fakeBuild(prA, 20, { artifact: { expires_at: "2027-01-24T00:00:00Z" } }));
+  await sync(previews);
+  assert.deepEqual(received, [11, 20]);
+  assert.equal(previews.get(1)?.state, "ready");
+  assert.equal(previews.get(1)?.expiresAt, "2027-01-24T00:00:00Z");
+  assert.equal(existsSync(first), false);
+
+  now = Date.parse("2027-01-24T00:00:01Z");
+  await sync(previews);
+  assert.equal(previews.get(1)?.state, "expired");
+  assert.equal(previews.get(1)?.path, undefined);
+  assert.equal(previews.get(1)?.builtSha, prA.sha);
+  const restarted = create();
+  await sync(restarted);
+  assert.equal(restarted.get(1)?.state, "expired", "起動し直しても、期限切れのまま");
+  assert.equal(restarted.get(1)?.builtSubject, "A を直す");
+});
+
+test("ビルドの失敗、まだ始まっていない PR、受け取りの失敗を見分ける", async (t) => {
+  let builds: ApiBuilds = { runs: [], artifacts: [] };
+  let error: Error | undefined;
+  const { create, sync, received } = makePreviews(t, { open: () => [prA], builds: () => builds, fail: () => error });
+  const previews = create();
+  await sync(previews);
+  assert.equal(previews.get(1)?.state, "waiting");
+
+  builds = fakeBuild(prA, 11, { run: { conclusion: "failure" }, artifact: null });
+  await sync(previews);
+  assert.equal(previews.get(1)?.state, "failed");
+  assert.equal(previews.get(1)?.failedSubject, "A を直す");
+  assert.equal(previews.get(1)?.buildUrl, "https://github.com/owner/repo/actions/runs/11");
+
+  builds = fakeBuild(prA, 12);
+  error = new Error("通信が切れた");
+  await sync(previews);
+  assert.equal(previews.get(1)?.state, "building", "通信の失敗は、ビルドの失敗にしない");
+  error = new UnusableBuildError(".app が無い");
+  await sync(previews);
+  assert.equal(previews.get(1)?.error, ".app が無い");
+  error = undefined;
+  await sync(previews);
+  assert.deepEqual([previews.get(1)?.state, received], ["failed", []], "使えない成果物は、受け取り直さない");
+
+  builds = merge(builds, fakeBuild(prA, 13));
+  await sync(previews);
+  assert.equal(previews.get(1)?.state, "ready");
+});
+
+test("フォーク、別のブランチ、前のコミットのビルドと取り違えない", () => {
+  const fork = fakeBuild(prA, 11, { run: { head_repository: { id: 2 } }, artifact: { workflow_run: { repository_id: 1, head_repository_id: 2, head_branch: "a", head_sha: prA.sha } } });
+  const others = merge(fork, fakeBuild({ ...prA, branch: "other" }, 12), fakeBuild({ ...prA, sha: "aaaaaaa0" }, 13));
+  assert.deepEqual(findBuild(prA, others), { state: "none", url: undefined, subject: undefined, artifact: undefined });
+  assert.equal(findBuild(prA, merge(others, fakeBuild(prA, 14))).artifact?.id, 14);
+});
+
+test("受け取った成果物にアプリが無ければ、使えないと知らせ、受け取ったものを残さない", async (t) => {
+  const root = mkdtempSync(join(tmpdir(), "wis-receive-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  let content = "";
+  await receiveBuild(root, async (file) => writeArtifact(file, "中身"), (app) => void (content = readFileSync(join(app, "Info.plist"), "utf8")));
+  assert.equal(content, "中身");
+  await assert.rejects(receiveBuild(root, async (file) => writeFileSync(file, "壊れた zip"), () => assert.fail()), UnusableBuildError);
+  assert.deepEqual(readdirSync(root), []);
 });
 
 test("HTTP API から PR を開いてセッションを取得でき、別の PR への切り替え・クローズ時の終了も動く", async (t) => {
@@ -85,11 +198,7 @@ test("HTTP API から PR を開いてセッションを取得でき、別の PR 
     storeDir: join(root, "store"),
     sessions,
     publicUrl: () => "https://preview.example",
-    list: async () => open,
-    build: async (pr) => ({ path: fakeApp(root, `app-${pr.number}`), commit: pr.sha }),
-    writeComment: async (number, body) => {
-      comments.push({ number, body });
-    },
+    github: fakeGitHub({ open: () => open, onComment: (number, body) => void comments.push({ number, body }) }),
   });
 
   const server = createHttpServer({ sessions, fleet, gateway, adminToken: "secret", webDir: "/nonexistent", join: false, stats: new Stats(), prService });
@@ -136,13 +245,6 @@ test("HTTP API から PR を開いてセッションを取得でき、別の PR 
   await tick();
   assert.equal(sessions.get(opened11.session.id)?.state, "TERMINATED");
   assert.equal((await fetch(`${base}/api/prs/11`)).status, 404);
-  assert.equal(comments.some((c) => c.number === 11 && c.body.includes("消しました")), true);
+  assert.equal(comments.some((c) => c.number === 11 && c.body.includes("ごちそうさまでした")), true);
   assert.equal(comments.some((c) => c.number === 10 && c.body.includes("https://preview.example/pr/10")), true);
-});
-
-test("ビルドのエラー文からこの Mac のフォルダ名を隠す", () => {
-  const cleaned = sanitizeError("エラー\n/Users/someone/foo/repository/Apps/Sample/Main.swift:10: error: boom\n全部のログ: /tmp/secret.log");
-  assert.equal(cleaned.includes("/repository/"), false);
-  assert.equal(cleaned.includes("全部のログ"), false);
-  assert.equal(cleaned.includes("Apps/Sample/Main.swift:10"), true);
 });

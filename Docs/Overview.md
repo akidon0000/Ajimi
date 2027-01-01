@@ -32,40 +32,62 @@ flowchart LR
 | Session Manager | `Services/SessionManager/` | セッションの作成・状態・終了、URL とトークン、トンネルの起動、静的ファイルの配信 | [0004](adr/0004-split-agent-and-session-manager.md) |
 | sim-agent | `Services/SimulatorAgent/` | 端末の起動、アプリの導入、画面を JPEG にして送る、入力の注入 | [0004](adr/0004-split-agent-and-session-manager.md)、[0005](adr/0005-stream-jpeg-over-websocket-first.md) |
 | SimBridge | `Services/SimulatorAgent/Sources/SimBridge/` | 画面の取得（IOSurface）、タッチ・キーの注入（dtuhidd）、アクセシビリティ | [0006](adr/0006-vendor-the-simulator-bridge.md) |
-| Mac アプリ | `Apps/Mac/` | `hidouzo://` のリンクから PR の `.app` を受け取り、手元の Simulator で動かして、窓の中に画面を出す | [0032](adr/0032-open-pr-builds-on-the-local-simulator.md)、[0033](adr/0033-show-the-simulator-inside-the-mac-app.md) |
+| Mac アプリ | `Apps/Mac/` | `ajimi://` のリンクから PR の `.app` を受け取り、手元の Simulator で動かして、窓の中に画面を出す | [0032](adr/0032-open-pr-builds-on-the-local-simulator.md)、[0033](adr/0033-show-the-simulator-inside-the-mac-app.md)、[0036](adr/0036-show-a-filling-dish-while-opening.md) |
 | cloudflared | Homebrew で入れる | `TUNNEL=1` のとき、https の公開 URL を作る | [0010](adr/0010-publish-with-cloudflare-quick-tunnel.md) |
 
 ファイルの分け方は次のとおり。
 
 | 部品 | ファイル | 受け持ち |
 |---|---|---|
-| Session Manager | `main.ts` | 部品の組み立てと起動の順番 |
-| | `config.ts` | 環境変数の読み込み |
-| | `http.ts` | API、WebSocket の受け口、静的ファイル |
-| | `sessions.ts` | セッションの状態、待機列、タイマー、JPEG の配信 |
-| | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
-| | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
-| | `localHost.ts` | 同じ Mac の端末。sim-agent と WebRTC の送信を束ねる |
-| | `deviceLocks.ts` | 同じ Mac の別のプロセスと、端末やポートが重ならないようにする |
-| | `latestFrame.ts` | 遅い相手に、途中の画面を捨てて最後の 1 枚を届ける |
-| | `machine.ts` | CPU、メモリ、電池の状態の読み取り |
-| | `updateApp.ts`、`appBuilder.ts` | `make app` と PR ビルド。GitHub からの取得とビルド |
-| | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
-| | `previews.ts`、`prService.ts` | PR ごとの自動ビルドと `.app` の保管、Webhook 反映、`/pr/<番号>` からの割り当て |
-| | `macApps.ts` | Mac アプリに渡す 1 回限りの鍵と zip（ADR 0032） |
+| Session Manager（入口） | `main.ts` | 受付の組み立てと起動の順番 |
+| | `join.ts` | `make join`。別の Mac の端末を受付に貸す |
+| | `updateApp.ts` | `make app`。ビルドして、端末に入れるアプリを切り替える |
+| | `config.ts`、`createLocalHost.ts` | 環境変数の読み込み（値だけ）と、そこからのこの Mac の端末の組み立て |
+| `http/` | `http.ts` | HTTP と WebSocket の受け口。誰が呼べるかを確かめて振り分ける |
+| | `routes.ts`、`router.ts` | API の一覧と、URL との照合。「誰でも」「ログイン」「管理者」の別は一覧の `access` に書く |
+| | `httpMessages.ts`、`webFiles.ts`、`manifestPage.ts` | 要求の読み取りと応答、Web クライアントのファイル、GitHub App を作ったあとのページ |
 | | `access.ts` | Cloudflare Access のログインの確認（ADR 0030） |
-| | `githubApp.ts`、`github.ts` | GitHub App 認証（JWT / Installation Token）、Manifest 自動作成、Webhook 署名検証、Check Run・PR コメント |
-| | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
-| | `join.ts`、`hostLink.ts` | `make join` の側。受付につなぎ、命令どおりに端末を貸す |
-| | `slots.ts` | 端末の状態。返却された端末の消去と準備、貸し出し |
-| | `agent.ts` | sim-agent の起動と接続 |
 | | `tunnel.ts` | cloudflared の起動と、つながるまでの待ち |
+| `sessions/` | `sessions.ts` | セッションの状態とタイマー |
+| | `waitingList.ts` | 端末を待つ人の列（ADR 0014） |
+| | `viewers.ts`、`viewerMessages.ts` | 見ている人への配信（JPEG と WebRTC）と、届いた入力の検証 |
+| | `ice.ts`、`stats.ts` | STUN と TURN の取得（ADR 0020）、訪問と利用の集計（ADR 0021） |
+| `hosts/` | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
+| | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
+| | `localHost.ts`、`slots.ts` | 同じ Mac の端末。状態、消去と準備、貸し出し |
+| | `agent.ts`、`frames.ts`、`peer.ts` | sim-agent の起動と接続、届いた画面の解析、WebRTC の送信 |
+| | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
+| | `hostLink.ts`、`hostProtocol.ts` | 貸す側の Mac から受付への接続と、両者の取り決め |
+| | `deviceLocks.ts`、`machine.ts` | 別のプロセスと端末やポートが重ならないための排他、CPU・メモリ・電池の状態 |
+| `previews/` | `previews.ts`、`receiveBuild.ts`、`prService.ts` | GitHub Actions がビルドした PR の `.app` の受け取りと保管、Webhook 反映、`/pr/<番号>` からの割り当て |
+| | `previewMessages.ts` | PR のコメント、Check Run、画面に出す文言 |
+| | `macApps.ts` | Mac アプリに渡す 1 回限りの鍵と zip（ADR 0032） |
+| `apps/` | `buildWorkspace.ts`、`appBuilder.ts` | ブランチの取得とビルド。`make app` が使う |
+| | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
+| `github/` | `connect.ts` など | GitHub とのやり取り。GitHub App（`appPullRequests.ts`）と `gh`（`ghPullRequests.ts`）を選ぶ。資格情報、App の作成、REST API、Webhook の署名検証 |
+| `shared/` | `errors.ts`、`files.ts` | 利用者に返すエラー、途中で落ちても壊れない保存 |
+| | `fileLock.ts`、`latestFrame.ts` | 番号を書いたファイルでの排他、遅い相手に最後の 1 枚だけを届ける送信 |
 | sim-agent | `Server.swift` | Session Manager との WebSocket |
 | | `DevicePreparer.swift` | 端末の消去、起動、アプリの導入、落ち着くまでの待ち |
 | | `Session.swift` | アプリの起動、画面と入力の開始と停止 |
 | | `DeviceCatalog.swift` | 専用端末の作成、英語キーボードの設定 |
 | | `FrameStream.swift` | 画面の間引きと JPEG |
 | | `InputInjector.swift` | タッチ、ボタン、キー、文字入力 |
+
+Session Manager のフォルダの間は、次の向きにだけ依存する（[ADR 0034](adr/0034-separate-session-manager-by-responsibility.md)）。`test/architecture.test.ts` が確かめる。`shared/` はどこからでも使い、入口はどれでも使う。
+
+```mermaid
+flowchart LR
+  IN["入口"] --> HTTP["http/"]
+  HTTP --> PV["previews/"]
+  HTTP --> SE["sessions/"]
+  HTTP --> GH["github/"]
+  HTTP --> HO["hosts/"]
+  PV --> SE
+  PV --> GH
+  PV --> AP["apps/"]
+  SE --> HO
+```
 
 ## 複数の Mac
 
@@ -75,7 +97,7 @@ flowchart LR
 flowchart LR
   P["参加者のブラウザ"]
   subgraph S["受付の Mac（make tunnel）"]
-    SM["sessions.ts<br/>セッション・待機列"] --> FL["fleet.ts / balance.ts<br/>貸す Mac を選ぶ"]
+    SM["sessions.ts<br/>セッションの状態"] --> FL["fleet.ts / balance.ts<br/>貸す Mac を選ぶ"]
     FL --> LH["localHost.ts<br/>この Mac の端末"]
     FL --> RH["remoteHost.ts<br/>別の Mac の写し"]
   end

@@ -4,10 +4,12 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { repositoryUrl, updateApp } from "../src/appBuilder.ts";
-import { AppStore, type AppSource } from "../src/appStore.ts";
-import type { AgentClient } from "../src/agent.ts";
-import { LocalHost } from "../src/localHost.ts";
+import { repositoryUrl, updateApp, buildBranch } from "../src/apps/appBuilder.ts";
+import { AppStore } from "../src/apps/appStore.ts";
+import type { AppSource } from "../src/apps/buildWorkspace.ts";
+import type { AgentClient } from "../src/hosts/agent.ts";
+import { LocalHost } from "../src/hosts/localHost.ts";
+import { BuildError } from "../src/shared/errors.ts";
 import { FakeAgent, tick } from "./fakes.ts";
 
 /** xcodebuild の代わり。渡された引数を残し、プロジェクトの隣の message.txt を入れた .app を作る */
@@ -69,6 +71,13 @@ test("ブランチの先頭を取ってきてビルドし、今のアプリに�
   assert.deepEqual(store.source(), { ...source, scheme: "Sample" });
 });
 
+test("ビルドの結果に、コミットの件名が入る。本文は入れない", async (t) => {
+  const { root, store, source, push } = setup(t);
+  const commit = push("一覧を直す\n\n本文");
+  const result = await buildBranch({ workspace: store, source, xcodebuild: [join(root, "xcodebuild")] }, ({ commit, subject }) => ({ commit, subject }));
+  assert.deepEqual(result, { commit, subject: "一覧を直す" });
+});
+
 test("push したあとにもう一度更新すると、新しいアプリになる。別の場所に置き、前のアプリは壊さない", async (t) => {
   const { store, push, update, message } = setup(t);
   push("one");
@@ -113,7 +122,7 @@ test("ビルドに失敗したら、理由を出し、前のアプリと登録�
   await update();
   const before = store.current();
   push("broken");
-  await assert.rejects(update(), /cannot find 'x' in scope/);
+  await assert.rejects(update(), (error) => error instanceof BuildError && error.subject === "broken" && /cannot find 'x' in scope/.test(error.message));
   assert.deepEqual(store.current(), before);
   assert.equal(message(), "one");
 });

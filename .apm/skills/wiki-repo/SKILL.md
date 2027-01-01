@@ -1,6 +1,6 @@
 ---
 name: wiki-repo
-description: hidouzo のリポジトリの構成、フォルダの名前の付け方、ADR と手順を更新する基準、Agent Skills（apm）の足し方と名前の付け方、確かめられていない事項（要確認）。構成を変える、フォルダを足す、スキルを足す・名前を変える、ドキュメントを更新するときに読む。
+description: ajimi のリポジトリの構成、フォルダの名前の付け方、ADR と手順を更新する基準、Agent Skills（apm）の足し方と名前の付け方、確かめられていない事項（要確認）。構成を変える、フォルダを足す、スキルを足す・名前を変える、ドキュメントを更新するときに読む。
 ---
 
 # wiki-repo
@@ -19,10 +19,14 @@ description: hidouzo のリポジトリの構成、フォルダの名前の付�
 | 設計書 | `Docs/Architecture.md` | 基本設計書（Version 0.1） |
 | 説明資料 | `Docs/Overview.md` など | 実装の構成図、通信の流れ、状態遷移（Mermaid） |
 | 構築の手順 | `Docs/Setup.md` | 新しい Mac に入れてデモ URL を出すまで |
+| 進み具合 | `Docs/milestones/` | マイルストーンとタスク |
+| 設計と計画 | `Docs/specs/`、`Docs/plans/` | 機能ごとの設計書と実装の計画。書いた時点の記録で、実装に合わせて直さない |
 | 道具 | `Tools/` | `bootstrap.sh`（`make bootstrap`）など、構築と運用のスクリプト |
 | Simulator Agent | `Services/SimulatorAgent/` | Swift。画面・入力・Simulator の操作 |
-| Session Manager | `Services/SessionManager/` | Node。HTTP、セッション、トンネル |
+| Session Manager | `Services/SessionManager/` | Node。HTTP、セッション、トンネル。フォルダの間の依存の向きは ADR 0034 |
 | Web クライアント | `Apps/Web/` | React + TypeScript |
+| Mac アプリ | `Apps/Mac/` | SwiftUI。PR のアプリを手元の Simulator で開く |
+| サンプルアプリ | `Apps/Sample/` | SwiftUI。PR プレビューで触ってもらうアプリ |
 | メッセージの型 | `Packages/Protocol/` | Agent・Manager・ブラウザで共有 |
 | 試作 | `Spikes/` | 確かめるためのコード。製品のコードからは使わない。使い方と結果は、それぞれの `README.md` |
 | 意思決定 | `Docs/adr/` | 長く残る判断と理由 |
@@ -88,7 +92,7 @@ PR を作る前に [auto-create-documentation](../auto-create-documentation/SKIL
 | `apm.lock.yaml` | 解決済みの版と、生成したファイルの記録。コミットする |
 | `.agents/`、`.claude/`、`.cursor/`、`.codex/` など | `apm install` が生成する。Git 管理外（`.gitignore`） |
 
-ほかのリポジトリからは、`apm.yml` の `dependencies.apm` に `akidon0000/hidouzo/.apm/skills/<名前>#<コミット>` と書いて取り込む。
+ほかのリポジトリからは、`apm.yml` の `dependencies.apm` に `akidon0000/ajimi/.apm/skills/<名前>#<コミット>` と書いて取り込む。
 
 ### 命名の決まり
 

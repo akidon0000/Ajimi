@@ -20,6 +20,7 @@ let package = Package(
                 .linkedFramework("IOSurface")
             ]
         ),
-        .executableTarget(name: "sim-agent", dependencies: ["SimBridge"], path: "Sources/sim-agent")
+        .executableTarget(name: "sim-agent", dependencies: ["SimBridge"], path: "Sources/sim-agent"),
+        .testTarget(name: "sim-agentTests", dependencies: ["sim-agent"], path: "Tests/sim-agentTests")
     ]
 )

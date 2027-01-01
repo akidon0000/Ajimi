@@ -2,14 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>ja</string>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ja</string>
+	</array>
 	<key>CFBundleExecutable</key>
-	<string>Hidouzo</string>
+	<string>Ajimi</string>
 	<key>CFBundleIdentifier</key>
-	<string>dev.akidon0000.hidouzo</string>
+	<string>dev.akidon0000.ajimi</string>
 	<key>CFBundleName</key>
-	<string>Hidouzo</string>
+	<string>Ajimi</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -22,12 +29,20 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>dev.akidon0000.hidouzo</string>
+			<string>dev.akidon0000.ajimi</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>hidouzo</string>
+				<string>ajimi</string>
 			</array>
 		</dict>
 	</array>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>スクリーンショットと録画を、デスクトップに保存します。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>シミュレーターのカメラに流す、Mac のカメラの映像を読むために使います。</string>
+	<key>NSLocationUsageDescription</key>
+	<string>シミュレーターの位置情報に、この Mac の現在地を使うために読みます。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>シミュレーターの位置情報に、この Mac の現在地を使うために読みます。</string>
 </dict>
 </plist>

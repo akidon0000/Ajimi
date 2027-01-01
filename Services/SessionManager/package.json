@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/main.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test test/*.test.ts"
+    "test": "node --import ./test/logToStderr.ts --test test/*.test.ts"
   },
   "dependencies": {
     "@wis/protocol": "workspace:*",

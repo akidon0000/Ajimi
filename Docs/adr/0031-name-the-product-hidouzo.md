@@ -1,6 +1,6 @@
 ---
 title: "製品とリポジトリの名前を Hidouzo にする"
-status: Accepted
+status: Superseded
 proposed: 2026-12-31
 accepted: 2026-12-31
 supersedes:
@@ -41,4 +41,5 @@ supersedes:
 
 ## References（参考）
 
+- [ADR 0035](0035-rename-the-product-ajimi.md): この決定を置き換えた
 - [ADR 0029](0029-integrate-pr-previews-with-github-app.md): Check Run と Bot コメント

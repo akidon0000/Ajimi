@@ -9,15 +9,15 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import WebSocket from "ws";
 import type { JoinResult, SlotState } from "@wis/protocol";
-import type { AgentClient } from "../src/agent.ts";
-import { Fleet } from "../src/fleet.ts";
-import { HostGateway } from "../src/hostGateway.ts";
-import { HostLink, hostUrl } from "../src/hostLink.ts";
-import { HostRegistry } from "../src/hostRegistry.ts";
-import { LocalHost } from "../src/localHost.ts";
-import type { PeerEvents, ViewerPeerLike } from "../src/peer.ts";
-import { RemoteHost } from "../src/remoteHost.ts";
-import { SessionManager } from "../src/sessions.ts";
+import type { AgentClient } from "../src/hosts/agent.ts";
+import { Fleet } from "../src/hosts/fleet.ts";
+import { HostGateway } from "../src/hosts/hostGateway.ts";
+import { HostLink, hostUrl } from "../src/hosts/hostLink.ts";
+import { HostRegistry } from "../src/hosts/hostRegistry.ts";
+import { LocalHost } from "../src/hosts/localHost.ts";
+import type { PeerEvents, ViewerPeerLike } from "../src/hosts/peer.ts";
+import { RemoteHost } from "../src/hosts/remoteHost.ts";
+import { SessionManager } from "../src/sessions/sessions.ts";
 import { FakeAgent, FakeViewer } from "./fakes.ts";
 
 const deviceType = "iPhone 17 Pro";
@@ -139,7 +139,7 @@ test("見る人がいない間と、WebRTC が流れている間は、JPEG を�
   agent.reply({ type: "ready", udid: "u" });
   agent.handlers.onFrame({ kind: "jpeg", jpeg: Buffer.from([1]) });
   await until(() => sessions.get(id)!.state === "READY", "ready");
-  assert.equal(sessions.get(id)!.lastFrame, undefined);
+  assert.equal(sessions.get(id)!.viewers.hasFrame, false);
 
   const viewer = view(sessions, id);
   await until(() => viewer.jpegs().length === 1, "見る人が来たら、最新の 1 枚");

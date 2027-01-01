@@ -40,7 +40,7 @@ export type AgentCommand =
   /** 映像と入力を止める。端末の消去は prepare で行う */
   | { type: "stop" }
   | { type: "ping" }
-  /** H.264 を出すか。WebRTC の閲覧者がいる間だけ true（ADR 0021） */
+  /** H.264 を出すか。WebRTC の閲覧者がいる間だけ true（ADR 0020） */
   | { type: "video"; enabled: boolean }
   /** 次のフレームをキーフレームにする。画面が止まっていても、今の画面を 1 枚出す */
   | { type: "keyframe" };
@@ -169,8 +169,12 @@ export type HostInfo = {
   machine: MachineStatus;
 };
 
-/** 開いている PR 1 件のプレビュー状態（ADR 0028） */
-export type PrPreviewState = "waiting" | "building" | "ready" | "failed" | "asleep";
+/**
+ * 開いている PR 1 件のプレビュー状態（ADR 0028、0039）。
+ * waiting: GitHub Actions がまだ始まっていない、building: ビルド中か受け取り中、
+ * expired: GitHub の保存期限が切れた、asleep: 置く数の上限を超えたので、開くときに受け取る
+ */
+export type PrPreviewState = "waiting" | "building" | "ready" | "failed" | "expired" | "asleep";
 
 /** GET /api/prs、GET /api/prs/:number で返す PR 1 件の状態 */
 export type PrPreviewInfo = {
@@ -181,7 +185,10 @@ export type PrPreviewInfo = {
   updatedAt: string;
   state: PrPreviewState;
   builtSha?: string;
-  builtAt?: string;
+  /** ビルドが消える日時 */
+  expiresAt?: string;
+  /** GitHub Actions の画面。ビルドし直せる */
+  buildUrl?: string;
   error?: string;
 };
 
@@ -201,12 +208,14 @@ export type PrOpenResult =
   | { kind: "session"; session: SessionInfo; preview: PrPreviewInfo }
   | { kind: "waiting"; ticket: string; ahead: number; preview: PrPreviewInfo }
   | { kind: "building"; preview: PrPreviewInfo }
+  | { kind: "expired"; preview: PrPreviewInfo }
   | { kind: "failed"; preview: PrPreviewInfo };
 
-/** POST /api/prs/:number/mac の結果。url は Mac アプリを開く hidouzo:// のリンク（1 回だけ、5 分以内に使える。ADR 0032） */
+/** POST /api/prs/:number/mac の結果。url は Mac アプリを開く ajimi:// のリンク（1 回だけ、5 分以内に使える。ADR 0032） */
 export type MacOpenResult =
   | { kind: "ready"; url: string; preview: PrPreviewInfo }
   | { kind: "building"; preview: PrPreviewInfo }
+  | { kind: "expired"; preview: PrPreviewInfo }
   | { kind: "failed"; preview: PrPreviewInfo };
 
 /** GET /api/github/app（管理トークンが要る）。秘密鍵や Webhook Secret は含めない（ADR 0029） */

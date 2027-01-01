@@ -15,9 +15,17 @@ final class PaneGroup {
     }
 
     /// 設定（ダークモード、文字サイズ、アクセシビリティ、位置情報、カメラ、音量、表示のスイッチ）を、並べた全画面に同じ値で入れるか。
+    /// 入れたときは、まず、いま選んでいる画面の設定にほかの画面を揃える。
     var syncsSettings = false {
-        didSet { installSettingsPeers() }
+        didSet {
+            installSettingsPeers()
+            guard syncsSettings != oldValue else { return }
+            settingsAdoption?.cancel()
+            settingsAdoption = syncsSettings ? Task { await adoptActiveSettings() } : nil
+        }
     }
+
+    @ObservationIgnored private var settingsAdoption: Task<Void, Never>?
 
     @ObservationIgnored private var isForwarding = false
 
@@ -40,6 +48,18 @@ final class PaneGroup {
     private func installSettingsPeers() {
         for pane in panes {
             pane.settingsPeers = syncsSettings ? { [weak self] in self?.panes ?? [] } : nil
+        }
+    }
+
+    private func adoptActiveSettings() async {
+        let source = active
+        guard source.session != nil else { return }
+        await source.loadAccessibilityState()
+        await source.loadContentSize()
+        await withTaskGroup(of: Void.self) { tasks in
+            for pane in panes where pane !== source {
+                tasks.addTask { await pane.adoptSettings(of: source) }
+            }
         }
     }
 

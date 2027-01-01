@@ -31,7 +31,7 @@ extension ContentView {
             }
             .toggleStyle(.switch)
             .controlSize(.small)
-            .help("Apply setting changes (dark mode, text size, accessibility, location, camera, volume) to every simulator in the view")
+            .help("Copy the selected simulator’s settings (dark mode, text size, accessibility, location, camera, volume) to every simulator in the view, and keep later changes in sync")
             Spacer()
         }
         .padding(.horizontal, 14)

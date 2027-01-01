@@ -347,12 +347,12 @@
         }
       }
     },
-    "Apply setting changes (dark mode, text size, accessibility, location, camera, volume) to every simulator in the view": {
+    "Copy the selected simulator’s settings (dark mode, text size, accessibility, location, camera, volume) to every simulator in the view, and keep later changes in sync": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定の変更（ダークモード、文字サイズ、アクセシビリティ、位置情報、カメラ、音量）を、並べた全部のシミュレーターに入れます"
+            "value": "選んでいるシミュレーターの設定（ダークモード、文字サイズ、アクセシビリティ、位置情報、カメラ、音量）にほかを揃え、このあとの変更も全部に入れます"
           }
         }
       }

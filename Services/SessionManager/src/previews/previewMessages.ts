@@ -34,11 +34,11 @@ function button(image: string, label: string, url: string): string {
 }
 
 /** ビルドが終わったときのコメント。途中の状態では書かない */
-export function commentFor(preview: Preview, link: string): string | undefined {
+export function commentFor(preview: Preview, link: string, repository: string): string | undefined {
   if (preview.state === "ready") {
     return [
       `${button("browser", "ブラウザで味見", link)} ${button("mac", "Mac アプリで味見", `${link}/mac`)}`,
-      `<sub><code>${short(preview.builtSha!)}</code> ・ Mac アプリで味見するには Xcode も要ります</sub>`,
+      `<sub><a href="https://github.com/${repository}/commit/${preview.builtSha}"><code>${short(preview.builtSha!)}</code></a> ・ Mac アプリで味見するには Xcode も要ります</sub>`,
     ].join("\n\n");
   }
   if (preview.state === "failed") return `⚠️ \`${short(preview.sha)}\` をビルドできませんでした。\n\n${codeBlock(sanitizeError(preview.error!))}`;

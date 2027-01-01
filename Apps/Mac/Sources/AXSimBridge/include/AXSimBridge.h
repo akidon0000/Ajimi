@@ -89,8 +89,8 @@ typedef NS_ERROR_ENUM(AXSBErrorDomain, AXSBErrorCode) {
 - (void)waitUntilSent;
 /// 送信は内部のキューに積んで順に送るので、呼び出し側は止まらない。
 /// 指の位置は画面に対する 0〜1 の割合。`eventType` は 0 = 触れる、1 = 動かす、2 = 離す。
-/// `hasPointTwo` が YES なら 2 本目の指も送る。`edge` は画面の端からのジェスチャー（0 = なし）。
-- (BOOL)sendTouchPointOne:(CGPoint)pointOne pointTwo:(CGPoint)pointTwo hasPointTwo:(BOOL)hasPointTwo eventType:(uint64_t)eventType edge:(uint64_t)edge error:(NSError **)error;
+/// `hasPointTwo` が YES なら 2 本目の指も送る。`edge` は画面の端からのジェスチャー（0 = なし）。`screenID` は触る画面の番号（1 = 主画面）。
+- (BOOL)sendTouchPointOne:(CGPoint)pointOne pointTwo:(CGPoint)pointTwo hasPointTwo:(BOOL)hasPointTwo eventType:(uint64_t)eventType edge:(uint64_t)edge screenID:(uint64_t)screenID error:(NSError **)error;
 /// HID の usage page と usage code のボタン。`down` が YES で押す、NO で離す。
 - (BOOL)sendButtonUsagePage:(uint64_t)usagePage usageCode:(uint64_t)usageCode down:(BOOL)down error:(NSError **)error;
 /// キーボードのキー（HID の keyboard page 0x07 の usage code）。`down` が YES で押す、NO で離す。

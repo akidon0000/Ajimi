@@ -42,6 +42,9 @@ extension AppModel {
         if let size = snapshot?.screenSize, size.width > 0, size.height > 0 {
             return size
         }
+        if let display {
+            return display.pointSize
+        }
         let pixels = stream?.pixelSize ?? .zero
         return pixels.width > 0 ? CGSize(width: pixels.width / 3, height: pixels.height / 3) : CGSize(width: 402, height: 874)
     }
@@ -281,7 +284,7 @@ extension AppModel {
         guard let device = selectedDevice else { return }
         let url = Self.captureURL(prefix: "Ajimi", device: device, extension: "png")
         do {
-            try await simctl.screenshot(udid: device.udid, to: url)
+            try await simctl.screenshot(udid: device.udid, display: captureDisplay, to: url)
             notice = String(localized: "Saved screenshot to \(url.lastPathComponent) on the Desktop")
             NSWorkspace.shared.activateFileViewerSelecting([url])
         } catch {
@@ -304,7 +307,7 @@ extension AppModel {
         guard let device = selectedDevice else { return }
         let url = Self.captureURL(prefix: "Ajimi", device: device, extension: "mp4")
         do {
-            recording = try simctl.startRecording(udid: device.udid, to: url)
+            recording = try simctl.startRecording(udid: device.udid, display: captureDisplay, to: url)
             notice = String(localized: "Recording… press the button again to stop")
         } catch {
             errorMessage = error.localizedDescription

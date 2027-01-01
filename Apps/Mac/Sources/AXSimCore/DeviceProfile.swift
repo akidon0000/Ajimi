@@ -8,14 +8,37 @@ public struct DeviceProfile: Equatable, Sendable {
         public var scale: CGFloat
         /// 1 インチあたりの画素。
         public var pixelsPerInch: CGFloat
-        /// 角の丸みの半径（ポイント）。
-        public var corners: Corners
+        /// simctl で指定する、画面の番号。
+        public var screenID: Int
+        /// 角の丸みの半径（ポイント）。描かれる向きのまま。
+        public var nativeCorners: Corners
         public var chrome: DeviceChrome?
-        /// 描かれる向き。270 なら、時計回りに 90 度回すと正しい向きになる。
-        public var nativeRotation: Int
+        /// 横倒しに描かれるか。枠の絵も横倒しのものが入っている。
+        public var isSideways: Bool
 
-        public var pointSize: CGSize {
+        public var nativePointSize: CGSize {
             CGSize(width: pixelSize.width / scale, height: pixelSize.height / scale)
+        }
+
+        public var sidewaysScreen: SidewaysScreen? {
+            isSideways ? SidewaysScreen(nativeSize: nativePointSize) : nil
+        }
+
+        /// 正しい向きの大きさ（ポイント）。
+        public var pointSize: CGSize {
+            sidewaysScreen?.size ?? nativePointSize
+        }
+
+        public var corners: Corners {
+            guard isSideways else { return nativeCorners }
+            let native = nativeCorners
+            return Corners(topLeft: native.bottomLeft, topRight: native.topLeft, bottomLeft: native.bottomRight, bottomRight: native.topRight)
+        }
+
+        /// 画面の外側の、枠の太さ。
+        public var insets: DeviceChrome.Insets {
+            guard let native = chrome?.insets else { return .zero }
+            return isSideways ? .init(top: native.left, left: native.bottom, bottom: native.right, right: native.top) : native
         }
 
         public var pointsPerInch: CGFloat {
@@ -24,8 +47,7 @@ public struct DeviceProfile: Equatable, Sendable {
 
         /// 枠まで含めた大きさ（ポイント）。
         public var bodySize: CGSize {
-            let insets = chrome?.insets ?? .zero
-            return CGSize(width: pointSize.width + insets.left + insets.right, height: pointSize.height + insets.top + insets.bottom)
+            CGSize(width: pointSize.width + insets.left + insets.right, height: pointSize.height + insets.top + insets.bottom)
         }
     }
 
@@ -58,7 +80,7 @@ public struct DeviceProfile: Equatable, Sendable {
         guard let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
               let capabilities = plist["capabilities"] as? [String: Any],
               let items = capabilities["displays"] as? [[String: Any]] else { return nil }
-        let displays = items.compactMap { item -> Display? in
+        var displays = items.compactMap { item -> Display? in
             func number(_ key: String) -> CGFloat? {
                 (item[key] as? NSNumber).map { CGFloat($0.doubleValue) }
             }
@@ -67,13 +89,18 @@ public struct DeviceProfile: Equatable, Sendable {
                   let density = number("hdpi"), density > 0 else { return nil }
             return Display(
                 pixelSize: CGSize(width: width, height: height), scale: scale, pixelsPerInch: density,
-                corners: Corners(
+                screenID: Int(number("screenID") ?? 1),
+                nativeCorners: Corners(
                     topLeft: number("cornerRadiusUL") ?? 0, topRight: number("cornerRadiusUR") ?? 0,
                     bottomLeft: number("cornerRadiusLL") ?? 0, bottomRight: number("cornerRadiusLR") ?? 0
                 ),
                 chrome: (item["chromeIdentifier"] as? String).flatMap(chrome),
-                nativeRotation: Int(number("nativeRotation") ?? 0)
+                isSideways: number("nativeRotation") == 270
             )
+        }
+        // iPad の定義にも 270 があるが、画面は縦のまま描かれる。横倒しになるのは、折りたためる端末の内側だけ
+        if displays.count == 1 {
+            displays[0].isSideways = false
         }
         return displays.isEmpty ? nil : DeviceProfile(displays: displays)
     }

@@ -31,7 +31,7 @@ struct ScreenView: View {
     /// 端末の枠の絵に、画面をはめて描く。
     private func framed(_ display: DeviceProfile.Display, scale: CGFloat) -> some View {
         let size = CGSize(width: display.pointSize.width * scale, height: display.pointSize.height * scale)
-        let insets = display.chrome?.insets ?? .zero
+        let insets = display.insets
         return screen(size: size)
             .clipShape(display.corners.shape(scale: scale))
             .padding(EdgeInsets(top: insets.top * scale, leading: insets.left * scale, bottom: insets.bottom * scale, trailing: insets.right * scale))
@@ -166,9 +166,14 @@ final class SurfaceNSView: NSView {
     #endif
 
     func refreshContents() {
-        guard let layer, let surface = stream?.surface else { return }
+        guard let root = self.layer, let stream, let surface = stream.surface else { return }
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        let layer = stream.isSideways ? turnedLayer(in: root) : root
+        if !stream.isSideways {
+            turned?.removeFromSuperlayer()
+            turned = nil
+        }
         layer.contents = surface
         // 同じ IOSurface を入れ直しても描き直されないので、中身が変わったことを伝える（QuartzCore の非公開メソッド）
         let selector = NSSelectorFromString("setContentsChanged")
@@ -176,6 +181,28 @@ final class SurfaceNSView: NSView {
             layer.perform(selector)
         }
         CATransaction.commit()
+    }
+
+    /// 横倒しの画面を、時計回りに 90 度回して載せる層。
+    private var turned: CALayer?
+
+    private func turnedLayer(in root: CALayer) -> CALayer {
+        let layer = turned ?? CALayer()
+        if turned == nil {
+            root.contents = nil
+            layer.contentsGravity = .resize
+            root.addSublayer(layer)
+            turned = layer
+        }
+        layer.bounds = CGRect(x: 0, y: 0, width: bounds.height, height: bounds.width)
+        layer.position = CGPoint(x: bounds.midX, y: bounds.midY)
+        layer.setAffineTransform(CGAffineTransform(rotationAngle: root.contentsAreFlipped() ? .pi / 2 : -.pi / 2))
+        return layer
+    }
+
+    override func layout() {
+        super.layout()
+        refreshContents()
     }
 
     /// ビューの座標を端末のポイントに直す。

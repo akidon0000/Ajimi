@@ -9,27 +9,43 @@ enum DeviceFrame {
 
     static func image(for display: DeviceProfile.Display) -> NSImage? {
         guard let chrome = display.chrome else { return nil }
-        let size = display.bodySize
-        let key = "\(chrome.identifier) \(size.width)x\(size.height)"
+        let body = display.bodySize
+        let key = "\(chrome.identifier) \(body.width)x\(body.height)"
         if let image = cache[key] { return image }
+        // 枠の絵は横倒しのまま組み立ててから、画面と一緒に回す
+        let size = display.isSideways ? CGSize(width: body.height, height: body.width) : body
+        guard let image = assemble(chrome, size: size) else { return nil }
+        cache[key] = display.isSideways ? turned(image) : image
+        return cache[key]
+    }
+
+    /// 時計回りに 90 度回す。
+    private static func turned(_ image: NSImage) -> NSImage {
+        NSImage(size: NSSize(width: image.size.height, height: image.size.width), flipped: false) { _ in
+            let transform = NSAffineTransform()
+            transform.translateX(by: 0, yBy: image.size.width)
+            transform.rotate(byDegrees: -90)
+            transform.concat()
+            image.draw(in: NSRect(origin: .zero, size: image.size))
+            return true
+        }
+    }
+
+    private static func assemble(_ chrome: DeviceChrome, size: CGSize) -> NSImage? {
         let images = chrome.images
         if let path = images.composite, let whole = NSImage(contentsOfFile: path) {
-            let image = NSImage(size: size, flipped: false) { _ in
+            return NSImage(size: size, flipped: false) { _ in
                 stretch(whole, to: size)
                 return true
             }
-            cache[key] = image
-            return image
         }
         let parts = [images.topLeft, images.top, images.topRight, images.right, images.bottomRight, images.bottom, images.bottomLeft, images.left]
             .compactMap(NSImage.init(contentsOfFile:))
         guard parts.count == 8 else { return nil }
-        let image = NSImage(size: size, flipped: true) { _ in
+        return NSImage(size: size, flipped: true) { _ in
             draw(parts, in: size)
             return true
         }
-        cache[key] = image
-        return image
     }
 
     /// 角はそのまま置き、間だけを伸ばす。同じ枠を使う機種でも、画面の大きさは少しずつ違う。
@@ -85,7 +101,7 @@ extension DeviceProfile {
     /// 並べるときの大きさ。折りたためる端末は、開いても大きさの比が変わらないよう、開いたときの大きさで見積もる。
     var scaleItem: DeviceScale.Item? {
         guard let first = displays.first else { return nil }
-        let sizes = displays.map { $0.nativeRotation % 180 == 0 || !isFoldable ? $0.bodySize : CGSize(width: $0.bodySize.height, height: $0.bodySize.width) }
+        let sizes = displays.map(\.bodySize)
         let size = CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).max() ?? 0)
         return DeviceScale.Item(size: size, pointsPerInch: first.pointsPerInch)
     }

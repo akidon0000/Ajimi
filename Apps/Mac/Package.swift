@@ -5,14 +5,25 @@ import PackageDescription
 let package = Package(
     name: "Ajimi",
     platforms: [.macOS(.v15)],
-    dependencies: [
-        // Simulator の画面、指、キーのやり取り（ADR 0033）。Apple の非公開の仕組みを使うので、確かめた版に固定する
-        .package(url: "git@github.com:akidon0000/ax-simulator.git", revision: "92f8d4be4bed816aa8e5aad9c4d472903a6da8d5")
-    ],
     targets: [
+        // Apple の非公開フレームワークを実行時に読む Objective-C の層（ADR 0037）
+        .target(
+            name: "AXSimBridge",
+            publicHeadersPath: "include",
+            linkerSettings: [
+                .linkedFramework("AppKit"),
+                .linkedFramework("CoreImage"),
+                .linkedFramework("IOSurface")
+            ]
+        ),
+        // 読み上げ順、読み上げ文、監査、保存データの読み出し。アプリと MCP で共有する
+        .target(name: "AXSimCore", dependencies: ["AXSimBridge"]),
+        // Cursor や Claude Code から使う MCP サーバー（stdio）
+        .executableTarget(name: "axsim-mcp", dependencies: ["AXSimCore"], path: "Sources/AXSimMCP"),
         // 画面を持たない処理。リンクの読み取り、受け取り、解凍、simctl
         .target(name: "AjimiKit"),
-        .executableTarget(name: "Ajimi", dependencies: ["AjimiKit", .product(name: "AXSimCore", package: "ax-simulator")]),
-        .testTarget(name: "AjimiKitTests", dependencies: ["AjimiKit"])
+        .executableTarget(name: "Ajimi", dependencies: ["AjimiKit", "AXSimCore"]),
+        .testTarget(name: "AjimiKitTests", dependencies: ["AjimiKit"]),
+        .testTarget(name: "AXSimCoreTests", dependencies: ["AXSimCore"])
     ]
 )

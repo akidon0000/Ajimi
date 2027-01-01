@@ -27,7 +27,7 @@ public struct Simulator: Sendable {
         self.fileExists = fileExists
     }
 
-    /// 使える iPhone と iPad。OS の新しい順。サーバーが貸し出しに使う端末（WebIOSSim）は出さない
+    /// 使える iPhone と iPad。OS の新しい順
     public func devices() async throws -> [Device] {
         struct List: Decodable {
             struct Item: Decodable { let udid: String, name: String, state: String }
@@ -41,13 +41,20 @@ public struct Simulator: Sendable {
             .flatMap { runtime, items -> [Device] in
                 guard let match = runtime.firstMatch(of: /SimRuntime\.iOS-([0-9-]+)$/) else { return [] }
                 let version = match.1.replacingOccurrences(of: "-", with: ".")
-                return items.filter { !$0.name.hasPrefix("WebIOSSim") }
-                    .map { Device(id: $0.udid, name: $0.name, osVersion: version, isBooted: $0.state == "Booted") }
+                return items.map { Device(id: $0.udid, name: $0.name, osVersion: version, isBooted: $0.state == "Booted") }
             }
             .sorted {
                 let order = $0.osVersion.compare($1.osVersion, options: .numeric)
                 return order == .orderedSame ? $0.name.localizedStandardCompare($1.name) == .orderedAscending : order == .orderedDescending
             }
+    }
+
+    /// アプリを入れる先。開いている端末があれば、その全部。無ければ 1 台を選ぶ。
+    /// 自分で選ぶときは、サーバーが貸し出しに使う端末（WebIOSSim）を使わない
+    public static func targets(from devices: [Device], open: [String], preferred: String?, minimumOS: String) throws -> [Device] {
+        let opened = open.compactMap { id in devices.first { $0.id == id } }
+        if !opened.isEmpty { return opened }
+        return [try choose(from: devices.filter { !$0.name.hasPrefix("WebIOSSim") }, preferred: preferred, minimumOS: minimumOS)]
     }
 
     /// 前に選んだもの、起動中のもの、一番新しい iPhone の順に選ぶ。アプリが求める OS より古いものは選ばない

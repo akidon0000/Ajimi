@@ -1,32 +1,32 @@
+import AXSimCore
 import SwiftUI
 
 @main
 struct AjimiApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
+    init() { DeveloperDirectory.activate() }
+
     var body: some Scene {
         // 窓は AppDelegate が出す。リンクで起動したときは、先に小皿だけを出したいため
-        Settings { SettingsView(model: delegate.model) }
-            .commands { DeviceCommands(model: delegate.model) }
+        Settings { AppSettingsView(pullRequests: delegate.model) }
+            .commands {
+                CommandGroup(replacing: .newItem) {}
+                VoiceOverCommands(windows: delegate.windows)
+                DeviceCommands(windows: delegate.windows)
+                PullRequestCommands(model: delegate.model)
+            }
     }
 }
 
-private struct DeviceCommands: Commands {
-    let model: AppModel
+private struct PullRequestCommands: Commands {
+    let model: PullRequestModel
 
     var body: some Commands {
-        CommandGroup(replacing: .newItem) {}
-        CommandMenu("端末") {
-            Group {
-                Button("ホーム") { model.screen?.pressHome() }.keyboardShortcut("h", modifiers: [.command, .shift])
-                Button("スクリーンショットを撮る") { model.screen?.takeScreenshot() }.keyboardShortcut("s")
-                Button(model.screen?.isRecording == true ? "録画を止める" : "録画する") { model.screen?.toggleRecording() }
-                    .keyboardShortcut("r", modifiers: [.command, .option])
-            }
-            .disabled(model.screen == nil)
-            Divider()
-            Button("最新のビルドで開き直す") { model.reopen() }.keyboardShortcut("r").disabled(model.running == nil || model.isLaunching)
-            Button("Xcode の画面で開く") { model.openInXcode() }.disabled(model.running == nil || model.isLaunching)
+        CommandMenu("PR") {
+            Button("最新のビルドで開き直す") { model.reopen() }
+                .keyboardShortcut("r", modifiers: [.command, .shift])
+                .disabled(model.running == nil || model.isLaunching)
         }
     }
 }

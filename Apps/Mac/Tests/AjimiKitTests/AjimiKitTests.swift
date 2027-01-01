@@ -42,14 +42,14 @@ private func link(server: String = "https://ios.example.com", token: String = to
         #expect(throws: AjimiError.self) { try Simulator.choose(from: devices, preferred: nil, minimumOS: "28.0") }
     }
 
-    @Test func 端末の一覧を新しい順に読み_貸し出し用は出さない() async throws {
+    @Test func 端末の一覧を新しい順に読む() async throws {
         let json = """
         {"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-26-4":[{"udid":"A","name":"iPhone 16","state":"Booted"}],
         "com.apple.CoreSimulator.SimRuntime.watchOS-27-0":[{"udid":"W","name":"Watch","state":"Shutdown"}],
         "com.apple.CoreSimulator.SimRuntime.iOS-27-3":[{"udid":"S","name":"WebIOSSim iPhone 17 Pro #1","state":"Booted"},{"udid":"B","name":"iPhone 17","state":"Shutdown"}]}}
         """
         let found = try await Simulator(command: FakeCommand { _ in Data(json.utf8) }).devices()
-        #expect(found == [Device(id: "B", name: "iPhone 17", osVersion: "27.3", isBooted: false), Device(id: "A", name: "iPhone 16", osVersion: "26.4", isBooted: true)])
+        #expect(found == [Device(id: "B", name: "iPhone 17", osVersion: "27.3", isBooted: false), Device(id: "S", name: "WebIOSSim iPhone 17 Pro #1", osVersion: "27.3", isBooted: true), Device(id: "A", name: "iPhone 16", osVersion: "26.4", isBooted: true)])
     }
 }
 
@@ -82,6 +82,24 @@ private func link(server: String = "https://ios.example.com", token: String = to
         await #expect(throws: AjimiError.self) {
             try await launcher.run(app, on: Device(id: "A", name: "iPhone", osVersion: "18.5", isBooted: false), present: {}, onBooted: {}, onStep: { _ in })
         }
+    }
+}
+
+@Suite struct TargetTests {
+    private let devices = [
+        Device(id: "server", name: "WebIOSSim iPhone 17 Pro #1", osVersion: "27.3", isBooted: true),
+        Device(id: "phone", name: "iPhone 17", osVersion: "27.0", isBooted: false),
+        Device(id: "pad", name: "iPad Air", osVersion: "27.0", isBooted: false),
+    ]
+
+    @Test func 開いている端末があれば_その全部に入れる() throws {
+        let targets = try Simulator.targets(from: devices, open: ["pad", "server"], preferred: "phone", minimumOS: "26.0")
+        #expect(targets.map(\.id) == ["pad", "server"])
+    }
+
+    @Test func 開いていなければ_サーバー用でない1台を選ぶ() throws {
+        let targets = try Simulator.targets(from: devices, open: [], preferred: nil, minimumOS: "26.0")
+        #expect(targets.map(\.id) == ["phone"])
     }
 }
 

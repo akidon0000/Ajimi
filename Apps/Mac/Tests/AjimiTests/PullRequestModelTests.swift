@@ -1,4 +1,5 @@
 @testable import AjimiKit
+@testable import AXSimCore
 import Foundation
 import Testing
 @testable import Ajimi
@@ -16,11 +17,11 @@ import Testing
         defaults.removePersistentDomain(forName: name)
     }
 
-    private func makeModel(_ simctl: FakeSimctl, open: @escaping () -> [String] = { [] }) -> PullRequestModel {
+    private func makeModel(_ simctl: FakeSimctl, installed: AppBuildInfo? = nil, open: @escaping () -> [String] = { [] }) -> PullRequestModel {
         let model = PullRequestModel(
             account: GitHubAccount(token: "test"),
             launcher: Launcher(command: simctl, downloader: Downloader(configuration: StubProtocol.configuration)),
-            simulator: Simulator(command: simctl), defaults: defaults
+            simulator: Simulator(command: simctl), defaults: defaults, installedApp: { _, _ in installed }
         )
         model.openDevices = open
         return model
@@ -71,6 +72,24 @@ import Testing
         #expect(model.failures == ["B": "空きが足りない"])
         #expect(model.notice == nil, "開けた端末があるので、全体の失敗にはしない")
         #expect(Set(simctl.targets(of: "install")) == ["A", "B"], "チェックしていない C には入れない")
+    }
+
+    @Test func 入れたアプリのブランチを端末ごとに覚え_ほかで入れ直されたら出さない() async throws {
+        trustServer()
+        let (archive, simctl) = (try await appArchive(), FakeSimctl(devices: ["A", "B"]))
+        StubProtocol.on(host) { _ in (200, archive) }
+        var app = AppBuildInfo(bundleID: "com.example.sample", name: "Sample", bundlePath: "/Bundle/1/Sample.app")
+        let model = makeModel(simctl, installed: app) { ["A"] }
+        model.receive(URL(string: link().absoluteString + "&branch=orange-header&commit=b81e07d")!)
+        try await until("終わる") { model.running != nil && !model.isLaunching }
+
+        // 次に起動したときも分かる
+        let builds = makeModel(simctl).builds
+        let origin = try #require(builds.origin(of: app, on: "A"))
+        #expect((origin.pullRequest, origin.branch, origin.commit) == (1, "orange-header", "b81e07d"))
+        #expect(builds.origin(of: app, on: "B") == nil, "入れていない端末")
+        app.bundlePath = "/Bundle/2/Sample.app"
+        #expect(builds.origin(of: app, on: "A") == nil, "Xcode で入れ直したものを、PR のものと見せない")
     }
 
     @Test func どの端末でも開けなければ_端末ごとの理由を出す() async throws {

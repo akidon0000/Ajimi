@@ -7,13 +7,16 @@ public struct AjimiError: LocalizedError, Equatable {
     public var errorDescription: String? { message }
 }
 
-/// Web のページが開く `ajimi://open?server=…&token=…&pr=…&title=…`（ADR 0032）。
+/// Web のページが開く `ajimi://open?server=…&token=…&pr=…&title=…&branch=…&commit=…`（ADR 0032）。
 /// どの Web ページからも送れるので、中身は信用しない。
 public struct OpenRequest: Equatable, Sendable {
     public let server: URL
     public let token: String
     public let pullRequest: Int
     public let title: String
+    /// どのブランチの、どのコミットか。古いサーバーは送らない
+    public let branch: String?
+    public let commit: String?
 
     public init(url: URL) throws {
         let invalid = AjimiError("このリンクは開けません。PR のページから開き直してください。")
@@ -30,6 +33,8 @@ public struct OpenRequest: Equatable, Sendable {
         self.token = token
         self.pullRequest = pullRequest
         title = String((value("title") ?? "").prefix(200))
+        branch = value("branch").map { String($0.prefix(200)) }
+        commit = value("commit").flatMap { $0.wholeMatch(of: /[0-9a-f]{7,40}/) == nil ? nil : $0 }
     }
 
     /// 通信の途中で差し替えられないよう https に限る。手元で試すときの localhost だけは http でよい

@@ -71,6 +71,8 @@ test("Mac で開くリンクから、ビルド済みのアプリをそのまま�
   assert.equal(url.searchParams.get("server"), "https://preview.example");
   assert.equal(url.searchParams.get("pr"), "10");
   assert.equal(url.searchParams.get("title"), "ヘッダーを直す");
+  assert.ok(url.searchParams.get("branch"), "どのブランチのアプリかを、Mac アプリに出す");
+  assert.match(url.searchParams.get("commit") ?? "", /^[0-9a-f]{7,40}$/);
 
   const token = tokenOf(opened);
   const response = await download(base, token);

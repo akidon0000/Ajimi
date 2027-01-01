@@ -1,5 +1,6 @@
 import AppKit
 import AjimiKit
+import AXSimCore
 import Observation
 
 /// 小皿に出す、開いている途中の様子
@@ -50,6 +51,9 @@ final class PullRequestModel {
     private let defaults: UserDefaults
     private let launcher: Launcher
     private let simulator: Simulator
+    private let installedApp: @Sendable (_ udid: String, _ bundleID: String) -> AppBuildInfo?
+    /// 端末に入れたアプリが、どの PR のものか
+    let builds: InstalledBuilds
     /// 受け取ったアプリ。あとからチェックした端末にも入れる
     @ObservationIgnored private var app: FetchedApp?
     /// 動いている間に届いたリンク。終わってから、最後のものだけを開く
@@ -57,11 +61,14 @@ final class PullRequestModel {
     private(set) var isLaunching = false
 
     /// 引数は、テストで差し替えるためのもの
-    init(account: GitHubAccount = GitHubAccount(), launcher: Launcher = Launcher(), simulator: Simulator = Simulator(), defaults: UserDefaults = .standard) {
+    init(account: GitHubAccount = GitHubAccount(), launcher: Launcher = Launcher(), simulator: Simulator = Simulator(), defaults: UserDefaults = .standard,
+         installedApp: @escaping @Sendable (String, String) -> AppBuildInfo? = { AppBuildInfo.read(udid: $0, bundleID: $1) }) {
         self.account = account
         self.launcher = launcher
         self.simulator = simulator
         self.defaults = defaults
+        self.installedApp = installedApp
+        builds = InstalledBuilds(defaults: defaults)
         repositories = RepositoryList(account: account)
         trustedServers = defaults.stringArray(forKey: "trustedServers") ?? []
     }
@@ -224,6 +231,9 @@ final class PullRequestModel {
     private func run(_ app: FetchedApp, _ request: BuildSource, on device: Device) async -> (Device, String)? {
         do {
             try await launcher.run(app, on: device, present: { try await self.present(device) }, onBooted: {}, onStep: { await self.entered($0, request, device) })
+            if let installed = installedApp(device.id, app.bundle.identifier) {
+                builds.record(BuildOrigin(request, bundlePath: installed.bundlePath), bundleID: installed.bundleID, on: device.id)
+            }
             progress[device.id] = Launch(title: request.displayTitle, detail: "", fraction: 1, isFinished: true)
             // 満ちて笑ったところを見せてから、端末に替える
             try await Task.sleep(for: .milliseconds(900))

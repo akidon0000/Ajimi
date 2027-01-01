@@ -56,7 +56,11 @@ export function PrPage({ number }: { number: number }) {
       <span className="pr-bar-title">
         #{number} {preview?.title ?? ""}
       </span>
-      {preview?.builtSha && <span className="muted small">{preview.builtSha}</span>}
+      {preview?.builtSha && (
+        <span className="muted small">
+          {preview.branch} · {preview.builtSha}
+        </span>
+      )}
       <a href={`/pr/${number}/mac`}>Mac で開く</a>
     </div>
   );

@@ -18,6 +18,14 @@ private func link(server: String = "https://ios.example.com", token: String = to
         #expect(try OpenRequest(url: link(server: "http://127.0.0.1:8787")).server.port == 8787)
     }
 
+    @Test func ブランチとコミットは_あれば読む() throws {
+        let old = try OpenRequest(url: link())
+        #expect(old.branch == nil && old.commit == nil, "送ってこない古いサーバーでも開ける")
+        let new = try OpenRequest(url: link().appending(queryItems: [.init(name: "branch", value: "feature/色"), .init(name: "commit", value: "b81e07d")]))
+        #expect(new.branch == "feature/色" && new.commit == "b81e07d")
+        #expect(try OpenRequest(url: link().appending(queryItems: [.init(name: "commit", value: "最新です")])).commit == nil)
+    }
+
     @Test(arguments: [
         link(server: "http://ios.example.com"), link(server: "file:///etc/passwd"), link(server: "https://user:pw@ios.example.com"), link(server: ""),
         link(token: "short"), link(token: token + "\r\nX: y"), link(pr: "0"), link(pr: "x"),

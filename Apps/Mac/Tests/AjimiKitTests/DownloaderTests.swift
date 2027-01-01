@@ -15,7 +15,7 @@ import Testing
 
     @Test func GitHubの転送先には_トークンを渡さない() async throws {
         defer { try? FileManager.default.removeItem(at: file) }
-        let pullRequest = GitHubPullRequest(repository: Repository("me/app")!, number: 1, title: "", commit: "s", isFork: false, build: .init(id: 5, commit: "s"))
+        let pullRequest = GitHubPullRequest(repository: Repository("me/app")!, number: 1, title: "", commit: "s", branch: "b", isFork: false, build: .init(id: 5, commit: "s"))
         try await downloader().download(.github(pullRequest), token: "ghp_secret", to: file)
         #expect(try String(contentsOf: file, encoding: .utf8) == "中身")
         #expect(RedirectProtocol.seen.map(\.host) == ["api.github.com", "storage.example.com"])

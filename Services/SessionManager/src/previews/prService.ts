@@ -147,6 +147,8 @@ export class PrService {
       token: this.macApps.issue(preview.path),
       pr: String(number),
       title: preview.title,
+      branch: preview.branch,
+      commit: preview.builtSha ?? preview.sha,
     });
     // URLSearchParams は空白を + にするが、Mac アプリ側（URLComponents）は + をそのまま読む
     return { kind: "ready", url: `ajimi://open?${query.toString().replaceAll("+", "%20")}`, preview: info };

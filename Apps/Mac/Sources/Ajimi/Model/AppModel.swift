@@ -44,6 +44,8 @@ final class AppModel: Identifiable {
     var contentSize: ContentSizeCategory?
     /// 今の画面（アプリと UIViewController）。
     var screenInfo: ScreenInfo?
+    /// 最前面のアプリの版とビルド。ホーム画面や標準のアプリでは nil。
+    var appInfo: AppBuildInfo?
     /// 撮った・録ったなどの短い知らせ。
     var notice: String?
     /// エージェント付きで起動したアプリ。画面の UIViewController を読める。
@@ -183,6 +185,7 @@ final class AppModel: Identifiable {
         touch = nil
         stopRecordingIfNeeded()
         screenInfo = nil
+        appInfo = nil
         isBootSettled = false
         errorMessage = nil
         isTreeUnavailable = false

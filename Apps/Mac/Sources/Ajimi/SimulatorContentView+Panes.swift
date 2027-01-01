@@ -72,6 +72,9 @@ extension ContentView {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.primary.opacity(isActive ? 0.05 : 0), in: RoundedRectangle(cornerRadius: 12))
+        // 画面の外の余白や下のボタンを押しても、この画面を操作の相手にする
+        .contentShape(.rect)
+        .simultaneousGesture(TapGesture().onEnded { group.activate(pane) })
         .dropDestination(for: String.self) { items, _ in
             guard isMultiple, let udid = items.first else { return false }
             withAnimation(.snappy) { group.move(udid: udid, before: pane) }

@@ -127,9 +127,11 @@ struct DeviceSidebar: View {
                         .fontWeight(.medium)
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    Text("Simulator")
+                    Text("\(device.deviceTypeName) · \(Text("Simulator"))")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
                 Spacer(minLength: 4)
                 Text(Self.version(of: device.runtimeName))
@@ -140,9 +142,9 @@ struct DeviceSidebar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("\(device.name) · \(device.runtimeName)")
+        .help("\(device.name) · \(device.deviceTypeName) · \(device.runtimeName)")
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(device.name), \(device.runtimeName)")
+        .accessibilityLabel("\(device.name), \(device.deviceTypeName), \(device.runtimeName)")
         .accessibilityValue(device.isBooted ? Text("Running") : Text("Not Running"))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
     }

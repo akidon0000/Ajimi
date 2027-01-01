@@ -54,8 +54,8 @@ final class AppModel: Identifiable {
 
     // MARK: ツリーとカーソル
 
-    private(set) var snapshot: AXSnapshot?
-    private(set) var order: VoiceOverOrder?
+    var snapshot: AXSnapshot?
+    var order: VoiceOverOrder?
     var focusedID: String? {
         didSet {
             if focusedID != oldValue {
@@ -112,6 +112,9 @@ final class AppModel: Identifiable {
     @ObservationIgnored private var isDirty = false
     @ObservationIgnored private var dirtySince: Date?
     @ObservationIgnored private var lastFrameAt = Date.distantPast
+    /// 折りたためる端末の、いま映していないほうの画面。
+    @ObservationIgnored var standby: ScreenStream?
+    @ObservationIgnored var displayCheck: Task<Void, Never>?
     @ObservationIgnored var linkObserver: NSObjectProtocol?
     @ObservationIgnored var monitorTask: Task<Void, Never>?
     /// ツリーの取得が続けて失敗した回数。アプリの起動中など一時的な失敗では知らせない。
@@ -131,10 +134,9 @@ final class AppModel: Identifiable {
         guard let device = selectedDevice, device.isBooted else { return }
         do {
             let session = try SimulatorSession(udid: device.udid, service: SimulatorService.shared.get())
-            let stream = try ScreenStream(session: session)
-            self.session = session
-            attach(stream)
             prepareTouch(session: session)
+            self.session = session
+            try attachScreens(session: session)
             errorMessage = nil
             consecutiveFailures = 0
             nextRefreshAllowedAt = .distantPast
@@ -144,6 +146,8 @@ final class AppModel: Identifiable {
             Task { await armCamera(on: device) }
         } catch {
             // 起動の途中では画面がまだ無い。端末の見張りが 2 秒ごとにつなぎ直す
+            session = nil
+            touch = nil
         }
     }
 
@@ -175,6 +179,10 @@ final class AppModel: Identifiable {
         isTreeUnavailable = false
         refreshTask?.cancel()
         refreshTask = nil
+        displayCheck?.cancel()
+        displayCheck = nil
+        standby?.stop()
+        standby = nil
         stream?.stop()
         stream = nil
         session = nil

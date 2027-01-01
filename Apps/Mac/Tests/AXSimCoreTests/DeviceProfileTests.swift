@@ -24,7 +24,8 @@ struct DeviceProfileTests {
         let outer = try #require(profile.display(pixelSize: CGSize(width: 1398, height: 2034)))
         #expect(outer.pointSize == CGSize(width: 466, height: 678))
         #expect(outer.corners == .init(topLeft: 8, topRight: 59, bottomLeft: 8, bottomRight: 59))
-        #expect(profile.displays[1].nativeRotation == 270)
+        #expect(profile.displays[1].isSideways)
+        #expect(profile.displays[1].pointSize == CGSize(width: 951, height: 669))
     }
 
     @Test func readsTheFrameAndButtons() throws {

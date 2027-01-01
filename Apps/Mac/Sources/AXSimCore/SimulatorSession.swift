@@ -9,6 +9,15 @@ public final class SimulatorSession: @unchecked Sendable {
     let bridgeDevice: AXSBDevice
     private let lock = NSLock()
     private var client: AXSBAccessibilityClient
+    private var sideways: SidewaysScreen?
+    /// 直前のツリーの座標が、横倒しのままだったか。
+    private var isTreeSideways = false
+
+    /// 映している画面が横倒しのとき、ツリーと座標を正しい向きに直す。
+    public var sidewaysScreen: SidewaysScreen? {
+        get { lock.withLock { sideways } }
+        set { lock.withLock { sideways = newValue } }
+    }
 
     var accessibility: AXSBAccessibilityClient {
         lock.withLock { client }
@@ -31,11 +40,14 @@ public final class SimulatorSession: @unchecked Sendable {
         } catch {
             throw SimulatorError.bridge(error.localizedDescription)
         }
-        let snapshot = AXSnapshot(root: AXNodeDecoder.decode(dictionary), assistiveFocusID: dictionary["focusedElementID"] as? String)
+        let root = AXNodeDecoder.decode(dictionary)
+        let snapshot = AXSnapshot(root: root, assistiveFocusID: dictionary["focusedElementID"] as? String)
         guard !snapshot.isHollow else {
             throw SimulatorError.noFrontmostApplication
         }
-        return snapshot
+        guard let sidewaysScreen else { return snapshot }
+        lock.withLock { isTreeSideways = !sidewaysScreen.isUpright(root: root) }
+        return AXSnapshot(root: sidewaysScreen.upright(root: root), capturedAt: snapshot.capturedAt, assistiveFocusID: snapshot.assistiveFocusID)
     }
 
     /// アクセシビリティの問い合わせ口を作り直す（別のトークンで AXPTranslator に問い合わせる）。
@@ -64,7 +76,9 @@ public final class SimulatorSession: @unchecked Sendable {
     /// 座標（ポイント）にある要素。
     public func element(at point: CGPoint) throws -> AXNode {
         do {
-            return try AXNodeDecoder.decode(accessibility.element(at: point))
+            let sideways = lock.withLock { isTreeSideways ? self.sideways : nil }
+            let node = try AXNodeDecoder.decode(accessibility.element(at: sideways?.native(point) ?? point))
+            return sideways?.upright(node) ?? node
         } catch {
             throw SimulatorError.bridge(error.localizedDescription)
         }

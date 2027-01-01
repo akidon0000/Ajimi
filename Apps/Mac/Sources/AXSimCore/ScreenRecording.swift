@@ -2,13 +2,14 @@ import Foundation
 
 /// スクリーンショット、画面の録画、動いているアプリの一覧。`simctl io` と `launchctl` を使う。
 public extension Simctl {
-    func screenshot(udid: String, to url: URL) async throws {
-        try await run(["io", udid, "screenshot", "--type=png", url.path])
+    /// `display` は、画面が複数ある端末で撮る画面の番号。指定しないと、simctl が選べずに失敗する。
+    func screenshot(udid: String, display: Int? = nil, to url: URL) async throws {
+        try await run(["io", udid, "screenshot", "--type=png"] + (display.map { ["--display=\($0)"] } ?? []) + [url.path])
     }
 
     /// 画面の録画を始める。止めるときは `ScreenRecording.stop()`。
-    func startRecording(udid: String, to url: URL) throws -> ScreenRecording {
-        try ScreenRecording(udid: udid, url: url)
+    func startRecording(udid: String, display: Int? = nil, to url: URL) throws -> ScreenRecording {
+        try ScreenRecording(udid: udid, display: display, url: url)
     }
 
     /// シミュレーターの中で動いているアプリ（プロセス ID → バンドル ID）。
@@ -37,11 +38,11 @@ public final class ScreenRecording: @unchecked Sendable {
     public let url: URL
     private let process: Process
 
-    init(udid: String, url: URL) throws {
+    init(udid: String, display: Int?, url: URL) throws {
         self.url = url
         process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/xcrun")
-        process.arguments = ["simctl", "io", udid, "recordVideo", "--codec=h264", "--force", url.path]
+        process.arguments = ["simctl", "io", udid, "recordVideo", "--codec=h264", "--force"] + (display.map { ["--display=\($0)"] } ?? []) + [url.path]
         process.standardOutput = Pipe()
         process.standardError = Pipe()
         try process.run()

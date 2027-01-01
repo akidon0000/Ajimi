@@ -864,7 +864,7 @@ static xpc_object_t AXSBMessage(const char *type, xpc_object_t payload) {
     });
 }
 
-- (BOOL)sendTouchPointOne:(CGPoint)pointOne pointTwo:(CGPoint)pointTwo hasPointTwo:(BOOL)hasPointTwo eventType:(uint64_t)eventType edge:(uint64_t)edge error:(NSError **)error {
+- (BOOL)sendTouchPointOne:(CGPoint)pointOne pointTwo:(CGPoint)pointTwo hasPointTwo:(BOOL)hasPointTwo eventType:(uint64_t)eventType edge:(uint64_t)edge screenID:(uint64_t)screenID error:(NSError **)error {
     xpc_object_t payload = xpc_dictionary_create(NULL, NULL, 0);
     xpc_dictionary_set_value(payload, "pointOne", AXSBPoint(pointOne));
     if (hasPointTwo) {
@@ -872,8 +872,8 @@ static xpc_object_t AXSBMessage(const char *type, xpc_object_t payload) {
     }
     xpc_dictionary_set_uint64(payload, "eventType", eventType);
     xpc_dictionary_set_uint64(payload, "edge", edge);
-    // DigitizerTarget の 1 が本体の画面（主画面のタッチスクリーン）
-    xpc_dictionary_set_uint64(payload, "target", 1);
+    // 画面の番号（simctl の --display と同じ）。1 が主画面で、iPhone Duo の内側は 3
+    xpc_dictionary_set_uint64(payload, "target", screenID);
     [self enqueueMessage:AXSBMessage("IndigoDigitizerEvent", payload) slot:&_digitizer service:AXSBDigitizerService];
     return YES;
 }

@@ -7,6 +7,16 @@ import Foundation
 public final class TouchInput: @unchecked Sendable {
     private let client: AXSBHIDClient
     private let lock = NSLock()
+    private var screenID: UInt64 = 1
+    private var sideways = false
+
+    /// 触る画面を選ぶ。横倒しに描かれる画面では、指の位置を画面の向きに合わせて送る。
+    public func target(screenID: Int, isSideways: Bool) {
+        lock.withLock {
+            self.screenID = UInt64(screenID)
+            sideways = isSideways
+        }
+    }
 
     public init(session: SimulatorSession) throws {
         do {
@@ -86,12 +96,17 @@ public final class TouchInput: @unchecked Sendable {
             )
         }
         try lock.withLock {
+            func place(_ point: CGPoint) -> CGPoint {
+                let point = normalize(point)
+                return sideways ? CGPoint(x: point.y, y: 1 - point.x) : point
+            }
             try client.sendTouchPointOne(
-                normalize(fingers.one),
-                pointTwo: normalize(fingers.two ?? .zero),
+                place(fingers.one),
+                pointTwo: place(fingers.two ?? .zero),
                 hasPointTwo: fingers.two != nil,
                 eventType: phase.rawValue,
-                edge: 0
+                edge: 0,
+                screenID: screenID
             )
         }
     }

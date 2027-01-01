@@ -37,6 +37,13 @@ enum DebugRemote {
             if let path = info["path"] {
                 snapshot(to: path)
             }
+        case "capture":
+            // 画面に出ているままの窓の画像。自分の窓なので、画面収録の許可は要らない
+            typealias Capture = @convention(c) (CGRect, UInt32, UInt32, UInt32) -> Unmanaged<CGImage>?
+            guard let path = info["value"], let window = NSApp.orderedWindows.first(where: { $0.isVisible && $0.contentView != nil }),
+                  let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "CGWindowListCreateImage"),
+                  let image = unsafeBitCast(symbol, to: Capture.self)(.null, 1 << 3, UInt32(window.windowNumber), 1 | 1 << 4)?.takeRetainedValue() else { return }
+            try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
         case "command":
             run(info["value"] ?? "", model: model)
         case "tab":

@@ -9,6 +9,7 @@ app=.build/Ajimi.app
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp .build/release/Ajimi "$app/Contents/MacOS/"
 cp Info.plist "$app/Contents/"
+# 外形は macOS の標準の角丸（1024 のうち 824 角、半径 185）に合わせる。違う形だと、灰色の枠に入れて縮められる
 cp AppIcon.icns "$app/Contents/Resources/"
 # この Mac で使うための署名。ほかの Mac に配るには Developer ID での署名と公証が要る（ADR 0032）
 codesign --force --sign - "$app"

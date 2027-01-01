@@ -31,5 +31,7 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>スクリーンショットと録画を、デスクトップに保存します。</string>
 </dict>
 </plist>

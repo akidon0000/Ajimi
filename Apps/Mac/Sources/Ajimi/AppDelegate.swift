@@ -63,7 +63,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.delegate = self
         window.setContentSize(NSSize(width: 640, height: 880))
         window.center()
-        window.setFrameAutosaveName("main")
+        // 前の版の小さい窓の大きさ（"main"）は引き継がない。上のボタンが隠れる
+        window.setFrameAutosaveName("device")
         return window
     }
 }

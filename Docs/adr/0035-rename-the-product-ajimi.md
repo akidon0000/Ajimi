@@ -12,7 +12,7 @@ supersedes: 0031
 
 **製品の名前を Ajimi（味見）、GitHub のリポジトリを `akidon0000/ajimi` にする。画面、Mac アプリ、リンク（`ajimi://`）、GitHub App の既定の名前、Check Run（`Ajimi Preview`）、文書を新しい名前にそろえる。**
 
-- 同じ名前の iOS 向けライブラリ [nakajijapan/Ajimi](https://github.com/nakajijapan/Ajimi) があるので、README に別のものであることとリンクを書く。用途が違い、活発に開発されている様子もないので、事前の断りは入れない。
+- 同じ名前の iOS 向けライブラリ [nakajijapan/Ajimi](https://github.com/nakajijapan/Ajimi) がある。用途が違い、活発に開発されている様子もないので、事前の断りは入れない。README には別のものだという説明を書かない（2027-01-01 に、書く決まりから変更）。
 - 動いているものの作り直しになる名前は、ADR 0031 のとおり残す（公開 URL、トンネル、launchd、端末の名前、`@wis/`、`WIS_*`、`wis-preview`）。
 
 ## Context（経緯・背景情報）

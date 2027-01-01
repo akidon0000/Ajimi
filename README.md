@@ -77,7 +77,6 @@ Ajimi は Apple が公開していない仕組みを使っているため、Xcod
 
 - スマートフォンなどのブラウザから試すこともできます。サーバーとして動かし続ける Mac が別に要ります（[サーバーの動かし方](Docs/Server.md)）。
 - Ajimi のコードを変えたい人は、[開発の手引き](Docs/Development.md)を読んでください。
-- iOS アプリに組み込むライブラリ [nakajijapan/Ajimi](https://github.com/nakajijapan/Ajimi) とは、別のものです。
 
 ## ライセンス
 

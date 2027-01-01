@@ -50,6 +50,8 @@ struct ContentView: View {
         }
         .background(Color(nsColor: .underPageBackgroundColor))
         .toolbar { toolbar }
+        // 端末の名前は一覧と画面の見出しにあるので、上には出さない。名前そのものは「ウインドウ」メニューで使う
+        .toolbar(removing: .title)
         .navigationTitle(model.selectedDevice?.name ?? String(localized: "Ajimi"))
         .navigationSubtitle(subtitle)
         .task {
@@ -126,6 +128,8 @@ struct ContentView: View {
             }
             .help("Show or hide the simulator list")
         }
+        // 見出しが無いと、ボタンが左に寄る
+        ToolbarItem { Spacer() }
         ToolbarItemGroup {
             AppMenu(model: model)
             Button {

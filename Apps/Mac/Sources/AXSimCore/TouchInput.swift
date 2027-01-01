@@ -205,6 +205,11 @@ public final class TouchInput: @unchecked Sendable {
 
     // MARK: - ボタン
 
+    /// ボタンを押す、離す。押している長さも端末に伝わる。
+    public func sendButton(usagePage: UInt64, usage: UInt64, down: Bool) throws {
+        try lock.withLock { try client.sendButtonUsagePage(usagePage, usageCode: usage, down: down) }
+    }
+
     /// 折りたためる端末を開閉する。0 で閉じ、180 で開ききる。
     public func setHinge(degrees: Double) throws {
         try client.sendHingeAngle(degrees)

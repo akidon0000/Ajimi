@@ -19,6 +19,14 @@ enum DeviceFrame {
         return cache[key]
     }
 
+    static func buttonImage(_ button: DeviceChrome.Button, isSideways: Bool) -> NSImage? {
+        let key = "\(button.imagePath) \(isSideways)"
+        if let image = cache[key] { return image }
+        guard let image = NSImage(contentsOfFile: button.imagePath) else { return nil }
+        cache[key] = isSideways ? turned(image) : image
+        return cache[key]
+    }
+
     /// 時計回りに 90 度回す。
     private static func turned(_ image: NSImage) -> NSImage {
         NSImage(size: NSSize(width: image.size.height, height: image.size.width), flipped: false) { _ in

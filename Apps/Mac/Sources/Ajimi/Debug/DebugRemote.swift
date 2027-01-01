@@ -130,6 +130,8 @@ enum DebugRemote {
                       with: type, location: NSPoint(x: x, y: window.frame.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                       windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
                   ) else { return true }
+            // 前面でない窓は、最初のクリックを受け取らない
+            window.makeKey()
             window.sendEvent(event)
         } else if command.hasPrefix("select:") {
             model.select(udid: String(command.dropFirst(7)))

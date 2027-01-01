@@ -13,9 +13,9 @@ public struct AppBundle: Equatable, Sendable {
               let identifier = info["CFBundleIdentifier"] as? String,
               // simctl の引数になるので、オプションに見える文字列を通さない
               identifier.wholeMatch(of: /[A-Za-z0-9][A-Za-z0-9.-]*/) != nil
-        else { throw HidouzoError("受け取ったファイルから、アプリを読み取れませんでした。") }
+        else { throw AjimiError("受け取ったファイルから、アプリを読み取れませんでした。") }
         guard (info["CFBundleSupportedPlatforms"] as? [String])?.contains("iPhoneSimulator") == true else {
-            throw HidouzoError("このアプリは、Simulator 向けにビルドされていません。")
+            throw AjimiError("このアプリは、Simulator 向けにビルドされていません。")
         }
         url = app
         self.identifier = identifier

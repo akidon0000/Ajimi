@@ -27,7 +27,7 @@ export const closedComment = "この PR は閉じたので、確認用のアプ�
 /** ビルドが終わったときのコメント。途中の状態では書かない */
 export function commentFor(preview: Preview, link: string): string | undefined {
   if (preview.state === "ready") {
-    return `📱 はい、どうぞ！ **[ブラウザでこの PR を試す](${link})**（\`${short(preview.builtSha!)}\`）\n\nビルド済みです。Mac で動かすなら [手元の Simulator で開く](${link}/mac)（Hidouzo の Mac アプリと Xcode が要ります）。`;
+    return `📱 味見をどうぞ！ **[ブラウザでこの PR を試す](${link})**（\`${short(preview.builtSha!)}\`）\n\nビルド済みです。Mac で動かすなら [手元の Simulator で開く](${link}/mac)（Ajimi の Mac アプリと Xcode が要ります）。`;
   }
   if (preview.state === "failed") return `⚠️ \`${short(preview.sha)}\` をビルドできませんでした。\n\n${codeBlock(sanitizeError(preview.error!))}`;
   return undefined;

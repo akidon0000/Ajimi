@@ -15,11 +15,11 @@ public struct Downloader: Sendable {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard status == 200 else {
             if (300 ..< 400).contains(status) {
-                throw HidouzoError("サーバーのログインに止められました。サーバーの管理者に、/api/mac/app をログインなしで通す設定を頼んでください。")
+                throw AjimiError("サーバーのログインに止められました。サーバーの管理者に、/api/mac/app をログインなしで通す設定を頼んでください。")
             }
             struct Failure: Decodable { let error: String }
             let message = (try? Data(contentsOf: temporary)).flatMap { try? JSONDecoder().decode(Failure.self, from: $0).error }
-            throw HidouzoError(message ?? "アプリを受け取れませんでした（HTTP \(status)）。")
+            throw AjimiError(message ?? "アプリを受け取れませんでした（HTTP \(status)）。")
         }
         try FileManager.default.moveItem(at: temporary, to: file)
     }

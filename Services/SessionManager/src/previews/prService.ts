@@ -163,7 +163,7 @@ export class PrService {
       title: preview.title,
     });
     // URLSearchParams は空白を + にするが、Mac アプリ側（URLComponents）は + をそのまま読む
-    return { kind: "ready", url: `hidouzo://open?${query.toString().replaceAll("+", "%20")}`, preview: info };
+    return { kind: "ready", url: `ajimi://open?${query.toString().replaceAll("+", "%20")}`, preview: info };
   }
 
   /** 鍵と引き換えに渡す zip の場所 */

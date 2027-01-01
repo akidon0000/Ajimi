@@ -1,6 +1,6 @@
 ---
 name: auto-create-pr
-description: hidouzo で、コミット、push、Pull Request の作成を一つの手順で行う。「プルリクエストを作成」「PRを作成」「PR にして」などの要求で使用する。
+description: ajimi で、コミット、push、Pull Request の作成を一つの手順で行う。「プルリクエストを作成」「PRを作成」「PR にして」などの要求で使用する。
 ---
 
 ## 制約

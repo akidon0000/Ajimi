@@ -2,7 +2,7 @@
 import type { GitHubApp } from "./app.ts";
 import { toPullRequests, upsertComment, type ApiComment, type ApiPull, type CheckRunInput, type PullRequest } from "./pullRequests.ts";
 
-const checkRunName = "Hidouzo Preview";
+const checkRunName = "Ajimi Preview";
 
 type ApiCheckRun = { id: number; status: string; conclusion: string | null; app?: { id?: number } | null };
 
@@ -31,7 +31,7 @@ export class AppPullRequests {
     });
   }
 
-  /** PR のコミットに紐づく Check Run（Hidouzo Preview）を作成または更新する */
+  /** PR のコミットに紐づく Check Run（Ajimi Preview）を作成または更新する */
   async reportCheck(input: CheckRunInput): Promise<void> {
     const active = this.app.credentials.current();
     if (!active) return;

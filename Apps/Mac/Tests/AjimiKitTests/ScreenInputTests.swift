@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import HidouzoKit
+@testable import AjimiKit
 
 @Suite struct ScreenGeometryTests {
     @Test func 押した場所を画面の割合に直し_外に出たら端に寄せる() {
@@ -76,7 +76,7 @@ import Testing
         }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ZipResponse.self]
-        var link = URLComponents(string: "hidouzo://open")!
+        var link = URLComponents(string: "ajimi://open")!
         link.queryItems = [.init(name: "server", value: "https://ios.example.com"), .init(name: "token", value: String(repeating: "a", count: 43)), .init(name: "pr", value: "7")]
         let device = try await Launcher(command: command, downloader: Downloader(configuration: configuration))
             .open(OpenRequest(url: link.url!), preferredDevice: nil, present: { calls.add(["present", $0.id]) }, onStep: { _ in })

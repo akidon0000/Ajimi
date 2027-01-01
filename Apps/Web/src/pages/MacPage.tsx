@@ -4,7 +4,7 @@ import { publicApi, reasonOf } from "../services/api";
 
 const pollMs = 2000;
 
-/** Mac の Simulator で開くページ（/pr/<番号>/mac）。Mac アプリを hidouzo:// で起動する。端末は割り当てない（ADR 0032） */
+/** Mac の Simulator で開くページ（/pr/<番号>/mac）。Mac アプリを ajimi:// で起動する。端末は割り当てない（ADR 0032） */
 export function MacPage({ number }: { number: number }) {
   const [result, setResult] = useState<MacOpenResult | null>(null);
   const [error, setError] = useState("");
@@ -42,7 +42,7 @@ export function MacPage({ number }: { number: number }) {
       {isMac && !error && (
         <p>
           {result?.kind === "ready"
-            ? "Hidouzo アプリを開いています。確認が出たら「開く」を押してください。"
+            ? "Ajimi アプリを開いています。確認が出たら「開く」を押してください。"
             : result?.kind === "building"
               ? "ビルドが終わるのを待っています。終わると自動で開きます。"
               : result?.kind === "failed"
@@ -56,7 +56,7 @@ export function MacPage({ number }: { number: number }) {
         {isMac && (result?.kind === "ready" || error) && <button onClick={() => void open()}>もう一度開く</button>}
         <a className="button" href={`/pr/${number}`}>ブラウザで試す</a>
       </div>
-      {isMac && <p className="muted small">何も起きないときは、この Mac に Hidouzo アプリが入っていません。Xcode も要ります。</p>}
+      {isMac && <p className="muted small">何も起きないときは、この Mac に Ajimi アプリが入っていません。Xcode も要ります。</p>}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { remember } from "../../services/storage";
 export function TokenForm({ onSubmit }: { onSubmit: (token: string) => void }) {
   return (
     <main className="panel">
-      <h1>Hidouzo</h1>
+      <h1>Ajimi</h1>
       <p className="muted">管理トークンを入力してください。起動したときに端末へ出る「管理画面」の URL を開けば自動で入ります。</p>
       <form
         onSubmit={(e) => {

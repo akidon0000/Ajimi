@@ -1,13 +1,13 @@
 import Foundation
 
 /// 利用者に見せるエラー
-public struct HidouzoError: LocalizedError, Equatable {
+public struct AjimiError: LocalizedError, Equatable {
     public let message: String
     public init(_ message: String) { self.message = message }
     public var errorDescription: String? { message }
 }
 
-/// Web のページが開く `hidouzo://open?server=…&token=…&pr=…&title=…`（ADR 0032）。
+/// Web のページが開く `ajimi://open?server=…&token=…&pr=…&title=…`（ADR 0032）。
 /// どの Web ページからも送れるので、中身は信用しない。
 public struct OpenRequest: Equatable, Sendable {
     public let server: URL
@@ -16,8 +16,8 @@ public struct OpenRequest: Equatable, Sendable {
     public let title: String
 
     public init(url: URL) throws {
-        let invalid = HidouzoError("このリンクは開けません。PR のページから開き直してください。")
-        guard url.scheme?.lowercased() == "hidouzo", url.host() == "open",
+        let invalid = AjimiError("このリンクは開けません。PR のページから開き直してください。")
+        guard url.scheme?.lowercased() == "ajimi", url.host() == "open",
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
         else { throw invalid }
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }

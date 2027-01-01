@@ -1,4 +1,4 @@
-import HidouzoKit
+import AjimiKit
 import SwiftUI
 
 struct ContentView: View {

@@ -32,7 +32,7 @@ public struct Simulator: Sendable {
         }
         let data: Data
         do { data = try await simctl("list", "devices", "available", "--json") } catch {
-            throw HidouzoError("Simulator を使えません。Xcode を入れて、一度起動してください。\n\(error.localizedDescription)")
+            throw AjimiError("Simulator を使えません。Xcode を入れて、一度起動してください。\n\(error.localizedDescription)")
         }
         return try JSONDecoder().decode(List.self, from: data).devices
             .flatMap { runtime, items -> [Device] in
@@ -54,7 +54,7 @@ public struct Simulator: Sendable {
             ?? usable.first(where: \.isBooted)
             ?? usable.first(where: { $0.name.hasPrefix("iPhone") })
             ?? usable.first
-        else { throw HidouzoError("iOS \(minimumOS) 以上の Simulator がありません。Xcode の設定の Components から入れてください。") }
+        else { throw AjimiError("iOS \(minimumOS) 以上の Simulator がありません。Xcode の設定の Components から入れてください。") }
         return device
     }
 

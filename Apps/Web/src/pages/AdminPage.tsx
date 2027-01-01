@@ -69,7 +69,7 @@ function Dashboard({ token }: { token: string }) {
 
   return (
     <main className="panel">
-      <h1>Hidouzo</h1>
+      <h1>Ajimi</h1>
       <p className="muted">デモセッションを作って、URL を相手に送ります。相手はブラウザで開くだけです。</p>
 
       {error && <p className="error">{error}</p>}

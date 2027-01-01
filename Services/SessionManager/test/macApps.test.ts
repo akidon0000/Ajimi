@@ -73,7 +73,7 @@ test("Mac で開くリンクから、ビルド済みのアプリをそのまま�
   const opened = await issue();
   assert.equal(opened.kind, "ready");
   const url = new URL((opened as { url: string }).url);
-  assert.equal(url.protocol, "hidouzo:");
+  assert.equal(url.protocol, "ajimi:");
   assert.equal(url.searchParams.get("server"), "https://preview.example");
   assert.equal(url.searchParams.get("pr"), "10");
   assert.equal(url.searchParams.get("title"), "ヘッダーを直す");

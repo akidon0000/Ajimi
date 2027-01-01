@@ -10,7 +10,7 @@ public struct Command: CommandRunning {
 
     public func run(_ executable: String, _ arguments: [String]) async throws -> Data {
         // パイプは、読み切る前にいっぱいになると止まるので、ファイルに書かせる
-        let folder = FileManager.default.temporaryDirectory.appending(path: "hidouzo-command-\(UUID().uuidString)")
+        let folder = FileManager.default.temporaryDirectory.appending(path: "ajimi-command-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
         let (out, err) = (folder.appending(path: "out"), folder.appending(path: "err"))
@@ -31,7 +31,7 @@ public struct Command: CommandRunning {
         }
         guard status == 0 else {
             let detail = String(decoding: (try? Data(contentsOf: err)) ?? Data(), as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-            throw HidouzoError(detail.isEmpty ? "\(arguments.first ?? executable) に失敗しました（\(status)）" : String(detail.suffix(600)))
+            throw AjimiError(detail.isEmpty ? "\(arguments.first ?? executable) に失敗しました（\(status)）" : String(detail.suffix(600)))
         }
         return try Data(contentsOf: out)
     }

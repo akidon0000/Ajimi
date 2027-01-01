@@ -44,6 +44,7 @@ final class PullRequestModel {
     /// いまのアプリを入れようとした端末。失敗した端末に、何度も入れ直さないためにも使う
     @ObservationIgnored private var handled: Set<String> = []
 
+    let setup = SetupModel()
     let account = GitHubAccount()
     let repositories: RepositoryList
     private let defaults = UserDefaults.standard

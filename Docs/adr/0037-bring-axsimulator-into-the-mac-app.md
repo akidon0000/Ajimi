@@ -31,6 +31,7 @@ Ajimi は単体で AXSimulator と同じ使い方ができる想定だった。�
 ## Consequences（影響・結果）
 
 - Mac アプリのビルドに、非公開のリポジトリが要らなくなる。
+- アプリと MCP は、xcode-select の先が壊れていても、/Applications の一番新しい使える Xcode を選ぶ。指の操作は引き続き Xcode 27 が要る。
 - AXSimulator の直しは自動では届かない。
 - ADR 0033 の「画面の部品は持ってこない」と、ADR 0036 の窓の構成（PR の一覧と端末だけ）は、この決定で置き換える。小皿の決定は残る。
 - コードが参照する AXSimulator の ADR 番号は、ax-simulator のリポジトリのもの。

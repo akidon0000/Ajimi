@@ -3,6 +3,7 @@ import Foundation
 
 // 引数なし: MCP サーバー（stdio）として動く。
 // `axsim-mcp order [udid]` など: 手で確かめるためのコマンド。
+DeveloperDirectory.activate()
 let arguments = CommandLine.arguments.dropFirst()
 let context = ToolContext()
 let tools = Tools.all(context: context)

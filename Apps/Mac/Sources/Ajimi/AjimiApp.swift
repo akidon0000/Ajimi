@@ -1,8 +1,11 @@
+import AXSimCore
 import SwiftUI
 
 @main
 struct AjimiApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+
+    init() { DeveloperDirectory.activate() }
 
     var body: some Scene {
         // 窓は AppDelegate が出す。リンクで起動したときは、先に小皿だけを出したいため

@@ -34,7 +34,7 @@ public enum SimulatorError: LocalizedError, Sendable {
     public var errorDescription: String? {
         switch self {
         case .developerDirectoryNotFound:
-            "Xcode が見つかりません。xcode-select -s で Xcode を選んでください。"
+            "使える Xcode が見つかりません。/Applications に Xcode を入れて、一度起動してください。"
         case let .bridge(message):
             message
         case let .deviceNotFound(udid):
@@ -47,23 +47,57 @@ public enum SimulatorError: LocalizedError, Sendable {
     }
 }
 
-/// Xcode の Developer ディレクトリ。DEVELOPER_DIR があればそれ、無ければ xcode-select の値。
+/// Xcode の Developer ディレクトリ。DEVELOPER_DIR、xcode-select の先、/Applications の一番新しい Xcode の順に、使えるものを選ぶ。
 public enum DeveloperDirectory {
     public static func resolve() throws -> String {
-        if let path = ProcessInfo.processInfo.environment["DEVELOPER_DIR"], !path.isEmpty {
+        let environment = ProcessInfo.processInfo.environment["DEVELOPER_DIR"]
+        guard let path = choose(preferred: [environment, selected()].compactMap { $0 }, applications: "/Applications") else {
+            throw SimulatorError.developerDirectoryNotFound
+        }
+        return path
+    }
+
+    /// このプロセスと、ここから起動する `xcrun` が、選んだ Xcode を使うようにする。見つからなければ何もしない。
+    public static func activate() {
+        if let path = try? resolve() {
+            setenv("DEVELOPER_DIR", path, 1)
+        }
+    }
+
+    static func choose(preferred: [String], applications: String) -> String? {
+        if let path = preferred.first(where: isUsable) {
             return path
         }
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: applications)) ?? []
+        return names.filter { $0.hasSuffix(".app") }
+            .map { "\(applications)/\($0)/Contents" }
+            .filter { isUsable("\($0)/Developer") }
+            .max { version($0).compare(version($1), options: .numeric) == .orderedAscending }
+            .map { "\($0)/Developer" }
+    }
+
+    /// 消しかけや展開の途中の Xcode は、フォルダがあっても simctl が無い。
+    private static func isUsable(_ developer: String) -> Bool {
+        FileManager.default.isExecutableFile(atPath: "\(developer)/usr/bin/simctl")
+    }
+
+    private static func version(_ contents: String) -> String {
+        NSDictionary(contentsOfFile: "\(contents)/Info.plist")?["CFBundleShortVersionString"] as? String ?? "0"
+    }
+
+    private static func selected() -> String? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/xcode-select")
         process.arguments = ["-p"]
+        // DEVELOPER_DIR があると、その値がそのまま返る
+        process.environment = [:]
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = Pipe()
-        try process.run()
+        guard (try? process.run()) != nil else { return nil }
         process.waitUntilExit()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         let path = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        guard !path.isEmpty else { throw SimulatorError.developerDirectoryNotFound }
-        return path
+        return path.isEmpty ? nil : path
     }
 }

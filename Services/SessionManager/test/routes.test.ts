@@ -55,3 +55,26 @@ test("道の番号は数字だけに合い、メソッドが違えば合わな�
   assert.equal(find("GET", "/api/prs/12/open"), undefined);
   assert.equal(find("POST", "/api/prs/12"), undefined);
 });
+
+test("想定外のエラーの中身は、相手に見せない。読めない JSON は 400 で断る", async (t) => {
+  const all = services();
+  const server = createHttpServer({ ...all, adminToken: "secret", webDir: "/nonexistent" });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  t.after(() => {
+    server.close();
+    all.sessions.shutdown();
+  });
+  const call = (path: string, init: RequestInit = {}) =>
+    fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`, { ...init, headers: { authorization: "Bearer secret" } });
+
+  const log = t.mock.method(console, "error", () => {});
+  t.mock.method(all.fleet, "list", () => {
+    throw new Error("ENOENT: /Users/someone/hosts.json");
+  });
+  const response = await call("/api/hosts");
+  assert.equal(response.status, 500);
+  assert.deepEqual(await response.json(), { error: "サーバーで問題が起きました" });
+  assert.match(String(log.mock.calls[0]?.arguments[0]), /ENOENT/, "調べられるように、ログには残す");
+
+  assert.equal((await call("/api/sessions", { method: "POST", body: "{こわれた" })).status, 400);
+});

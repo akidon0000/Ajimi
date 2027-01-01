@@ -45,17 +45,23 @@ final class PullRequestModel {
     @ObservationIgnored private var handled: Set<String> = []
 
     let setup = SetupModel()
-    let account = GitHubAccount()
+    let account: GitHubAccount
     let repositories: RepositoryList
-    private let defaults = UserDefaults.standard
-    private let launcher = Launcher()
+    private let defaults: UserDefaults
+    private let launcher: Launcher
+    private let simulator: Simulator
     /// 受け取ったアプリ。あとからチェックした端末にも入れる
     @ObservationIgnored private var app: FetchedApp?
     /// 動いている間に届いたリンク。終わってから、最後のものだけを開く
     @ObservationIgnored private var next: BuildSource?
     private(set) var isLaunching = false
 
-    init() {
+    /// 引数は、テストで差し替えるためのもの
+    init(account: GitHubAccount = GitHubAccount(), launcher: Launcher = Launcher(), simulator: Simulator = Simulator(), defaults: UserDefaults = .standard) {
+        self.account = account
+        self.launcher = launcher
+        self.simulator = simulator
+        self.defaults = defaults
         repositories = RepositoryList(account: account)
         trustedServers = defaults.stringArray(forKey: "trustedServers") ?? []
     }
@@ -131,7 +137,7 @@ final class PullRequestModel {
         handled.formUnion(added)
         perform(request) { [self] in
             running = request
-            let found = try await Simulator().devices()
+            let found = try await simulator.devices()
             try await run(request, on: found.filter { added.contains($0.id) })
         }
     }
@@ -165,7 +171,7 @@ final class PullRequestModel {
             }
             self.app = app
             handled = []
-            let found = try await Simulator().devices()
+            let found = try await simulator.devices()
             let last = defaults.string(forKey: AppModel.lastSelectedUDIDKey)
             try await run(request, on: Simulator.targets(from: found, open: openDevices(), preferred: last, minimumOS: app.bundle.minimumOS))
         }

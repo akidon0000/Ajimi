@@ -4226,6 +4226,238 @@
           }
         }
       }
+    },
+    "Simulators": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーター"
+          }
+        }
+      }
+    },
+    "Elements": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要素"
+          }
+        }
+      }
+    },
+    "Show what this is about": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何についての指摘かを表示"
+          }
+        }
+      }
+    },
+    "Lat": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "緯度"
+          }
+        }
+      }
+    },
+    "Lon": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "経度"
+          }
+        }
+      }
+    },
+    "Change the simulator’s text size (⌘+ / ⌘−). L is the default.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの文字サイズを変える（⌘+ / ⌘−）。標準は L です。"
+          }
+        }
+      }
+    },
+    "Press the simulator’s volume buttons. The level is counted from the presses.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの音量ボタンを押す。表示する音量は、押した回数から数えたものです。"
+          }
+        }
+      }
+    },
+    "Show or hide the simulator list": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シミュレーターの一覧を表示、または隠す"
+          }
+        }
+      }
+    },
+    "Recently Changed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近変わった順"
+          }
+        }
+      }
+    },
+    "Type": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "種類"
+          }
+        }
+      }
+    },
+    "No matching keys": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一致するキーがありません"
+          }
+        }
+      }
+    },
+    "Search keys and values": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーと値を検索"
+          }
+        }
+      }
+    },
+    "Sort": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "並べ替え"
+          }
+        }
+      }
+    },
+    "Sort keys": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーを並べ替える"
+          }
+        }
+      }
+    },
+    "When this value was seen to change": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "値が変わったのを見つけた時刻"
+          }
+        }
+      }
+    },
+    "%lld items": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 件"
+          }
+        }
+      }
+    },
+    "Overview": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "概要"
+          }
+        }
+      }
+    },
+    "Mac Proxy": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac のプロキシ"
+          }
+        }
+      }
+    },
+    "%lld proxy exceptions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロキシの例外 %lld 件"
+          }
+        }
+      }
+    },
+    "Measuring…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "計測中…"
+          }
+        }
+      }
+    },
+    "Reading…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み込み中…"
+          }
+        }
+      }
+    },
+    "Not Used": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使っていない"
+          }
+        }
+      }
+    },
+    "PR": {
+      "shouldTranslate": false
+    },
+    "akidon0000": {
+      "shouldTranslate": false
+    },
+    "%lld°": {
+      "shouldTranslate": false
+    },
+    "GitHub": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"

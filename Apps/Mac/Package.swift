@@ -24,6 +24,7 @@ let package = Package(
         // 画面を持たない処理。リンクの読み取り、受け取り、解凍、simctl
         .target(name: "AjimiKit"),
         .executableTarget(name: "Ajimi", dependencies: ["AjimiKit", "AXSimCore"]),
+        .testTarget(name: "AjimiTests", dependencies: ["Ajimi", "AjimiKit"]),
         .testTarget(name: "AjimiKitTests", dependencies: ["AjimiKit"]),
         .testTarget(name: "AXSimCoreTests", dependencies: ["AXSimCore"])
     ]

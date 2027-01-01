@@ -36,5 +36,10 @@ export async function readRawBody(req: IncomingMessage, maxBytes = 1024 * 1024):
 
 export async function readJson(req: IncomingMessage): Promise<unknown> {
   const text = (await readRawBody(req)).toString();
-  return text ? JSON.parse(text) : {};
+  if (!text) return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new HttpError(400, "JSON を読めません");
+  }
 }

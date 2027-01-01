@@ -1,4 +1,4 @@
-.PHONY: bootstrap setup apm install agent web run tunnel join app previews mac dev typecheck test test-agent test-mac
+.PHONY: bootstrap setup apm install agent web run tunnel join app previews mac dev typecheck test test-agent test-mac check-docs check-translations sample smoke smoke-server
 
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
 # どれかがビルド済みのものより新しければ、起動の前に作り直す。pull しただけで古いまま動かないようにする。
@@ -81,7 +81,7 @@ test: typecheck
 test-agent:
 	cd Services/SimulatorAgent && /usr/bin/xcrun swift test
 
-# Mac アプリのテスト。Xcode 27 が要るので、CI では流さない。
+# Mac アプリのテスト。Xcode 27 が要る。Simulator は動かさない。
 test-mac:
 	cd Apps/Mac && /usr/bin/xcrun swift test
 
@@ -93,3 +93,27 @@ $(AGENT_BIN): $(AGENT_SOURCES)
 Apps/Web/dist/index.html: $(WEB_SOURCES)
 	$(MAKE) web
 	touch $@
+
+# 文書のリンクと ADR の参照、配る ajimi.yml のずれを調べる。
+check-docs:
+	Tools/check-docs.py
+
+# Mac アプリの画面に、訳していない英語が残っていないかを調べる。
+check-translations:
+	Tools/check-translations.py
+
+# 本物の Simulator で確かめる。CI（.github/workflows/simulator.yml）が毎週流す。
+# smoke: 見本のアプリを読み取り、指で操作できる。使い捨ての端末を作り、終わると消す。
+# smoke-server: ブラウザ用のサーバーから画面が届く。端末「WebIOSSim iPhone 17 Pro #91」を使う。
+SAMPLE_BUILD := $(CURDIR)/Apps/Sample/.build
+SAMPLE_APP := $(SAMPLE_BUILD)/Build/Products/Debug-iphonesimulator/Sample.app
+sample:
+	xcodebuild -quiet -project Apps/Sample/Sample.xcodeproj -scheme Sample -configuration Debug \
+		-destination 'generic/platform=iOS Simulator' -derivedDataPath $(SAMPLE_BUILD) ARCHS=arm64 build
+
+smoke: sample
+	cd Apps/Mac && /usr/bin/xcrun swift build --product axsim-mcp
+	Tools/smoke-simulator.py Apps/Mac/.build/debug/axsim-mcp $(SAMPLE_APP)
+
+smoke-server: sample $(AGENT_BIN)
+	Tools/smoke-server.sh $(SAMPLE_APP)

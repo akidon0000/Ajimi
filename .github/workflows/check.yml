@@ -22,7 +22,7 @@ jobs:
       - run: make check-docs
       - run: shellcheck Tools/*.sh Labs/*/*.sh
       - name: actionlint
-        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color .github/workflows/*.yml Tools/ajimi-workflow.yml
+        run: docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color .github/workflows/*.yml Tools/ajimi-workflow.yml
 
   # ブラウザ用のサーバーと画面
   server:

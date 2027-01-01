@@ -139,7 +139,7 @@ test("見る人がいない間と、WebRTC が流れている間は、JPEG を�
   agent.reply({ type: "ready", udid: "u" });
   agent.handlers.onFrame({ kind: "jpeg", jpeg: Buffer.from([1]) });
   await until(() => sessions.get(id)!.state === "READY", "ready");
-  assert.equal(sessions.get(id)!.lastFrame, undefined);
+  assert.equal(sessions.get(id)!.viewers.hasFrame, false);
 
   const viewer = view(sessions, id);
   await until(() => viewer.jpegs().length === 1, "見る人が来たら、最新の 1 枚");

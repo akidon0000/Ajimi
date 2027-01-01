@@ -43,8 +43,12 @@ flowchart LR
 | | `config.ts` | 環境変数の読み込み。値だけを持つ |
 | | `createLocalHost.ts` | 設定から、この Mac の端末を組み立てる |
 | | `errors.ts`、`files.ts` | 利用者に返すエラー、途中で落ちても壊れない保存 |
-| | `http.ts` | API、WebSocket の受け口、静的ファイル |
-| | `sessions.ts` | セッションの状態、待機列、タイマー、JPEG の配信 |
+| | `http.ts` | HTTP と WebSocket の受け口。誰が呼べるかを確かめて振り分ける |
+| | `routes.ts`、`router.ts` | API の一覧と、URL との照合。「誰でも」「ログイン」「管理者」の別は一覧の `access` に書く |
+| | `httpMessages.ts`、`webFiles.ts` | 要求の読み取りと応答、Web クライアントのファイル |
+| | `sessions.ts` | セッションの状態とタイマー |
+| | `waitingList.ts` | 端末を待つ人の列（ADR 0014） |
+| | `viewers.ts`、`viewerMessages.ts` | 見ている人への配信（JPEG と WebRTC）と、届いた入力の検証 |
 | | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
 | | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
 | | `localHost.ts` | 同じ Mac の端末。sim-agent と WebRTC の送信を束ねる |
@@ -80,7 +84,7 @@ flowchart LR
 flowchart LR
   P["参加者のブラウザ"]
   subgraph S["受付の Mac（make tunnel）"]
-    SM["sessions.ts<br/>セッション・待機列"] --> FL["fleet.ts / balance.ts<br/>貸す Mac を選ぶ"]
+    SM["sessions.ts<br/>セッションの状態"] --> FL["fleet.ts / balance.ts<br/>貸す Mac を選ぶ"]
     FL --> LH["localHost.ts<br/>この Mac の端末"]
     FL --> RH["remoteHost.ts<br/>別の Mac の写し"]
   end

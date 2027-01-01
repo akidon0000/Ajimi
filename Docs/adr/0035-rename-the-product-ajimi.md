@@ -12,7 +12,7 @@ supersedes: 0031
 
 **製品の名前を Ajimi（味見）、GitHub のリポジトリを `akidon0000/ajimi` にする。画面、Mac アプリ、リンク（`ajimi://`）、GitHub App の既定の名前、Check Run（`Ajimi Preview`）、文書を新しい名前にそろえる。**
 
-- 同じ名前の iOS 向けライブラリ [nakajijapan/Ajimi](https://github.com/nakajijapan/Ajimi) があるので、README に別のものであることとリンクを書く。リポジトリの名前を変えて公開する前に、作者に断りを入れる。
+- 同じ名前の iOS 向けライブラリ [nakajijapan/Ajimi](https://github.com/nakajijapan/Ajimi) があるので、README に別のものであることとリンクを書く。用途が違い、活発に開発されている様子もないので、事前の断りは入れない。
 - 動いているものの作り直しになる名前は、ADR 0031 のとおり残す（公開 URL、トンネル、launchd、端末の名前、`@wis/`、`WIS_*`、`wis-preview`）。
 
 ## Context（経緯・背景情報）
@@ -34,7 +34,7 @@ Mac アプリが主な使い方になる見込みになった。Hidouzo は「UR
 
 - 受付と Mac アプリは同時に新しくする。古い Mac アプリは `ajimi://` を開けない。Mac アプリはバンドル ID も変わるので、別のアプリとして入り、初めてのサーバーの確認がもう一度出る。
 - PR プレビューは Webhook のリポジトリ名を照合するので、リポジトリの名前と `PR_REPO` を同時に変える。
-- 作者に断られたら、名前を選び直す。
+- 作者から申し出があったら、名前を見直す。
 - 商標は未確認。公開する前に確かめる。
 
 ## References（参照）

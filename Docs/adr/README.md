@@ -45,7 +45,7 @@
 | 0032 | PR のアプリを、Mac アプリで手元の Simulator に開けるようにする | Accepted | `/pr/<番号>/mac` が 1 回限りの鍵を出し、`hidouzo://` で開く。受け取りの `/api/mac/app` は Access の外に置く | [0032-open-pr-builds-on-the-local-simulator.md](0032-open-pr-builds-on-the-local-simulator.md) |
 | 0033 | Mac アプリの窓の中に、AXSimulator の部品で Simulator の画面を出す | Accepted | `ax-simulator` の `AXSimCore` を取り込む。出せないときは Device Hub を開く。公開の前に `ax-simulator` の公開か切り出しが要る | [0033-show-the-simulator-inside-the-mac-app.md](0033-show-the-simulator-inside-the-mac-app.md) |
 | 0034 | Session Manager を責務ごとに分け、依存の向きを一方向にする | Accepted | 入口 → HTTP → 機能 → 共通の部品。設定は値だけを持ち、部品は入口が組み立てる | [0034-separate-session-manager-by-responsibility.md](0034-separate-session-manager-by-responsibility.md) |
-| 0035 | 製品とリポジトリの名前を Ajimi に変える | Accepted | 0031 を置き換える。同名のライブラリの作者に断ってから、リポジトリの名前を変えて公開する | [0035-rename-the-product-ajimi.md](0035-rename-the-product-ajimi.md) |
+| 0035 | 製品とリポジトリの名前を Ajimi に変える | Accepted | 0031 を置き換える。同名のライブラリとは別のものであることを README に書く | [0035-rename-the-product-ajimi.md](0035-rename-the-product-ajimi.md) |
 
 ### 状態
 

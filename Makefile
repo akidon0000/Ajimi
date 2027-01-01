@@ -1,4 +1,4 @@
-.PHONY: bootstrap setup apm install agent web run tunnel join app previews mac dev typecheck test test-agent test-mac check-docs check-translations sample smoke smoke-server
+.PHONY: bootstrap setup apm install agent web run tunnel join app previews mac release-mac dev typecheck test test-agent test-mac check-docs check-translations sample smoke smoke-server
 
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
 # どれかがビルド済みのものより新しければ、起動の前に作り直す。pull しただけで古いまま動かないようにする。
@@ -65,6 +65,10 @@ previews: $(AGENT_BIN) Apps/Web/dist/index.html
 # Mac アプリ（ajimi:// のリンクから、PR のアプリを手元の Simulator で開く。ADR 0032）をビルドする。
 mac:
 	Tools/build-mac.sh
+
+# 配布用の Mac アプリを作る（署名、公証、zip）。手順は .apm/skills/wiki-git の「配布」。
+release-mac:
+	Tools/release-mac.sh
 
 # Web クライアントの開発サーバー（Session Manager は別に `node Services/SessionManager/src/main.ts` で動かす）。
 dev:

@@ -78,6 +78,16 @@ PR と `main` への push では、CI（`.github/workflows/check.yml`）が、�
 3. 切り替えたあと、PR の差分が依存先の変更を含まず、その作業の変更だけになっていることを確かめる（`gh pr diff <番号> --name-only`）。
 4. 人がマージする。
 
+## 配布（Mac アプリ）
+
+- 読み手: 新しい版を出す人とエージェント
+- 目的: 版を上げて GitHub の Releases に置くまでの手順を示す。決まりは ADR 0042
+
+1. `Apps/Mac/Info.plist` の `CFBundleShortVersionString` を上げ、PR にしてマージする。
+2. `main` で `make release-mac` を実行する。署名、公証、zip の作成まで行う（数分）。できるのは `Apps/Mac/.build/Ajimi-<版>.zip`。
+3. zip を別の場所で解凍し、開いて、Simulator の画面が出て触れることを確かめる。
+4. `gh release create v<版> Apps/Mac/.build/Ajimi-<版>.zip --target main --title "Ajimi <版>" --notes-file <説明>` で公開する。
+
 ## PR の証跡（スクリーンショットと動画）
 
 - 読み手: 画面が変わる PR を作る人

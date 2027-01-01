@@ -45,7 +45,7 @@ final class MCPServer: @unchecked Sendable {
             respond(id: id, result: [
                 "protocolVersion": requested ?? "2025-06-18",
                 "capabilities": ["tools": ["listChanged": false]],
-                "serverInfo": ["name": "axsimulator", "version": "0.1.0"],
+                "serverInfo": ["name": "axsimulator", "version": Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"],
                 "instructions": """
                 Ajimi: iOS シミュレーターのアクセシビリティを調べる。まず list_simulators で起動中の udid を選び、
                 get_voiceover_order で VoiceOver の読み上げ順と読み上げ文を、run_accessibility_audit で警告を得る。

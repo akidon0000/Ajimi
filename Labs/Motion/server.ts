@@ -1,5 +1,5 @@
 // 手元のスマホの傾きとカメラを、Simulator のアプリに送る試作のサーバー。
-// 使い方: node Spikes/Motion/server.ts [--tunnel]
+// 使い方: node Labs/Motion/server.ts [--tunnel]
 // 出てきた URL を iPhone の Safari か Android の Chrome で開く。傾きとカメラは HTTPS でないと読めないので、実機では --tunnel を付ける。
 
 import { randomBytes, timingSafeEqual } from "node:crypto";
@@ -218,7 +218,7 @@ process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
 const app = join(here, ".build/Ball.app");
-if (!existsSync(app)) throw new Error("先に Spikes/Motion/build.sh を実行してください");
+if (!existsSync(app)) throw new Error("先に Labs/Motion/build.sh を実行してください");
 await agent.connect();
 agent.send({ type: "start", deviceName, deviceType: "iPhone 17 Pro", fps: 30, maxLongSide: 1100 });
 for (let waited = 0; !udid; waited += 100) {

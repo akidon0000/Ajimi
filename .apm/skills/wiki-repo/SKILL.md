@@ -33,6 +33,7 @@ description: ajimi のリポジトリの構成、フォルダの名前の付け�
 | 外部スキルの定義 | `apm.yml`、`apm.lock.yaml` | 取り込み元と版、展開先のエージェント |
 | 初期設定 | `Makefile` | `make setup` で apm を入れ、スキルと作業メモを展開する。展開し直すだけなら `make apm` |
 | 作業メモ | `.apm/instructions/ajimi.instructions.md` | エージェントが最初に読む短いメモの正本。手順の本体は wiki-* に置き、ここからは名前で指す |
+| セキュリティの報告先 | `.github/SECURITY.md` | 脆弱性を非公開で知らせてもらう方法 |
 | ライセンス | `LICENSE` | Apache License 2.0 |
 
 ### フォルダの名前

@@ -1,4 +1,4 @@
-.PHONY: bootstrap setup install agent web run tunnel join app previews mac dev typecheck test test-agent test-mac
+.PHONY: bootstrap setup apm install agent web run tunnel join app previews mac dev typecheck test test-agent test-mac
 
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
 # どれかがビルド済みのものより新しければ、起動の前に作り直す。pull しただけで古いまま動かないようにする。
@@ -13,10 +13,16 @@ export PATH := $(subst $(eval) ,:,$(strip $(TOOL_BINS))):$(PATH)
 bootstrap:
 	Tools/bootstrap.sh
 
-# apm のインストールと、Agent Skills の展開。スキルの正本は .apm/skills/、展開先（.claude/skills/ など）は git に入れない。
+# apm のインストールと、スキルと作業メモの展開。
 setup:
 	brew install apm
+	$(MAKE) apm
+
+# スキルと作業メモを展開し直す。正本は .apm/、展開先（.claude/、AGENTS.md など）は git に入れない。
+# AGENTS.md は Codex と Cursor が読む。Claude Code には .claude/rules/ で届くので、CLAUDE.md は作らない（ADR 0040）。
+apm:
 	apm install
+	apm compile -t codex
 
 # 依存（Node）を入れる。Node 24 と pnpm 10 が要る（.mise.toml）。
 install:

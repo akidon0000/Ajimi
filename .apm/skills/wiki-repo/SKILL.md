@@ -35,8 +35,8 @@ description: ajimi のリポジトリの構成、フォルダの名前の付け�
 | 意思決定 | `Docs/adr/` | 長く残る判断と理由 |
 | 自前のスキル | `.apm/skills/` | エージェントが使う手順の正本 |
 | 外部スキルの定義 | `apm.yml`、`apm.lock.yaml` | 取り込み元と版、展開先のエージェント |
-| 初期設定 | `Makefile` | `make setup` で apm を入れ、スキルを展開する |
-| エージェントの入口 | `CLAUDE.md` | 最初に読む短いメモ。手順の本体は wiki-* に置き、ここからは名前で指す。手で書き、git に入れる |
+| 初期設定 | `Makefile` | `make setup` で apm を入れ、スキルと作業メモを展開する。展開し直すだけなら `make apm` |
+| 作業メモ | `.apm/instructions/ajimi.instructions.md` | エージェントが最初に読む短いメモの正本。手順の本体は wiki-* に置き、ここからは名前で指す |
 | ライセンス | `LICENSE` | Apache License 2.0 |
 
 ### フォルダの名前
@@ -91,9 +91,10 @@ PR を作る前に [auto-create-documentation](../auto-create-documentation/SKIL
 | パス | 役割 |
 |------|------|
 | `.apm/skills/` | 自前のスキルの正本。編集とコミットはここで行う |
+| `.apm/instructions/` | 作業メモの正本。`applyTo` は書かない。書くと Claude Code では、対象のファイルを開くまで読まれない |
 | `apm.yml` | 取り込む外部スキルと、展開先のエージェント（`cursor`、`claude`、`codex`） |
 | `apm.lock.yaml` | 解決済みの版と、生成したファイルの記録。コミットする |
-| `.agents/`、`.claude/`、`.cursor/`、`.codex/` など | `apm install` が生成する。Git 管理外（`.gitignore`） |
+| `.agents/`、`.claude/`、`.cursor/`、`AGENTS.md` など | `make apm` が生成する。作業メモは、Claude Code には `.claude/rules/`、Codex と Cursor には `AGENTS.md` で届く。Git 管理外（`.gitignore`） |
 
 ほかのリポジトリからは、`apm.yml` の `dependencies.apm` に `akidon0000/Ajimi/.apm/skills/<名前>#<コミット>` と書いて取り込む。
 
@@ -107,18 +108,20 @@ PR を作る前に [auto-create-documentation](../auto-create-documentation/SKIL
 ### スキルを足す・変える
 
 1. `.apm/skills/<名前>/SKILL.md` を作るか、直す。
-2. `apm install` を実行する（初回は `make setup`）。
+2. `make apm` を実行する（初回は `make setup`）。
 3. `.claude/skills/<名前>/SKILL.md` と `.agents/skills/<名前>/SKILL.md` が生成されたことを確かめる。名前を変えたときは、旧い名前が残っていないことも確かめる。
 4. `apm audit --ci` が通ることを確かめる。
 5. `git status` で、コミットするファイルに想定外のものがないか確かめる。`apm.lock.yaml` が変わっていれば、一緒にコミットする。
 
+作業メモを直すときも、2 と 4、5 は同じ。
+
 ### 名前を変える
 
-`git mv` で `.apm/skills/` の名前を変えて `apm install` を実行すると、旧い名前の展開先と `apm.lock.yaml` の行は自動で消える（「stale ... cleaned」とログに出る）。
+`git mv` で `.apm/skills/` の名前を変えて `make apm` を実行すると、旧い名前の展開先と `apm.lock.yaml` の行は自動で消える（「stale ... cleaned」とログに出る）。
 
 1. `git mv .apm/skills/<旧い名前> .apm/skills/<新しい名前>`
 2. 旧い名前を参照している他のスキル・Docs を直す（`rg <旧い名前>` で洗い出す）。
-3. `apm install` を実行する。
+3. `make apm` を実行する。
 4. `rg '<旧い名前>' apm.lock.yaml` が何も返さず、`apm audit --ci` が通ることを確かめる。
 
 `apm.lock.yaml` を消して `apm install` で作り直す方法は使わない。作り直すと、既存の展開先が「apm の管理外」として扱われる。
@@ -127,4 +130,4 @@ PR を作る前に [auto-create-documentation](../auto-create-documentation/SKIL
 
 記録すべきか迷った判断と、確かめられなかった事実を箇条書きにする。確かめて決まったら、ADR か該当ページに移し、ここから消す。
 
-- `AGENTS.md`（Codex 向け）: `apm install` では生成されない。Codex は `CLAUDE.md` を読まないので、`CLAUDE.md` のメモが Codex に届かない。
+いまは無い。

@@ -11,7 +11,7 @@
 
 | ID | タイトル | 状態 | 概要 | 本文 |
 |----|----------|------|------|------|
-| 0001 | Agent Skills は apm で管理し、正本を .apm/skills/ に置く | Accepted | 正本は `.apm/skills/`、展開先は git の外。`CLAUDE.md` は手で書いて git に入れる | [0001-manage-agent-skills-with-apm.md](0001-manage-agent-skills-with-apm.md) |
+| 0001 | Agent Skills は apm で管理し、正本を .apm/skills/ に置く | Superseded（0040） | 正本は `.apm/skills/`、展開先は git の外。`CLAUDE.md` は手で書いて git に入れる | [0001-manage-agent-skills-with-apm.md](0001-manage-agent-skills-with-apm.md) |
 | 0002 | 判断は Docs/adr/ に、手順は wiki-* スキルに置く | Accepted | 判断と手順の置き場を分け、記録と PR のスキルを入れる | [0002-keep-decisions-in-adr-and-procedures-in-skills.md](0002-keep-decisions-in-adr-and-procedures-in-skills.md) |
 | 0003 | 直下のフォルダは大文字で始まるキャメルケースにする | Accepted | `Docs`、`Tools` など。`.` で始まるフォルダは対象外 | [0003-name-folders-in-upper-camel-case.md](0003-name-folders-in-upper-camel-case.md) |
 | 0004 | Simulator を動かす Agent（Swift）と、セッションを管理する Session Manager（Node）を別のプロセスに分ける | Accepted | Agent は 127.0.0.1 の WebSocket のみ。外向きは Manager が持つ | [0004-split-agent-and-session-manager.md](0004-split-agent-and-session-manager.md) |
@@ -50,6 +50,7 @@
 | 0037 | AXSimulator をこのリポジトリに取り込み、Mac アプリを単体で同じように使えるようにする | Accepted | ax-simulator の画面、土台、MCP を Apps/Mac に写す。見た目も同じにする | [0037-bring-axsimulator-into-the-mac-app.md](0037-bring-axsimulator-into-the-mac-app.md) |
 | 0038 | Mac アプリは、PR のアプリを GitHub から直接受け取る | Accepted | GitHub Actions の成果物を使い、サーバーと Cloudflare を通らない。一覧は開いている PR だけ | [0038-hand-over-pr-builds-through-github.md](0038-hand-over-pr-builds-through-github.md) |
 | 0039 | PR のアプリは GitHub Actions で 1 回だけビルドし、ブラウザと Mac で同じものを使う | Accepted | Session Manager は成果物を受け取るだけにする。0028 のビルドの部分を置き換える | [0039-build-previews-once-on-github-actions.md](0039-build-previews-once-on-github-actions.md) |
+| 0040 | Agent Skills と作業メモを apm で管理し、正本を .apm/ に置く | Accepted | `CLAUDE.md` をやめ、`.apm/instructions/` から Claude Code、Cursor、Codex に届ける | [0040-manage-skills-and-agent-memo-with-apm.md](0040-manage-skills-and-agent-memo-with-apm.md) |
 
 ### 状態
 

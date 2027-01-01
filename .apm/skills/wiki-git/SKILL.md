@@ -25,7 +25,7 @@ Git と PR の流れをまとめる。判断の理由は `Docs/adr/` にある�
 
 - 件名は日本語で、変更を言い切る（例: 「ログインの画面を足す」）。
 - 変更は論理単位でコミットする。
-- apm の展開先（`.claude/`、`.agents/` など）と、ビルドの生成物はコミットしない（`.gitignore` で外してある）。
+- apm の展開先（`.claude/`、`.agents/`、`AGENTS.md` など）と、ビルドの生成物はコミットしない（`.gitignore` で外してある）。
 - 着手する前に `git status --short` で未コミットの変更がないか確かめる。残っていれば、確認してから進める。
 - コミットとプッシュは、ユーザーに頼まれたときだけ行う。
 
@@ -40,7 +40,7 @@ Git と PR の流れをまとめる。判断の理由は `Docs/adr/` にある�
 | `Apps/Mac/` | `make test-mac` |
 | 画面や操作の流れ | `make run` でデモ URL を出し、`node Services/SessionManager/scripts/probe.ts <URL> --tap x,y` で画面と操作が通ることを確かめる |
 | `Docs/`、`README.md` | 流すものはない。リンク切れとプレースホルダー（`{{...}}`）が残っていないことを目で確かめる |
-| `.apm/skills/` | `apm install` と `apm audit --ci`（`wiki-repo` の「スキルを足す・変える」） |
+| `.apm/` | `make apm` と `apm audit --ci`（`wiki-repo` の「スキルを足す・変える」） |
 
 PR と `main` への push では、CI（`.github/workflows/check.yml`）が `make test`、`make web`、`make agent`、`make test-agent` を流す。Mac アプリは CI では流さない。手元で確かめる。
 
@@ -137,7 +137,7 @@ git -C .git/pr-assets rev-parse HEAD
 
 画像の下に、撮った環境を一行書く（例: 機種と OS のバージョン）。
 
-このリポジトリは非公開。画像はリポジトリを見られる人にだけ表示される。
+このリポジトリは公開している。画像は誰でも見られるので、個人や会社の情報が写っていないことを確かめてから置く。
 
 ### 撮り直す
 

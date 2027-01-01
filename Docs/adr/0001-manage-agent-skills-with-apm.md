@@ -1,6 +1,6 @@
 ---
 title: "Agent Skills は apm で管理し、正本を .apm/skills/ に置く"
-status: Accepted
+status: Superseded
 proposed: 2026-11-22
 accepted: 2026-11-22
 supersedes:
@@ -36,3 +36,4 @@ supersedes:
 
 - コミット・PR: 最初のコミット
 - 関連 ADR: 0002
+- 置き換え先: [0040](0040-manage-skills-and-agent-memo-with-apm.md)

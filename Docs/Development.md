@@ -33,4 +33,4 @@ make mac
 - [adr/](adr/README.md)：設計判断の記録
 - [Server.md](Server.md)：ブラウザで試すためのサーバー
 
-AI エージェント向けのスキルは `.apm/skills/` にあり、`make setup` で使えるようになる。
+AI エージェント向けのスキルと作業メモは `.apm/` にあり、`make setup` で使えるようになる。

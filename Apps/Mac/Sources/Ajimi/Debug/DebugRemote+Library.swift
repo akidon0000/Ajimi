@@ -46,8 +46,8 @@ extension DebugRemote {
         case "move":
             // 「pane:move:<udid>:<先頭から数えた位置>」
             let args = parts[2].split(separator: ":").map(String.init)
-            if args.count == 2, let index = Int(args[1]), group.panes.indices.contains(index) {
-                group.move(udid: args[0], before: group.panes[index])
+            if args.count == 2, let index = Int(args[1]), let pane = group.panes.first(where: { $0.selectedDevice?.udid == args[0] }) {
+                withAnimation(.linear(duration: 2)) { group.arrange(group.panes, moving: pane, to: index) }
             }
         default: break
         }

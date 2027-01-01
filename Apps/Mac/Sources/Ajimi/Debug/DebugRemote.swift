@@ -111,6 +111,17 @@ enum DebugRemote {
             NSApp.windows.first { $0.isVisible && $0.title.contains(title) }?.performClose(nil)
         } else if command.hasPrefix("window:") {
             openWindow?(String(command.dropFirst(7)))
+        } else if command.hasPrefix("mouse:") {
+            // 「mouse:down:<x>:<y>」「mouse:drag:…」「mouse:up:…」「mouse:move:…」。窓の左上からの位置。Mac のカーソルは動かさない
+            let parts = command.split(separator: ":").map(String.init)
+            let types: [String: NSEvent.EventType] = ["down": .leftMouseDown, "drag": .leftMouseDragged, "up": .leftMouseUp, "move": .mouseMoved]
+            guard parts.count == 4, let type = types[parts[1]], let x = Double(parts[2]), let y = Double(parts[3]),
+                  let window = NSApp.orderedWindows.first(where: { $0.isVisible && $0.contentView != nil }),
+                  let event = NSEvent.mouseEvent(
+                      with: type, location: NSPoint(x: x, y: window.frame.height - y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                      windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1
+                  ) else { return true }
+            window.sendEvent(event)
         } else if command.hasPrefix("select:") {
             model.select(udid: String(command.dropFirst(7)))
         } else {

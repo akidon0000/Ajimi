@@ -11,6 +11,8 @@ struct ContentView: View {
 
     @Environment(\.openSettings) private var openSettings
     @AppStorage("showsInspector") private var showsInspector = true
+    @State var paneDrag: PaneDrag?
+    @State var paneAreaSize = CGSize.zero
     @State private var showsHelp = false
     @State private var showsDeviceList = false
     @AppStorage("showsDeviceSidebar") private var showsSidebar = true

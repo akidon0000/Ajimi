@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unwatchFile, utimesSync, watchFile, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { LockedError, lockFile } from "./fileLock.ts";
 
 /** 端末に入れるアプリの取得元（ADR 0026） */
 export type AppSource = {
@@ -93,17 +94,12 @@ export class AppStore {
   /** 更新を 1 つだけにする。戻り値を呼ぶと外れる */
   lock(): () => void {
     mkdirSync(this.directory, { recursive: true });
-    const file = join(this.directory, "update.lock");
-    const claim = () => writeFileSync(file, String(process.pid), { flag: "wx" });
     try {
-      claim();
+      return lockFile(join(this.directory, "update.lock"));
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      if (isUpdating(Number(readFileSync(file, "utf8")))) throw new Error("別の更新が進んでいる。終わってからもう一度実行する");
-      rmSync(file, { force: true }); // 途中で落ちた更新の残り
-      claim();
+      if (error instanceof LockedError) throw new Error("別の更新が進んでいる。終わってからもう一度実行する");
+      throw error;
     }
-    return () => rmSync(file, { force: true });
   }
 
   private versionDirectory(source: AppSource, commit: string): string {
@@ -130,16 +126,5 @@ export class AppStore {
     const file = join(this.directory, name);
     writeFileSync(`${file}.partial`, `${JSON.stringify(value, null, 2)}\n`);
     renameSync(`${file}.partial`, file);
-  }
-}
-
-/** その番号で、更新が今も動いているか。番号は使い回されるので、コマンドも見る */
-function isUpdating(pid: number): boolean {
-  if (pid === process.pid) return true;
-  if (!Number.isInteger(pid) || pid <= 0) return false;
-  try {
-    return /src\/updateApp\.ts/.test(execFileSync("/bin/ps", ["-p", String(pid), "-o", "command="], { encoding: "utf8" }));
-  } catch {
-    return false; // もう居ない
   }
 }

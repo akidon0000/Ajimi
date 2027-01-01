@@ -15,6 +15,7 @@ make bootstrap  # 新しい Mac で一度だけ（何度流してもよい）
 make install    # Node の依存
 make run        # Agent と Web をビルドして、セッションを 1 つ作り、デモ URL を出す
 make tunnel     # 上に加えて、Cloudflare のクイックトンネルで外へ公開する
+make test       # 型とテスト
 make mac        # PR のアプリを手元の Simulator で開く Mac アプリを作る（Docs/Setup.md）
 make join URL=https://…  # この Mac の端末を、別の Mac で動いている受付に貸し出す（Docs/Setup.md）
 ```

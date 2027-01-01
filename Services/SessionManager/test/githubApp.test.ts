@@ -417,7 +417,7 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
   await prService.idle();
   assert.equal(prService.get(42), undefined);
   assert.equal(comments.length, 1, "コメントは増やさず 1 件を書き換える");
-  assert.equal(comments[0]?.body.includes("消しました"), true);
+  assert.equal(comments[0]?.body.includes("ごちそうさまでした"), true);
 });
 
 test("gitToken は URL やログに残さず HTTP Authorization ヘッダーとして git fetch に渡る", async (t) => {

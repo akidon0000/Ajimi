@@ -135,7 +135,7 @@ test("HTTP API から PR を開いてセッションを取得でき、別の PR 
   await tick();
   assert.equal(sessions.get(opened11.session.id)?.state, "TERMINATED");
   assert.equal((await fetch(`${base}/api/prs/11`)).status, 404);
-  assert.equal(comments.some((c) => c.number === 11 && c.body.includes("消しました")), true);
+  assert.equal(comments.some((c) => c.number === 11 && c.body.includes("ごちそうさまでした")), true);
   assert.equal(comments.some((c) => c.number === 10 && c.body.includes("https://preview.example/pr/10")), true);
 });
 

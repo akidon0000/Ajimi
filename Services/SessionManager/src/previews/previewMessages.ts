@@ -22,15 +22,23 @@ export function toInfo(preview: Preview): PrPreviewInfo {
   return { number, title, branch, sha: short(sha), updatedAt, state, builtSha: builtSha && short(builtSha), builtAt, error: error ? sanitizeError(error) : undefined };
 }
 
-export const closedComment = "この PR は閉じたので、確認用のアプリを消しました。";
+// このリポジトリは非公開なので、絵は読める人にだけ出る。出ない人には alt の文字が出る。
+const imageDirectory = "https://github.com/akidon0000/ajimi/blob/main/Docs/images/preview-buttons";
 
-// このリポジトリは非公開なので、ボタンの絵は読める人にだけ出る。出ない人には alt の文字がリンクになる。
-const buttonImages = "https://github.com/akidon0000/ajimi/blob/main/Docs/images/preview-buttons";
+/** コメントでは見た目を指定できないので、絵で出す。GitHub の明るい画面と暗い画面で切り替える */
+function picture(image: string, label: string): string {
+  const source = (theme: string) => `${imageDirectory}/${image}-${theme}.png?raw=true`;
+  return `<picture><source media="(prefers-color-scheme: dark)" srcset="${source("dark")}"><img src="${source("light")}" alt="${label}" height="44"></picture>`;
+}
 
-/** コメントでは見た目を指定できないので、絵にリンクを付ける。明るい画面では黒、暗い画面では白にする */
-function button(image: string, label: string, url: string): string {
-  const source = (theme: string) => `${buttonImages}/${image}-${theme}.png?raw=true`;
-  return `<a href="${url}"><picture><source media="(prefers-color-scheme: dark)" srcset="${source("dark")}"><img src="${source("light")}" alt="${label}" height="44"></picture></a>`;
+const button = (image: string, label: string, url: string) => `<a href="${url}">${picture(image, label)}</a>`;
+
+const commitLink = (sha: string, repository: string) => `<sub><a href="https://github.com/${repository}/commit/${sha}"><code>${short(sha)}</code></a></sub>`;
+
+/** PR が閉じたときのコメント。一度もビルドできていなければ、コミット番号は出さない */
+export function closedCommentFor(preview: Preview, repository: string): string {
+  const tag = picture("closed", "ごちそうさまでした");
+  return preview.builtSha ? `${tag}\n\n${commitLink(preview.builtSha, repository)}` : tag;
 }
 
 /** ビルドが終わったときのコメント。途中の状態では書かない */
@@ -38,7 +46,7 @@ export function commentFor(preview: Preview, link: string, repository: string): 
   if (preview.state === "ready") {
     return [
       `${button("browser", "ブラウザで味見", link)} ${button("mac", "Mac アプリで味見", `${link}/mac`)}`,
-      `<sub><a href="https://github.com/${repository}/commit/${preview.builtSha}"><code>${short(preview.builtSha!)}</code></a></sub>`,
+      commitLink(preview.builtSha!, repository),
     ].join("\n\n");
   }
   if (preview.state === "failed") return `⚠️ \`${short(preview.sha)}\` をビルドできませんでした。\n\n${codeBlock(sanitizeError(preview.error!))}`;

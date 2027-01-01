@@ -7,7 +7,7 @@ import { HttpError, messageOf } from "../shared/errors.ts";
 import type { PullRequest, PullRequestHost } from "../github/pullRequests.ts";
 import type { WebhookEvent } from "../github/webhook.ts";
 import { MacApps } from "./macApps.ts";
-import { checkFor, closedComment, commentFor, toInfo } from "./previewMessages.ts";
+import { checkFor, closedCommentFor, commentFor, toInfo } from "./previewMessages.ts";
 import { Previews, type Preview } from "./previews.ts";
 import type { SessionManager } from "../sessions/sessions.ts";
 
@@ -60,7 +60,7 @@ export class PrService {
       onRemoved: (preview) => {
         console.log(`[pr #${preview.number}] 閉じたので確認用アプリを消した`);
         if (preview.path) this.sessions.terminateByAppPath(preview.path, "この PR は閉じました");
-        this.comment(preview.number, closedComment);
+        this.comment(preview.number, closedCommentFor(preview, this.repository));
       },
     });
   }

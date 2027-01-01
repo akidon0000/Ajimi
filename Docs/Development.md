@@ -26,11 +26,10 @@ make mac
 
 変更したら `make test` で型とテストを確かめる。Mac アプリのテストは `make test-mac`。
 
-## 資料
+Mac アプリは、MCP サーバーも同梱している。起動中の Simulator の読み上げ順や監査を、AI エージェントから扱える（[ADR 0037](adr/app/0037-bring-axsimulator-into-the-mac-app.md)）。次で登録する。
 
-- [Overview.md](Overview.md)：構成図と通信の流れ
-- [Architecture.md](Architecture.md)：最初に書いた基本設計
-- [adr/](adr/README.md)：設計判断の記録
-- [Server.md](Server.md)：ブラウザで試すためのサーバー
+```bash
+claude mcp add axsimulator -- /Applications/Ajimi.app/Contents/MacOS/axsim-mcp
+```
 
-AI エージェント向けのスキルと作業メモは `.apm/` にあり、`make setup` で使えるようになる。
+AI エージェント向けのスキルと作業メモは `.apm/` にあり、`make setup` で使えるようになる。ほかの文書は[目次](README.md)にある。

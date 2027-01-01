@@ -59,7 +59,7 @@ extension AppModel {
         }
     }
 
-    /// フォーカスを外す。画面を触ったときに使う（ADR 0025）。
+    /// フォーカスを外す。画面を触ったときに使う（ax-simulator の ADR 0025）。
     func clearFocus() {
         focusedID = nil
     }

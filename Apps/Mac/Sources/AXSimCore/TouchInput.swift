@@ -2,7 +2,7 @@ import AXSimBridge
 import CoreGraphics
 import Foundation
 
-/// シミュレーターに指の操作とハードウェアのボタンを送る（dtuhidd 経由、ADR 0013）。
+/// シミュレーターに指の操作とハードウェアのボタンを送る（dtuhidd 経由、ax-simulator の ADR 0013）。
 /// 座標は端末のポイント単位。`screenSize` で 0〜1 の割合に直して送る。
 public final class TouchInput: @unchecked Sendable {
     private let client: AXSBHIDClient

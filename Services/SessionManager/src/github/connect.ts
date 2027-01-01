@@ -21,7 +21,7 @@ export function connectPullRequests(options: { repo: string; app: GitHubApp; com
     } catch (error) {
       if (!(error instanceof GitHubApiError) || error.status !== 403) throw error;
       return read(viaGh).catch(() => {
-        throw new Error(`GitHub App に Actions を読む権限（Actions: Read-only）が無く、gh でも読めない（Docs/Setup.md）`);
+        throw new Error(`GitHub App に Actions を読む権限（Actions: Read-only）が無く、gh でも読めない（Docs/server/Publish.md）`);
       });
     }
   };

@@ -4,7 +4,7 @@ import ImageIO
 import SimBridge
 import UniformTypeIdentifiers
 
-/// 端末の画面を JPEG にして流す（ADR 0005）。
+/// 端末の画面を JPEG にして流す（ADR 0020）。
 /// 更新が続いても 1 枚ずつ・上限のフレームレートで送り、送れなかった更新はあとで 1 枚にまとめる。
 final class FrameStream {
     struct Options {

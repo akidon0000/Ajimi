@@ -16,14 +16,10 @@ description: ajimi のリポジトリの構成、フォルダの名前の付け�
 
 | 領域 | 場所 | 内容 |
 |------|------|------|
-| 設計書 | `Docs/Architecture.md` | 基本設計書（Version 0.1） |
-| 説明資料 | `Docs/Overview.md` など | 実装の構成図、通信の流れ、状態遷移（Mermaid） |
-| 構築の手順 | `Docs/Setup.md` | 新しい Mac に入れてデモ URL を出すまで |
+| 文書の目次 | `Docs/README.md` | 何をしたいときに、どれを読むか |
 | 利用者向けの説明 | `README.md` | Mac アプリを使う人だけに向けて書く。開発とサーバーの話は `Docs/` に置く |
 | 開発の手引き | `Docs/Development.md` | ビルド、フォルダの構成、テスト |
-| サーバーの使い方 | `Docs/Server.md` | 起動、アプリの指定、環境変数 |
-| 進み具合 | `Docs/milestones/` | マイルストーンとタスク |
-| 設計と計画 | `Docs/specs/`、`Docs/plans/` | 機能ごとの設計書と実装の計画。書いた時点の記録で、実装に合わせて直さない |
+| サーバーの文書 | `Docs/server/` | 使い方と環境変数（`README.md`）、構築（`Setup.md`）、公開（`Publish.md`）、別の Mac（`AddMac.md`）、構成図（`Architecture.md`） |
 | 道具 | `Tools/` | `bootstrap.sh`（`make bootstrap`）など、構築と運用のスクリプト |
 | Simulator Agent | `Services/SimulatorAgent/` | Swift。画面・入力・Simulator の操作 |
 | Session Manager | `Services/SessionManager/` | Node。HTTP、セッション、トンネル。フォルダの間の依存の向きは ADR 0034 |
@@ -32,7 +28,7 @@ description: ajimi のリポジトリの構成、フォルダの名前の付け�
 | サンプルアプリ | `Apps/Sample/` | SwiftUI。PR プレビューで触ってもらうアプリ |
 | メッセージの型 | `Packages/Protocol/` | Agent・Manager・ブラウザで共有 |
 | 試作 | `Spikes/` | 確かめるためのコード。製品のコードからは使わない。使い方と結果は、それぞれの `README.md` |
-| 意思決定 | `Docs/adr/` | 長く残る判断と理由 |
+| 意思決定 | `Docs/adr/` | 長く残る判断と理由。`app/`、`server/`、`repository/` に分ける |
 | 自前のスキル | `.apm/skills/` | エージェントが使う手順の正本 |
 | 外部スキルの定義 | `apm.yml`、`apm.lock.yaml` | 取り込み元と版、展開先のエージェント |
 | 初期設定 | `Makefile` | `make setup` で apm を入れ、スキルと作業メモを展開する。展開し直すだけなら `make apm` |
@@ -62,8 +58,9 @@ description: ajimi のリポジトリの構成、フォルダの名前の付け�
 
 構成、通信の流れ、状態の遷移が変わったら、`Docs/` の説明資料（図を含む）を同じ変更で更新する。新しい仕組みを入れたら、仕組みを説明する資料を足す。図は Mermaid で書き、GitHub 上でそのまま読めるようにする。
 
-- 全体の構成と通信の流れ: [Docs/Overview.md](../../../Docs/Overview.md)
-- 基本設計: [Docs/Architecture.md](../../../Docs/Architecture.md)（設計の意図。実装と食い違ったら、実装に合わせて直す）
+- サーバーの構成と通信の流れ: [Docs/server/Architecture.md](../../../Docs/server/Architecture.md)
+
+`Docs/` には、今の姿を説明する文書だけを置く。終わった計画、実装済みの設計書、置き換えた ADR は消す。予定と進み具合は置かない（ADR 0041）。
 
 ### wiki-* に残す変更
 

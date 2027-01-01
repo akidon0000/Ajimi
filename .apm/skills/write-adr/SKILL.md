@@ -9,7 +9,7 @@ description: 採用・不採用、モジュールの境界、外部依存、守�
 
 ## 範囲
 
-- する: `Docs/adr/NNNN-slug.md` の起草。一覧（`Docs/adr/README.md`）の行の追加と、状態の更新。
+- する: `Docs/adr/<領域>/NNNN-slug.md` の起草。一覧（`Docs/adr/README.md`）の行の追加。
 - しない: 確定していない判断を書くこと。迷ったものは [auto-create-documentation](../auto-create-documentation/SKILL.md) の手順で「要確認」に送る。コードの実装。PR の作成。
 
 ## 進め方
@@ -20,18 +20,19 @@ description: 採用・不採用、モジュールの境界、外部依存、守�
 
 ### 2. 番号と slug を決める
 
-- 番号: `Docs/adr/` の既存の最大番号 + 1（4 桁、ゼロ埋め）。`TEMPLATE/` は数えない。
+- 領域: Mac アプリは `app`、サーバーとブラウザの画面は `server`、名前・フォルダ・文書・スキルは `repository`。
+- 番号: 3 つの領域を通した最大番号 + 1（4 桁、ゼロ埋め）。消した番号は使い回さない。次の番号は一覧の「書き方」にあり、使ったら進める。
 - slug: 短い kebab-case の英語（例: `manage-agent-skills-with-apm`）。
-- ファイル名: `Docs/adr/NNNN-slug.md`。
+- ファイル名: `Docs/adr/<領域>/NNNN-slug.md`。
 
 ### 3. 雛形から書く
 
-`Docs/adr/TEMPLATE/NNNN-slug.md` をコピーし、`Docs/adr/NNNN-slug.md` にする。front matter を次のように埋める。
+`Docs/adr/TEMPLATE/NNNN-slug.md` をコピーし、`Docs/adr/<領域>/NNNN-slug.md` にする。front matter を次のように埋める。
 
 - `title`: 動詞で終わる決定の文（目安は 20〜60 字）
 - `status`: `Accepted`
 - `proposed` と `accepted`: 起草した日（YYYY-MM-DD）
-- `supersedes`: 置き換える ADR の番号。なければ空
+- `supersedes`: 空にする（置き換えた ADR は消すため）
 
 ### 4. 5 つのセクションを書く
 
@@ -46,11 +47,11 @@ description: 採用・不採用、モジュールの境界、外部依存、守�
 
 ### 5. 一覧を更新する
 
-`Docs/adr/README.md` の表に行を足す。既存の決定を置き換えるときは、旧い ADR の `status` を `Superseded` にし、置き換え先へのリンクを References に足す。内容は消さない。
+`Docs/adr/README.md` の表に行を足す。既存の決定を置き換えるときは、今も効く内容を新しい ADR に移し、旧い ADR とその行を消す。コードと文書に残る旧い番号の参照も直す。一部だけが変わったときは、その ADR を今の内容に直す（ADR 0041）。
 
 ### 6. チェックする
 
-- [ ] `Docs/adr/NNNN-slug.md` があり、番号が既存の最大 + 1 になっている
+- [ ] `Docs/adr/<領域>/NNNN-slug.md` があり、番号が既存の最大 + 1 になっている
 - [ ] Decision だけで、何を決めたかが分かる
 - [ ] Consideration に現状維持の案がある
 - [ ] 「適切に」「なるべく」などの曖昧な語を、具体的な語に直した
@@ -61,4 +62,4 @@ description: 採用・不採用、モジュールの境界、外部依存、守�
 
 - 会話に出ただけの案を、確定した決定として書かない。
 - コードから分かる細かい情報や、変更履歴そのものを複製しない。
-- 旧い決定を覆すときは、内容を消さず、後の ADR で置き換える。
+- 旧い決定を残したままにしない。

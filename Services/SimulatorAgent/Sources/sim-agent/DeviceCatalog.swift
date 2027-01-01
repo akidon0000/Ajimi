@@ -1,6 +1,6 @@
 import Foundation
 
-/// セッション用の端末を選ぶ・作る・整える。専用の端末（名前 `WebIOSSim iPhone 17 Pro #1` など。Session Manager が決める）を使い回す（ADR 0008、0011）。
+/// セッション用の端末を選ぶ・作る・整える。専用の端末（名前 `WebIOSSim iPhone 17 Pro #1` など。Session Manager が決める）を使い回す（ADR 0011）。
 enum DeviceCatalog {
     static let dedicatedName = "WebIOSSim"
     static let defaultDeviceType = "iPhone 17 Pro"

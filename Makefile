@@ -9,7 +9,7 @@ WEB_SOURCES := $(addprefix Apps/Web/,index.html package.json tsconfig.json vite.
 TOOL_BINS := $(wildcard $(HOME)/.local/share/mise/installs/node/24.*/bin $(HOME)/.local/share/mise/installs/pnpm/10.* /opt/homebrew/opt/node@24/bin)
 export PATH := $(subst $(eval) ,:,$(strip $(TOOL_BINS))):$(PATH)
 
-# 新しい Mac を、動かせる状態にする（Xcode と iOS ランタイムの確認、cloudflared、Node、依存、ビルド）。手順は Docs/Setup.md。
+# 新しい Mac を、動かせる状態にする（Xcode と iOS ランタイムの確認、cloudflared、Node、依存、ビルド）。手順は Docs/server/Setup.md。
 bootstrap:
 	Tools/bootstrap.sh
 
@@ -43,7 +43,7 @@ run: $(AGENT_BIN) Apps/Web/dist/index.html
 
 # 外へ公開する。出てきた「参加 URL」を開いた人に、端末を 1 台ずつ割り当てる（同時に MAX_SESSIONS 台まで、既定 1）。
 # 既定は Cloudflare のクイックトンネル（アカウント不要、URL は起動のたびに変わる）。
-# URL を固定するには TUNNEL_TOKEN と PUBLIC_URL を渡す（名前付きトンネル。Docs/Setup.md）。
+# URL を固定するには TUNNEL_TOKEN と PUBLIC_URL を渡す（名前付きトンネル。Docs/server/Publish.md）。
 tunnel: $(AGENT_BIN) Apps/Web/dist/index.html
 	TUNNEL=1 JOIN=1 caffeinate -dimsu node Services/SessionManager/src/main.ts
 

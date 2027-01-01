@@ -1,6 +1,6 @@
 import Foundation
 
-/// シミュレーターの「設定 > アクセシビリティ」の入・切。iOS の libAccessibility の関数で切り替える（ADR 0014）。
+/// シミュレーターの「設定 > アクセシビリティ」の入・切。iOS の libAccessibility の関数で切り替える（ax-simulator の ADR 0014）。
 /// どれも切り替えた瞬間に動いているアプリへ反映される。
 public enum AccessibilitySetting: String, Sendable, CaseIterable, Codable {
     case voiceOver = "voiceover"

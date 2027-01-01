@@ -1,6 +1,6 @@
 import Foundation
 
-/// アプリに入れたエージェントが書き出した内容（ADR 0007）。
+/// アプリに入れたエージェントが書き出した内容（ax-simulator の ADR 0007）。
 public struct AgentDump: Sendable {
     public var keychain: [KeychainItem]
     public var defaults: [String: PlistValue]

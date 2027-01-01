@@ -11,11 +11,11 @@ description: ajimi の作業メモ。毎回調べ直していた手順と、記�
 
 - 決めたことは `Docs/adr/`、手順は wiki-* スキル（`wiki-git`、`wiki-repo`）にある。変更のあとは `auto-create-documentation` で記録先を決める。
 - スキルの正本は `.apm/skills/<名前>/`、このメモの正本は `.apm/instructions/ajimi.instructions.md`。直すときはそこを編集し、`make apm`（初回は `make setup`）で `.claude/` や `AGENTS.md` などへ展開し直す。展開先は git に入れず、手でも直さない。
-- 意思決定は、した時点で `Docs/adr/` に ADR として書く。アーキテクチャ図などの説明資料は `Docs/` に書き、構成や流れが変わったら同じ変更で直す（`wiki-repo` の「ADR に残す変更」「説明資料を Docs/ に残す変更」）。
+- 意思決定は、した時点で `Docs/adr/` に ADR として書く。文書の目次は `Docs/README.md`。説明資料は `Docs/` に書き、構成や流れが変わったら同じ変更で直す（`wiki-repo` の「ADR に残す変更」「説明資料を Docs/ に残す変更」）。
 
 ## 新しい Mac に構築するとき
 
-「構築して」「この Mac で動かして」と頼まれたら、`Docs/Setup.md` の流れに従う（`make bootstrap` → `make tunnel`）。パスワードが要る操作は人に頼む。
+「構築して」「この Mac で動かして」と頼まれたら、`Docs/server/Setup.md` の流れに従う（`make bootstrap` → `make tunnel`）。パスワードが要る操作は人に頼む。
 
 ## 毎回つまずくこと
 

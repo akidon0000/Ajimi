@@ -94,7 +94,7 @@ extension AppModel {
     }
 
     /// 最前面のアプリが続けて取れないときに、シミュレーターの中のブリッジを起動し直し、
-    /// アプリの側の問い合わせ口も作り直す（ADR 0010）。
+    /// アプリの側の問い合わせ口も作り直す（ax-simulator の ADR 0010）。
     func recoverAccessibilityBridge() async {
         guard let device = selectedDevice else { return }
         lastRecoveryAt = Date()

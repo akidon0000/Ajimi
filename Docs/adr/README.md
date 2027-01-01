@@ -13,6 +13,7 @@
 | 0036 | [Mac アプリは、開いている途中を小皿で見せ、窓はアプリが動いてから出す](app/0036-show-a-filling-dish-while-opening.md) | 皿の中身が満ちて進み具合を表す |
 | 0037 | [AXSimulator をこのリポジトリに取り込み、Mac アプリを単体で同じように使えるようにする](app/0037-bring-axsimulator-into-the-mac-app.md) | 画面、土台、MCP を `Apps/Mac` に持つ |
 | 0038 | [Mac アプリは、PR のアプリを GitHub から直接受け取る](app/0038-hand-over-pr-builds-through-github.md) | GitHub Actions の成果物を使い、サーバーと Cloudflare を通らない。一覧は開いている PR だけ |
+| 0042 | [Mac アプリは Developer ID で署名し、GitHub の Releases で配る](app/0042-distribute-the-mac-app-through-github-releases.md) | 版の付け方もここで決める。自動の更新は無い |
 
 ## サーバーとブラウザの画面（server/）
 
@@ -56,6 +57,6 @@
 
 手順は `write-adr` スキルにある。[TEMPLATE/NNNN-slug.md](TEMPLATE/NNNN-slug.md) をコピーして書き、この一覧に行を足す。
 
-- 番号は 3 つのフォルダを通した最大番号 + 1 にする（4 桁、ゼロ埋め）。次は 0042。欠番は消した決定で、使い回さない。
+- 番号は 3 つのフォルダを通した最大番号 + 1 にする（4 桁、ゼロ埋め）。次は 0043。欠番は消した決定で、使い回さない。
 - 本文は日本語だけで、Decision → Context → Consideration → Consequences → References の順に書く。Consideration には、現状維持の案を必ず入れる。
 - 決定を覆すときは、新しい ADR を書いて旧い ADR を消す。一部だけが変わったときは、その ADR を今の内容に直す（0041）。

@@ -84,7 +84,7 @@ export class SlotPool {
 
   /** 返す。消去と準備が終わるまで、次の人には貸さない */
   release(index: number): void {
-    const slot = this.slots[index];
+    const slot = this.slots.find((s) => s.slot === index);
     if (slot?.state !== "IN_USE" || this.stopped) return;
     this.watch(slot);
     // 準備の順番を待つ間も、映像と入力は止めておく
@@ -94,7 +94,7 @@ export class SlotPool {
 
   /** 故障した端末を、もう一度準備に回す */
   retry(index: number): boolean {
-    const slot = this.slots[index];
+    const slot = this.slots.find((s) => s.slot === index);
     if (slot?.state !== "BROKEN" || this.stopped) return false;
     slot.failures = 0;
     this.requeue(slot);

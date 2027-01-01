@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { HttpError, messageOf } from "../shared/errors.ts";
+import { HttpError, publicMessageOf } from "../shared/errors.ts";
 
 /** 待っている人が頼んだもの */
 export type WaitRequest = {
@@ -74,7 +74,7 @@ export class WaitingList {
         },
         (error: unknown) => {
           // 起動できなかったら、この人は列から外す（次の人の割り当てを止めないため）
-          waiter.error = messageOf(error);
+          waiter.error = publicMessageOf(error, "待機列");
           waiter.assigning = false;
           const index = this.waiters.indexOf(waiter);
           if (index >= 0) this.waiters.splice(index, 1);

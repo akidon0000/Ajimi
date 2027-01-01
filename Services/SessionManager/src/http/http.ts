@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { WebSocketServer } from "ws";
 import type { AccessVerifier } from "./access.ts";
-import { HttpError, messageOf } from "../shared/errors.ts";
+import { HttpError, publicMessageOf } from "../shared/errors.ts";
 import { hostPath } from "../hosts/hostProtocol.ts";
 import { json } from "./httpMessages.ts";
 import { createRouter } from "./router.ts";
@@ -38,10 +38,8 @@ export function createHttpServer(options: RouteServices & { adminToken: string; 
 
   const server = createServer((req, res) => {
     handle(req, res).catch((error: unknown) => {
-      if (error instanceof HttpError) return json(res, error.status, { error: error.message });
-      // 想定していないエラーには、ファイルの場所などが入り得る。相手には見せず、ログに残す
-      console.error(`[http] ${req.method} ${req.url?.split("?")[0]}: ${messageOf(error)}`);
-      json(res, 500, { error: "サーバーで問題が起きました" });
+      const message = publicMessageOf(error, `http ${req.method} ${req.url?.split("?")[0]}`);
+      json(res, error instanceof HttpError ? error.status : 500, { error: message });
     });
   });
 

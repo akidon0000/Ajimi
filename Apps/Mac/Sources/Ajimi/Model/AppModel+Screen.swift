@@ -3,6 +3,12 @@ import CoreGraphics
 
 /// 映す画面の選び直し。iPhone Duo のように画面が複数ある端末では、ツリーと同じ画面を映す。
 extension AppModel {
+    /// 映している画面の形。
+    var display: DeviceProfile.Display? {
+        guard let profile else { return nil }
+        return stream.flatMap { profile.display(pixelSize: $0.pixelSize) } ?? profile.displays.first
+    }
+
     func attach(_ newStream: ScreenStream) {
         stream?.stop()
         stream = newStream

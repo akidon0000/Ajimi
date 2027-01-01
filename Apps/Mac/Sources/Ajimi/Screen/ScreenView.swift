@@ -9,34 +9,58 @@ struct ScreenView: View {
     var onActivate: (() -> Void)?
     /// 複数並べているとき。枠の中で、余白を減らして縦いっぱいに広げる。
     var isCompact = false
+    /// 並べている端末の大きさ。実物と同じ大きさの比で描く。
+    var neighbors: [DeviceScale.Item] = []
 
     var body: some View {
         GeometryReader { geometry in
-            let screen = model.screenSizePoints
-            let fitted = Self.aspectFit(screen, in: geometry.size.inset(by: isCompact ? 6 : (geometry.size.width < 500 ? 10 : 24)))
-            let scale = screen.width > 0 ? fitted.width / screen.width : 1
-            ZStack {
-                SurfaceView(model: model, screenSize: screen, onActivate: onActivate)
-                OverlayView(model: model, scale: scale)
-                    .allowsHitTesting(false)
+            let bounds = geometry.size.inset(by: isCompact ? 6 : (geometry.size.width < 500 ? 10 : 24))
+            Group {
+                if let display = model.display, let item = model.profile?.scaleItem {
+                    framed(display, scale: DeviceScale.factor(for: item, among: neighbors, in: bounds))
+                } else {
+                    plain(in: bounds)
+                }
             }
-            .frame(width: fitted.width, height: fitted.height)
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius(width: fitted.width), style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: cornerRadius(width: fitted.width), style: .continuous)
-                    .strokeBorder(.black.opacity(0.85), lineWidth: 6)
-                    .allowsHitTesting(false)
-            }
-            .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
             .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Simulator Screen")
     }
 
-    private func cornerRadius(width: CGFloat) -> CGFloat {
-        let isPad = model.selectedDevice?.deviceTypeName.contains("iPad") ?? false
-        return width * (isPad ? 0.03 : 0.13)
+    /// 端末の枠の絵に、画面をはめて描く。
+    private func framed(_ display: DeviceProfile.Display, scale: CGFloat) -> some View {
+        let size = CGSize(width: display.pointSize.width * scale, height: display.pointSize.height * scale)
+        let insets = display.chrome?.insets ?? .zero
+        return screen(size: size)
+            .clipShape(display.corners.shape(scale: scale))
+            .padding(EdgeInsets(top: insets.top * scale, leading: insets.left * scale, bottom: insets.bottom * scale, trailing: insets.right * scale))
+            .background {
+                if let image = DeviceFrame.image(for: display) {
+                    Image(nsImage: image).resizable().interpolation(.high).accessibilityHidden(true)
+                }
+            }
+            .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
+    }
+
+    /// 機種の形が分からないとき。
+    private func plain(in bounds: CGSize) -> some View {
+        let fitted = Self.aspectFit(model.screenSizePoints, in: bounds)
+        let shape = RoundedRectangle(cornerRadius: fitted.width * 0.1, style: .continuous)
+        return screen(size: fitted)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(.black.opacity(0.85), lineWidth: 6).allowsHitTesting(false) }
+            .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
+    }
+
+    private func screen(size: CGSize) -> some View {
+        let points = model.screenSizePoints
+        return ZStack {
+            SurfaceView(model: model, screenSize: points, onActivate: onActivate)
+            OverlayView(model: model, scale: points.width > 0 ? size.width / points.width : 1)
+                .allowsHitTesting(false)
+        }
+        .frame(width: size.width, height: size.height)
     }
 
     static func aspectFit(_ size: CGSize, in bounds: CGSize) -> CGSize {

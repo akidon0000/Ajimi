@@ -11,7 +11,16 @@ final class AppModel: Identifiable {
     var devices = [SimulatorDevice]()
     /// 端末の一覧（「シミュレーターを管理」）で出す、端末ごとのユーザーのアプリ（UDID → アプリ）。
     var deviceApps = [String: [InstalledApp]]()
-    var selectedDevice: SimulatorDevice?
+    var selectedDevice: SimulatorDevice? {
+        didSet {
+            if selectedDevice?.deviceTypeName != oldValue?.deviceTypeName {
+                profile = selectedDevice.flatMap { DeviceProfile.load(deviceType: $0.deviceTypeName) }
+            }
+        }
+    }
+
+    /// 選んだ端末の機種の、画面と枠の形。
+    private(set) var profile: DeviceProfile?
     private(set) var session: SimulatorSession?
     var stream: ScreenStream?
     /// 画面の更新を表示側へ伝える。毎フレーム SwiftUI を描き直さないよう、観測の外に置く。

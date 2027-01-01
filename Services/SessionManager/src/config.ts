@@ -20,7 +20,7 @@ function number<T>(name: string, fallback: T): number | T {
 }
 
 /**
- * 環境変数から読む設定。主なものの意味は README の「設定」にある。
+ * 環境変数から読む設定。主なものの意味は Docs/Server.md の「設定」にある。
  * 値だけを持つ。部品は、使うコマンド（main.ts、join.ts、updateApp.ts）が組み立てる。
  * 秘密と、片方だけだと困る組（Cloudflare Access、GitHub App）は、それぞれのファイルが読んで確かめる。
  */

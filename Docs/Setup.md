@@ -8,7 +8,7 @@
 Mac 上の Claude Code のセッションで、次の 1 文を送る。
 
 ```text
-akidon0000/ajimi を ghq get して、Docs/Setup.md の手順で構築し、make tunnel でデモ URL を出して
+akidon0000/Ajimi を ghq get して、Docs/Setup.md の手順で構築し、make tunnel でデモ URL を出して
 ```
 
 エージェントは下の「流れ」を上から実行する。パスワードが要る操作（下の「人がやること」）に当たったら、そこで止まって頼んでくる。
@@ -17,7 +17,7 @@ akidon0000/ajimi を ghq get して、Docs/Setup.md の手順で構築し、make
 
 ```mermaid
 flowchart TD
-  A["clone<br/>ghq get akidon0000/ajimi"] --> B["make bootstrap"]
+  A["clone<br/>ghq get akidon0000/Ajimi"] --> B["make bootstrap"]
   B --> C{"足りないものは？"}
   C -- "Xcode / Homebrew が無い<br/>ライセンス未同意" --> H["人がやること（パスワードが要る）"]
   H --> B
@@ -30,8 +30,8 @@ flowchart TD
 1. リポジトリを取る。非公開なので、`gh auth status` で GitHub にログインしていることを先に確かめる。
 
    ```bash
-   ghq get akidon0000/ajimi   # ghq が無ければ: gh repo clone akidon0000/ajimi
-   cd ~/ghq/github.com/akidon0000/ajimi
+   ghq get akidon0000/Ajimi   # ghq が無ければ: gh repo clone akidon0000/Ajimi
+   cd ~/ghq/github.com/akidon0000/Ajimi
    ```
 
 2. 構築する。何度流してもよい。
@@ -173,7 +173,7 @@ PdM やデザイナーに、アプリを入れてもらわずに安全に見せ�
 デモ URL は `make tunnel` を起動するたびに変わる。出先から Mac mini に入って起動し、URL を読む。
 
 - Tailscale を Mac mini にも入れ、出先から `ssh` で入る。
-- 入ったら `cd ~/ghq/github.com/akidon0000/ajimi && make tunnel`。止めるときは Ctrl+C（端末は消さずに残す）。
+- 入ったら `cd ~/ghq/github.com/akidon0000/Ajimi && make tunnel`。止めるときは Ctrl+C（端末は消さずに残す）。
 
 ## つまずいたとき
 

@@ -25,9 +25,9 @@ struct AppSettingsView: View {
 
 /// 設定の中の links。
 enum AppLinks {
-    static let repository = URL(string: "https://github.com/akidon0000/ajimi")!
-    static let issues = URL(string: "https://github.com/akidon0000/ajimi/issues")!
-    static let license = URL(string: "https://github.com/akidon0000/ajimi/blob/main/LICENSE")!
+    static let repository = URL(string: "https://github.com/akidon0000/Ajimi")!
+    static let issues = URL(string: "https://github.com/akidon0000/Ajimi/issues")!
+    static let license = URL(string: "https://github.com/akidon0000/Ajimi/blob/main/LICENSE")!
     static let developer = URL(string: "https://github.com/akidon0000")!
     static let sponsors = URL(string: "https://github.com/sponsors/akidon0000")!
 }

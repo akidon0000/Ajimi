@@ -9,7 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.ref }}
+  # main の回は取り消さない。取り消すと、README のバッジが失敗の表示になる
+  group: check-${{ github.event_name == 'push' && github.run_id || github.ref }}
   cancel-in-progress: true
 
 jobs:

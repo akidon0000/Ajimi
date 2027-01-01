@@ -100,8 +100,8 @@ extension ContentView {
                     .font(.callout)
                     .fontWeight(.medium)
                     .lineLimit(1)
-                if let runtime = pane.selectedDevice?.runtimeName {
-                    Text(runtime)
+                if let device = pane.selectedDevice {
+                    Text("\(device.deviceTypeName) · \(device.runtimeName)")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)

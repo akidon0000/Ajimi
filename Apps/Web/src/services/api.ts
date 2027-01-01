@@ -47,7 +47,6 @@ export const publicApi = {
   prs: () => call<PrListResponse>("GET", "/api/prs"),
   openPr: (number: number, body: PrOpenRequest) => call<PrOpenResult>("POST", `/api/prs/${number}/open`, { body }),
   openPrOnMac: (number: number) => call<MacOpenResult>("POST", `/api/prs/${number}/mac`),
-  retryPr: (number: number) => call<PrPreviewInfo>("POST", `/api/prs/${number}/retry`),
   join: (body: JoinRequest) => call<JoinResult>("POST", "/api/join", { body }),
   /** 待機列の再確認。時間切れ（404）のときは、もう一度 join から始める。 */
   status: (ticket: string) => call<JoinResult>("GET", `/api/join/${ticket}`),

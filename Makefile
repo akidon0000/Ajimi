@@ -51,8 +51,8 @@ join: $(AGENT_BIN)
 app:
 	@node Services/SessionManager/src/updateApp.ts
 
-# 開いている PR ごとにアプリをビルドして置いておき、/pr/<番号> でブラウザから試せるようにする（ADR 0028）。
-# 例: make previews PR_REPO=owner/name PR_DIR=Apps/Sample PR_COMMENT=1 PUBLIC_URL=https://mac-mini.example.ts.net:8447
+# 開いている PR のアプリを GitHub Actions から受け取り、/pr/<番号> でブラウザから試せるようにする（ADR 0028、0039）。
+# 例: make previews PR_REPO=owner/name PR_COMMENT=1 PUBLIC_URL=https://mac-mini.example.ts.net:8447
 previews: $(AGENT_BIN) Apps/Web/dist/index.html
 	caffeinate -dimsu node Services/SessionManager/src/main.ts
 

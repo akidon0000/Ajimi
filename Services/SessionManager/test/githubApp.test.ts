@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { createHmac, createVerify, generateKeyPairSync } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,6 +11,7 @@ import type { AgentClient } from "../src/hosts/agent.ts";
 import { updateApp } from "../src/apps/appBuilder.ts";
 import { AppStore } from "../src/apps/appStore.ts";
 import { Fleet } from "../src/hosts/fleet.ts";
+import type { ApiBuilds } from "../src/github/builds.ts";
 import { createAppJwt } from "../src/github/api.ts";
 import { GitHubApp } from "../src/github/app.ts";
 import { connectPullRequests } from "../src/github/connect.ts";
@@ -23,20 +24,13 @@ import { LocalHost } from "../src/hosts/localHost.ts";
 import { PrService } from "../src/previews/prService.ts";
 import { SessionManager } from "../src/sessions/sessions.ts";
 import { Stats } from "../src/sessions/stats.ts";
-import { FakeAgent, tick } from "./fakes.ts";
+import { FakeAgent, fakeBuild, writeArtifact } from "./fakes.ts";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
   publicKeyEncoding: { type: "spki", format: "pem" },
   privateKeyEncoding: { type: "pkcs8", format: "pem" },
 });
-
-function fakeApp(dir: string, name: string): string {
-  const app = join(dir, `${name}.app`);
-  mkdirSync(app, { recursive: true });
-  writeFileSync(join(app, "Info.plist"), name);
-  return app;
-}
 
 function signWebhook(secret: string, body: string): string {
   return `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
@@ -87,6 +81,18 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
   const comments: { id: number; number: number; body: string }[] = [];
   let requestedScopes: string[] | undefined;
 
+  let openPulls: unknown[] = [];
+  let builds: ApiBuilds = { runs: [], artifacts: [] };
+  // 成果物の置き場所。トークンを受け取らない
+  const storage = createServer((req, res) => {
+    assert.equal(req.headers.authorization, undefined, "転送先にトークンを送らない");
+    writeArtifact(join(root, "artifact.zip"), "app");
+    res.end(readFileSync(join(root, "artifact.zip")));
+  });
+  await new Promise<void>((done) => storage.listen(0, "127.0.0.1", done));
+  t.after(() => storage.close());
+  const storageUrl = `http://localhost:${(storage.address() as AddressInfo).port}/artifact`;
+
   const ghApi = createServer(async (req, res: ServerResponse) => {
     const url = new URL(req.url ?? "/", "http://gh.local");
     const auth = req.headers.authorization ?? "";
@@ -128,7 +134,17 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
     if (auth !== `Bearer ${issuedToken}`) return send(401, { message: "Bad credentials" });
 
     if (req.method === "GET" && url.pathname === "/repos/owner/repo/pulls") {
-      return send(200, []);
+      return send(200, openPulls);
+    }
+    if (url.pathname === "/repos/owner/repo/actions/workflows/ajimi.yml/runs") return send(200, { workflow_runs: builds.runs });
+    if (url.pathname === "/repos/owner/repo/actions/artifacts") {
+      assert.equal(url.searchParams.get("name"), "ajimi-app");
+      return send(200, { artifacts: builds.artifacts });
+    }
+    if (/^\/repos\/owner\/repo\/actions\/artifacts\/\d+\/zip$/.test(url.pathname)) {
+      // 本物と同じく、別の置き場所へ転送する
+      res.writeHead(302, { location: storageUrl });
+      return res.end();
     }
 
     const checkListMatch = url.pathname.match(/^\/repos\/owner\/repo\/commits\/([^/]+)\/check-runs$/);
@@ -203,17 +219,12 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
   fleet.add(new LocalHost({ size: 1, createAgent: (slot) => agents[slot] as unknown as AgentClient }).start());
   const gateway = new HostGateway({ fleet, registry: new HostRegistry(), deviceType: "iPhone 17 Pro" });
 
-  let shouldFailBuild = false;
   const prService = new PrService({
     repo: "owner/repo",
     storeDir: join(root, "store"),
     sessions,
     publicUrl: () => "https://preview.example",
     github: connectPullRequests({ repo: "owner/repo", app: githubApp, comment: "auto" }),
-    build: async (pr) => {
-      if (shouldFailBuild) throw new Error("Main.swift:12: error: missing symbol");
-      return { path: fakeApp(root, `app-${pr.number}-${pr.sha}`), commit: pr.sha };
-    },
   });
 
   const server = createHttpServer({
@@ -300,103 +311,66 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
   assert.equal(forkRes.status, 200);
   assert.equal(prService.get(99), undefined);
 
-  // 4. 同一リポジトリの PR Webhook で即座にビルドされ、Check Run と Bot コメントが更新される
-  const openPayload = JSON.stringify({
-    action: "opened",
-    repository: { full_name: "owner/repo" },
-    pull_request: {
-      number: 42,
-      title: "Add preview header",
-      updated_at: "2026-12-30T10:00:00Z",
-      head: { ref: "feat/header", sha: "abcdef1234567", repo: { full_name: "owner/repo" } },
-      base: { repo: { full_name: "owner/repo" } },
-    },
+  // 4. 同一リポジトリの PR を Webhook で知り、GitHub Actions のビルドを受け取って、Check Run と Bot コメントを更新する
+  const send = async (event: string, payload: unknown) => {
+    const body = JSON.stringify(payload);
+    const res = await fetch(`${base}/api/github/webhook`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-github-event": event, "x-hub-signature-256": signWebhook("whsec_live_777", body) },
+      body,
+    });
+    assert.equal(res.status, 200);
+  };
+  const sync = async () => {
+    await prService.sync();
+    await prService.idle();
+  };
+  const pull = (sha: string) => ({
+    number: 42,
+    title: "Add preview header",
+    updated_at: "2026-12-30T10:00:00Z",
+    head: { ref: "feat/header", sha, repo: { full_name: "owner/repo" } },
+    base: { repo: { full_name: "owner/repo" } },
   });
-  const openRes = await fetch(`${base}/api/github/webhook`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-github-event": "pull_request",
-      "x-hub-signature-256": signWebhook("whsec_live_777", openPayload),
-    },
-    body: openPayload,
-  });
-  assert.equal(openRes.status, 200);
-  await prService.idle();
-  await tick();
-  await tick();
+  const pr = (sha: string) => ({ number: 42, title: "Add preview header", branch: "feat/header", sha, updatedAt: "" });
+  openPulls = [pull("abcdef1234567")];
+  await send("pull_request", { action: "opened", repository: { full_name: "owner/repo" }, pull_request: openPulls[0] });
+  assert.equal(prService.get(42)?.state, "waiting");
 
+  builds = fakeBuild(pr("abcdef1234567"), 1, { run: { status: "in_progress", conclusion: null }, artifact: null });
+  await sync();
+  assert.equal(checkRuns[0]?.status, "in_progress");
+  assert.equal(comments.length, 0, "終わるまでコメントしない");
+
+  builds = fakeBuild(pr("abcdef1234567"), 1);
+  await sync();
   assert.deepEqual(requestedScopes, ["repo"]);
   assert.equal(prService.get(42)?.state, "ready");
   assert.equal(checkRuns.length, 1, "同じコミットの Check Run は重複作成せず 1 件を更新する");
-  assert.equal(checkRuns[0]?.status, "completed");
   assert.equal(checkRuns[0]?.conclusion, "success");
   assert.equal(checkRuns[0]?.details_url, "https://preview.example/pr/42");
   assert.equal(comments.length, 1);
   assert.equal(comments[0]?.body.includes("https://preview.example/pr/42"), true);
 
-  // 5. 新しいコミットが失敗したあと、Check Run の rerequested（Re-run）で再ビルドして復旧できる
-  shouldFailBuild = true;
-  const syncPayload = JSON.stringify({
-    action: "synchronize",
-    repository: { full_name: "owner/repo" },
-    pull_request: {
-      number: 42,
-      title: "Add preview header",
-      updated_at: "2026-12-30T10:05:00Z",
-      head: { ref: "feat/header", sha: "badbad7654321", repo: { full_name: "owner/repo" } },
-      base: { repo: { full_name: "owner/repo" } },
-    },
-  });
-  await fetch(`${base}/api/github/webhook`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-github-event": "pull_request",
-      "x-hub-signature-256": signWebhook("whsec_live_777", syncPayload),
-    },
-    body: syncPayload,
-  });
-  await prService.idle();
-  await tick();
-  await tick();
+  // 5. 新しいコミットのビルドが失敗したら、そう知らせる。ビルドし直すと戻る
+  openPulls = [pull("badbad7654321")];
+  await send("pull_request", { action: "synchronize", repository: { full_name: "owner/repo" }, pull_request: openPulls[0] });
+  builds = fakeBuild(pr("badbad7654321"), 2, { run: { conclusion: "failure" }, artifact: null });
+  await sync();
   assert.equal(prService.get(42)?.state, "failed");
   assert.equal(checkRuns.find((c) => c.head_sha === "badbad7654321")?.conclusion, "failure");
+  assert.match(comments[0]!.body, /actions\/runs\/2/);
 
-  shouldFailBuild = false;
-  const rerunPayload = JSON.stringify({
-    action: "rerequested",
-    repository: { full_name: "owner/repo" },
-    check_run: { head_sha: "badbad7654321", pull_requests: [{ number: 42 }] },
-  });
-  await fetch(`${base}/api/github/webhook`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-github-event": "check_run",
-      "x-hub-signature-256": signWebhook("whsec_live_777", rerunPayload),
-    },
-    body: rerunPayload,
-  });
-  await prService.idle();
-  await tick();
-  await tick();
+  builds = fakeBuild(pr("badbad7654321"), 3);
+  await sync();
   assert.equal(prService.get(42)?.state, "ready");
 
-  // Re-run を押すと、GitHub が Check Run を queued に戻す。ビルド済みなら、作り直さずに成功を報告し直す
+  // Check Run の Re-run を押すと、GitHub が queued に戻す。今の結果を報告し直す
   const rerun = checkRuns.find((c) => c.head_sha === "badbad7654321" && c.conclusion === "success")!;
   Object.assign(rerun, { status: "queued", conclusion: null });
-  await fetch(`${base}/api/github/webhook`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-github-event": "check_run",
-      "x-hub-signature-256": signWebhook("whsec_live_777", rerunPayload),
-    },
-    body: rerunPayload,
-  });
+  await send("check_run", { action: "rerequested", repository: { full_name: "owner/repo" }, check_run: { head_sha: "badbad7654321", pull_requests: [{ number: 42 }] } });
   await prService.idle();
-  assert.equal(rerun.status, "completed", "ビルド済みの PR でも、Re-run が待ちのまま残らない");
+  assert.equal(rerun.status, "completed", "Re-run が待ちのまま残らない");
   assert.equal(rerun.conclusion, "success");
 
   // 6. PR クローズの Webhook でアプリが即削除され、クローズコメントに書き換わる

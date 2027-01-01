@@ -1,28 +1,24 @@
-// PR ごとの自動ビルド、Webhook 反映、Check Run・コメント投稿、リンクからセッションを開く処理をつなぐ（ADR 0028、0029）。
+// PR ごとのビルドの受け取り、Webhook 反映、Check Run・コメント投稿、リンクからセッションを開く処理をつなぐ（ADR 0028、0029、0039）。
 import { join } from "node:path";
 import type { MacOpenResult, PrListResponse, PrOpenRequest, PrOpenResult, PrPreviewInfo } from "@wis/protocol";
-import { buildBranch } from "../apps/appBuilder.ts";
-import { BuildWorkspace } from "../apps/buildWorkspace.ts";
 import { HttpError, messageOf } from "../shared/errors.ts";
-import type { PullRequest, PullRequestHost } from "../github/pullRequests.ts";
+import { findBuild } from "../github/builds.ts";
+import type { PullRequestHost } from "../github/pullRequests.ts";
 import type { WebhookEvent } from "../github/webhook.ts";
 import { MacApps } from "./macApps.ts";
 import { checkFor, closedCommentFor, commentFor, toInfo } from "./previewMessages.ts";
 import { Previews, type Preview } from "./previews.ts";
+import { receiveBuild } from "./receiveBuild.ts";
 import type { SessionManager } from "../sessions/sessions.ts";
 
 export type PrServiceOptions = {
   repo: string;
-  dir?: string;
-  scheme?: string;
   storeDir: string;
   sessions: SessionManager;
   publicUrl: () => string;
   github: PullRequestHost;
   syncSeconds?: number;
   keep?: number;
-  /** テストで差し替える */
-  build?: (pr: PullRequest) => Promise<{ path: string; commit: string }>;
 };
 
 export class PrService {
@@ -51,7 +47,11 @@ export class PrService {
       directory: join(options.storeDir, "prs"),
       keep: options.keep,
       list: () => this.github.listOpen(),
-      build: options.build ?? ((pr) => this.build(pr, options)),
+      builds: async () => {
+        const builds = await this.github.listBuilds();
+        return (pr) => findBuild(pr, builds);
+      },
+      receive: (id, use) => receiveBuild(join(options.storeDir, "downloads"), (file) => this.github.downloadArtifact(id, file), use),
       onChanged: (preview) => {
         this.reportCheck(preview);
         const comment = commentFor(preview, this.linkTo(preview), this.repository);
@@ -85,7 +85,7 @@ export class PrService {
     try {
       await this.previews.sync();
     } catch (error) {
-      console.warn(`[pr] PR の一覧を取れなかった: ${messageOf(error)}`);
+      console.warn(`[pr] GitHub から PR とビルドを取れなかった: ${messageOf(error)}`);
     } finally {
       this.syncing = false;
     }
@@ -106,19 +106,13 @@ export class PrService {
       this.previews.close(event.number);
       return { handled: true, action: "closed" };
     }
-    const targets = event.numbers.length > 0 ? event.numbers : this.previews.retryBySha(event.headSha);
-    if (event.numbers.length > 0) {
-      for (const num of event.numbers) this.previews.retry(num);
-    }
-    // Re-run で GitHub が「待ち」に戻した Check Run に、ビルド済みなら成功を報告し直す
-    for (const num of targets) {
-      const preview = this.previews.get(num);
-      if (preview?.state === "ready") this.reportCheck(preview);
-    }
-    return { handled: targets.length > 0, action: "retried" };
+    // Check Run の Re-run。ビルドし直すのは GitHub Actions なので、「待ち」に戻された表示に、今の結果を報告し直す
+    const targets = this.previews.all().filter((preview) => preview.sha === event.headSha);
+    for (const preview of targets) this.reportCheck(preview);
+    return { handled: targets.length > 0, action: "reported" };
   }
 
-  /** ビルドと GitHub への通知が全部終わるまで待つ（テスト用） */
+  /** 受け取りと GitHub への通知が全部終わるまで待つ（テスト用） */
   async idle(): Promise<void> {
     await this.previews.idle();
     await this.notifyQueue;
@@ -133,19 +127,11 @@ export class PrService {
     return preview ? toInfo(preview) : undefined;
   }
 
-  retry(number: number): PrPreviewInfo {
-    const preview = this.previews.retry(number);
-    if (!preview) throw new HttpError(404, `PR #${number} は見つからないか、すでに閉じています`);
-    return toInfo(preview);
-  }
-
   async open(number: number, request: PrOpenRequest, ip = "", user?: string): Promise<PrOpenResult> {
     const preview = this.previews.request(number);
     if (!preview) throw new HttpError(404, `PR #${number} は見つからないか、すでに閉じています`);
     const info = toInfo(preview);
-    if (!preview.path) {
-      return preview.state === "failed" ? { kind: "failed", preview: info } : { kind: "building", preview: info };
-    }
+    if (!preview.path) return { kind: unavailable(preview), preview: info };
     const joined = await this.sessions.join({ resume: request.resume, appPath: preview.path, user }, ip);
     return { ...joined, preview: info };
   }
@@ -155,7 +141,7 @@ export class PrService {
     const preview = this.previews.request(number);
     if (!preview) throw new HttpError(404, `PR #${number} は見つからないか、すでに閉じています`);
     const info = toInfo(preview);
-    if (!preview.path) return { kind: preview.state === "failed" ? "failed" : "building", preview: info };
+    if (!preview.path) return { kind: unavailable(preview), preview: info };
     const query = new URLSearchParams({
       server: new URL(this.publicUrl()).origin,
       token: this.macApps.issue(preview.path),
@@ -173,16 +159,6 @@ export class PrService {
     const zip = await this.macApps.zip(app);
     if (!zip) throw new HttpError(410, "このビルドはもうありません。PR のページから開き直してください");
     return zip;
-  }
-
-  private async build(pr: PullRequest, { repo, dir = ".", scheme, storeDir }: PrServiceOptions): Promise<{ path: string; commit: string; subject: string }> {
-    const began = Date.now();
-    const result = await buildBranch(
-      { workspace: new BuildWorkspace(storeDir), source: { repo, branch: pr.branch, dir, scheme }, gitToken: () => this.github.gitToken() },
-      ({ path, commit, subject }) => ({ path, commit, subject }),
-    );
-    console.log(`[pr #${pr.number}] ${result.commit.slice(0, 7)} をビルドした（${((Date.now() - began) / 1000).toFixed(1)} 秒）`);
-    return result;
   }
 
   private linkTo(preview: Preview): string {
@@ -203,3 +179,6 @@ export class PrService {
     this.notifyQueue = this.notifyQueue.then(task).catch((error) => console.warn(`[${label}] GitHub へ書き込めなかった: ${messageOf(error)}`));
   }
 }
+
+/** 開けるアプリが無い理由 */
+const unavailable = ({ state }: Preview) => (state === "failed" || state === "expired" ? state : "building");

@@ -108,7 +108,6 @@ export function createRoutes({ sessions, fleet, gateway, join, stats, prService,
       },
     },
     { access: "login", method: "POST", path: "/api/prs/:number/mac", handle: ({ res, params }) => json(res, 200, previews().openOnMac(Number(params.number))) },
-    { access: "login", method: "POST", path: "/api/prs/:number/retry", handle: ({ res, params }) => json(res, 200, previews().retry(Number(params.number))) },
     {
       // 端末を 1 台割り当てて、そのセッションの URL を返す（ADR 0011）
       access: "login",

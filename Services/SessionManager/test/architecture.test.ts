@@ -12,7 +12,7 @@ const allowed: Record<string, string[]> = {
   github: ["shared"],
   hosts: ["shared"],
   sessions: ["hosts", "shared"],
-  previews: ["apps", "github", "sessions", "shared"],
+  previews: ["github", "sessions", "shared"],
   http: ["github", "hosts", "previews", "sessions", "shared"],
 };
 

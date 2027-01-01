@@ -69,12 +69,10 @@ export const config = {
     : undefined,
   /** GitHub App の保存先（ADR 0029） */
   githubAppFile: env.GITHUB_APP_FILE ?? dataFile("github-app.json"),
-  /** PR ごとのプレビュー（ADR 0028、0029）。PR_REPO=owner/name を指定すると有効になる */
+  /** PR ごとのプレビュー（ADR 0028、0029、0039）。PR_REPO=owner/name を指定すると有効になる */
   previews: env.PR_REPO
     ? {
         repo: env.PR_REPO,
-        dir: env.PR_DIR ?? ".",
-        scheme: env.PR_SCHEME,
         comment: env.PR_COMMENT === "0" ? false : env.PR_COMMENT === "1" ? true : ("auto" as const),
         syncSeconds: number("PR_SYNC_SECONDS", 30),
         keep: number("PR_KEEP", 100),

@@ -47,6 +47,8 @@ export function MacPage({ number }: { number: number }) {
               ? "ビルドが終わるのを待っています。終わると自動で開きます。"
               : result?.kind === "failed"
                 ? "この PR はビルドに失敗しました。"
+                : result?.kind === "expired"
+                  ? "ビルドの保存期限が切れました。ビルドし直すと、また開けます。"
                 : "準備しています…"}
         </p>
       )}
@@ -54,6 +56,7 @@ export function MacPage({ number }: { number: number }) {
       {error && <p className="error">{error}</p>}
       <div className="row">
         {isMac && (result?.kind === "ready" || error) && <button onClick={() => void open()}>もう一度開く</button>}
+        {(result?.kind === "failed" || result?.kind === "expired") && preview?.buildUrl && <a className="button" href={preview.buildUrl}>GitHub でビルドし直す</a>}
         <a className="button" href={`/pr/${number}`}>ブラウザで試す</a>
       </div>
       {isMac && <p className="muted small">何も起きないときは、この Mac に Ajimi アプリが入っていません。Xcode も要ります。</p>}

@@ -64,6 +64,7 @@ export class GitHubApp {
       redirect_url: `${base}/api/github/manifest/callback`,
       public: false,
       default_permissions: {
+        actions: "read",
         contents: "read",
         pull_requests: "write",
         checks: "write",

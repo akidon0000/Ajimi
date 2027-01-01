@@ -28,6 +28,10 @@ export function PrPage({ number }: { number: number }) {
         const result = await publicApi.openPr(number, { resume: recall("session") });
         setPreview(result.preview);
         if (result.kind === "session" || result.kind === "waiting") return result;
+        if (result.kind === "expired") {
+          fail("ビルドの保存期限が切れました。ビルドし直すと、また開けます。");
+          return { kind: "stop" };
+        }
         if (result.kind === "failed") {
           fail(result.preview.error ?? "ビルドに失敗しました");
           return { kind: "stop" };
@@ -75,19 +79,14 @@ export function PrPage({ number }: { number: number }) {
               <p>開けませんでした</p>
               {error && <pre className="pr-error">{error}</pre>}
               <div className="row" style={{ justifyContent: "center" }}>
-                <button
-                  onClick={() => {
-                    void publicApi.retryPr(number).finally(() => window.location.reload());
-                  }}
-                >
-                  再試行
-                </button>
+                <button onClick={() => window.location.reload()}>再試行</button>
+                {preview?.buildUrl && <a className="button" href={preview.buildUrl}>GitHub でビルドし直す</a>}
                 <a className="button" href="/prs">PR 一覧へ</a>
               </div>
             </>
           ) : (
             <>
-              <p>{preview?.state === "building" ? "ビルド中…" : preview?.state === "waiting" ? "ビルドの順番を待っています…" : "開いています…"}</p>
+              <p>{preview?.state === "building" ? "ビルド中…" : preview?.state === "waiting" ? "GitHub Actions のビルドが始まるのを待っています…" : "開いています…"}</p>
               {preview && <p className="muted small">{preview.branch} · {preview.sha}</p>}
             </>
           )}

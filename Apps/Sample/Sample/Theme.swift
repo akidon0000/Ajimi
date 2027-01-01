@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// デモで変えるのは、このファイルだけ。変えて `demo` ブランチに push する。
+/// デモで変えるのは、このファイルだけ。変えて PR を出す。
 enum Theme {
     static let message = "Hello, Seoul"
     static let color = Color(.systemIndigo)

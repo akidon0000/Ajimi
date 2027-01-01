@@ -10,7 +10,7 @@ export function toInfo(preview: Preview): PrPreviewInfo {
   return { number, title, branch, sha: short(sha), updatedAt, state, builtSha: builtSha && short(builtSha), expiresAt, buildUrl, error };
 }
 
-// このリポジトリは非公開なので、絵は読める人にだけ出る。出ない人には alt の文字が出る。
+// 絵は公開のリポジトリから読む。出ないときは alt の文字が出る
 const imageDirectory = "https://github.com/akidon0000/Ajimi/blob/main/Docs/images/preview-buttons";
 
 /** コメントでは見た目を指定できないので、絵で出す。GitHub の明るい画面と暗い画面で切り替える */

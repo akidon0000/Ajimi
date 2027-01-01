@@ -95,8 +95,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let window = NSWindow(contentViewController: content)
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.title = "Ajimi"
-        // 端末の名前は一覧と画面の見出しにあるので、上には出さない。名前そのものは「ウインドウ」メニューで使う
-        window.titleVisibility = .hidden
+
         window.toolbarStyle = .unified
         window.isReleasedWhenClosed = false
         window.delegate = self

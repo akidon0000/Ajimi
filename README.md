@@ -72,20 +72,50 @@ PR のアプリは自分の Mac の中で動きます。信頼できるリポジ
 | ⌥⌘R | 録画を始める、止める |
 | ⌘+、⌘− | 文字サイズを変える |
 
-## リポジトリを Ajimi に対応させる
+## 自分のリポジトリで使う
 
-アプリは GitHub Actions が PR ごとにビルドします。リポジトリごとに一度だけ、開発者が設定してください。
+PR のアプリは、そのリポジトリの GitHub Actions がビルドします。リポジトリごとに一度だけ、次の設定をしてください。サーバーや秘密の値の登録は要りません。
 
-1. [ajimi-workflow.yml](Tools/ajimi-workflow.yml) を、対象のリポジトリの `.github/workflows/ajimi.yml` に置きます。中身は Ajimi の一覧からもコピーできます。
-2. Xcode のプロジェクトがリポジトリの直下に無いときは、ファイルの中の `PROJECT_DIR` を直します。
+**1. ワークフローを置く**
 
-非公開のリポジトリでは、GitHub Actions の利用時間を消費します。
+対象のリポジトリの直下で、次を実行します。
+
+```bash
+mkdir -p .github/workflows
+curl -fsSL https://raw.githubusercontent.com/akidon0000/Ajimi/main/Tools/ajimi-workflow.yml -o .github/workflows/ajimi.yml
+```
+
+**2. プロジェクトに合わせて直す**
+
+`.xcodeproj` か `.xcworkspace` がリポジトリの直下にあり、スキームがそれと同じ名前なら、直すところはありません。違うときは、`ajimi.yml` の次の2行を書き換えます。
+
+```yaml
+env:
+  PROJECT_DIR: App      # .xcodeproj か .xcworkspace があるフォルダ
+  SCHEME: "MyApp"       # ビルドするスキーム
+```
+
+| こんなとき | すること |
+|---|---|
+| スキームが見つからない | Xcode の Product > Scheme > Manage Schemes で「Shared」にチェックを付け、できたファイルをコミットする |
+| CocoaPods や XcodeGen を使っている | `Build` の前に、`pod install` や `xcodegen` を実行する手順を足す |
+| git に入れていない設定ファイルが要る | `Build` の前に、そのファイルを作る手順を足す |
+
+**3. PR を出す**
+
+この変更を PR にすると、その PR からビルドが始まります。GitHub の PR の画面で `Ajimi` のチェックが成功すれば完了です。すでに開いている PR は、この変更をマージしたあと、もう一度 push するとビルドされます。
+
+**4. Ajimi に追加する**
+
+Ajimi の左下の「開いている PR」の「+」から、リポジトリを追加します。試す人がそれぞれの Mac で行います。
+
+非公開のリポジトリでは、push のたびに GitHub Actions の利用時間を消費します。
 
 ## 困ったとき
 
 **「ビルドがまだありません」と出る**
 
-GitHub Actions のビルドが終わるまで待ってください。終わっても変わらないときは、上の設定ができているかを開発者に確かめてください。
+GitHub Actions のビルドが終わるまで待ってください。終わっても変わらないときは、[リポジトリの設定](#自分のリポジトリで使う)ができているかを開発者に確かめてください。
 
 **前は開けた PR が開けない**
 
@@ -99,6 +129,28 @@ Ajimi は Apple が公開していない仕組みを使っているため、Xcod
 
 - スマートフォンなどのブラウザから試すこともできます。サーバーとして動かし続ける Mac が別に要ります（[サーバーの動かし方](Docs/Server.md)）。
 - Ajimi のコードを変えたい人は、[開発の手引き](Docs/Development.md)を読んでください。
+
+## 仕組み
+
+```mermaid
+flowchart LR
+  PR["PR に push"] --> Actions["GitHub Actions<br/>Simulator 用にビルド"]
+  Actions --> Artifact["GitHub に保存<br/>（14日で消える）"]
+  Artifact -- "ダウンロード" --> Ajimi
+  subgraph Mac["自分の Mac"]
+    Ajimi["Ajimi"] -- "アプリを入れて開く<br/>タップ、キー、設定" --> Sim["iOS Simulator"]
+    Sim -- "画面" --> Ajimi
+  end
+```
+
+1. **ビルド:** PR に push すると、GitHub Actions が Simulator 用のアプリをビルドし、`ajimi-app` という名前の成果物として GitHub に置きます。
+2. **一覧:** Ajimi は GitHub から、開いている PR と成果物を読みます。最後のコミットのビルドがまだ無いときは、前のコミットのビルドを使い、一覧にそう表示します。
+3. **起動:** PR を選ぶと、成果物をダウンロードし、チェックした Simulator に入れて開きます。
+4. **表示と操作:** Ajimi は Simulator の画面を自分の窓に映し、クリックやキー入力を Simulator に送ります。この部分に、Apple が公開していない仕組みを使っています。
+
+Mac アプリだけで使うときは、あいだにサーバーは入りません。ビルドは GitHub から直接受け取り、アプリは自分の Mac の中で動きます。入力した GitHub のトークンは、Mac のキーチェーンに保存します。
+
+さらに詳しくは、[実装の全体像](Docs/Overview.md)と[設計の判断の記録](Docs/adr/README.md)にあります。
 
 ## ライセンス
 

@@ -6,6 +6,14 @@
 
 **iOS アプリの PR を、マージの前に味見する**
 
+[![最新版](https://img.shields.io/github/v/release/akidon0000/Ajimi?label=release&color=f9652b)](https://github.com/akidon0000/Ajimi/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/akidon0000/Ajimi/check.yml?branch=main&label=CI)](https://github.com/akidon0000/Ajimi/actions/workflows/check.yml?query=branch%3Amain)
+[![macOS 15 以降](https://img.shields.io/badge/macOS-15%2B-lightgrey?logo=apple)](#mac-アプリに要るもの)
+[![Xcode 27](https://img.shields.io/badge/Xcode-27-147EFB?logo=xcode&logoColor=white)](#mac-アプリに要るもの)
+[![ライセンス](https://img.shields.io/github/license/akidon0000/Ajimi?color=blue)](LICENSE)
+
+[ダウンロード](https://github.com/akidon0000/Ajimi/releases/latest) ・ [使い方](#はじめて使うとき) ・ [自分のリポジトリで使う](#自分のリポジトリで使う) ・ [仕組み](#仕組み) ・ [開発に参加する](Docs/Development.md)
+
 <img src="Docs/images/readme/pr-to-browser.gif" width="820" alt="PR のコメントの「ブラウザで味見」を押すと、ブラウザの中で PR のアプリが動き、ログインして絵を描ける">
 
 </div>

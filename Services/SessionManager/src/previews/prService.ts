@@ -54,7 +54,7 @@ export class PrService {
       build: options.build ?? ((pr) => this.build(pr, options)),
       onChanged: (preview) => {
         this.reportCheck(preview);
-        const comment = commentFor(preview, this.linkTo(preview));
+        const comment = commentFor(preview, this.linkTo(preview), this.repository);
         if (comment) this.comment(preview.number, comment);
       },
       onRemoved: (preview) => {

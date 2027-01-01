@@ -73,6 +73,15 @@ public struct Simctl: Sendable {
         try await run(["rename", udid, name])
     }
 
+    /// 中のアプリとデータごと複製する。終了している端末だけ複製できる。
+    public func clone(udid: String, name: String) async throws {
+        try await run(["clone", udid, name])
+    }
+
+    public func delete(udid: String) async throws {
+        try await run(["delete", udid])
+    }
+
     // MARK: - アプリ
 
     public func installedApps(udid: String) async throws -> [InstalledApp] {

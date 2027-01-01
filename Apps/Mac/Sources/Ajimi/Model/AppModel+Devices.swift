@@ -131,19 +131,26 @@ extension AppModel {
         }
     }
 
-    private func checkDevices() {
+    func checkDevices() {
         guard let service = try? SimulatorService.shared.get() else { return }
         let latest = service.devices().filter(\.isIOS)
-        if latest.map(\.udid) != devices.map(\.udid) || latest.map(\.isBooted) != devices.map(\.isBooted) {
+        if latest != devices {
             devices = latest
         }
         guard let selected = selectedDevice, let current = latest.first(where: { $0.udid == selected.udid }) else {
-            if selectedDevice == nil, let first = latest.first(where: \.isBooted) {
-                select(udid: first.udid)
+            // 選んでいた端末が削除されたときは、ほかの画面に出していない端末へ移る
+            let isDeleted = selectedDevice != nil
+            let shown = Set(Self.all.compactMap(\.selectedDevice?.udid))
+            let others = latest.filter { !shown.contains($0.udid) }
+            if let next = others.first(where: \.isBooted) ?? (isDeleted ? others.first : nil) {
+                select(udid: next.udid)
+            } else if isDeleted {
+                disconnect()
+                selectedDevice = nil
             }
             return
         }
-        if current.isBooted != selected.isBooted {
+        if current != selected {
             selectedDevice = current
         }
         if current.isBooted, session == nil, !isBooting {

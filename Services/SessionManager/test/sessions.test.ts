@@ -268,7 +268,7 @@ test("ADR 0022: 見るだけの人は、画面を受け取るが、入力は端�
   w.say({ type: "button", name: "home" });
   assert.equal(agent.commands("touch").length, before);
   assert.equal(agent.commands("button").length, 0);
-  assert.equal(session.watchers.size, 1);
+  assert.equal(session.viewers.size - session.viewers.participants, 1);
 });
 
 test("ADR 0022: 見るだけの人は、操作時刻・状態・WebRTC に触らない", async (t) => {
@@ -416,17 +416,17 @@ test("全員に WebRTC の映像が流れている間は、JPEG を受け取ら�
   const v = viewer();
   v.say({ type: "rtcStart" });
   await tick();
-  assert.equal(session.jpeg, true);
+  assert.equal(session.viewers.receivesJpeg, true);
   peers[0]!.connected = true;
   peers[0]!.events.onState("connected");
-  assert.equal(session.jpeg, false);
+  assert.equal(session.viewers.receivesJpeg, false);
   agent.handlers.onFrame(jpegFrame(5));
-  assert.equal(session.lastFrame, undefined);
+  assert.equal(session.viewers.hasFrame, false);
   const w = watcher();
   assert.deepEqual(w.jpegs().map((b) => [...(b as Buffer)]), [[5]], "見るだけの人が来たら、すぐ最新の画面を出す");
   assert.equal(v.jpegs().length, 0);
   w.close();
-  assert.equal(session.jpeg, false);
+  assert.equal(session.viewers.receivesJpeg, false);
 });
 
 test("起動中にタブを閉じた人の端末も、60 秒で空ける", async (t) => {

@@ -54,10 +54,6 @@ struct ContentView: View {
         .navigationSubtitle(subtitle)
         .task {
             group.lead.start()
-            if !UserDefaults.standard.bool(forKey: "hasSeenHelp") {
-                showsHelp = true
-                UserDefaults.standard.set(true, forKey: "hasSeenHelp")
-            }
             #if DEBUG
             DebugRemote.paneGroup = group
             DebugRemote.install(model: group.lead)

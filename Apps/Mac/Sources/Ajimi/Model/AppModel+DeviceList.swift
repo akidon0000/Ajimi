@@ -29,7 +29,28 @@ extension AppModel {
         guard !trimmed.isEmpty else { return }
         do {
             try await simctl.rename(udid: udid, name: trimmed)
-            loadDevices()
+            Self.all.forEach { $0.checkDevices() }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func duplicate(_ device: SimulatorDevice) async {
+        do {
+            try await simctl.clone(udid: device.udid, name: String(localized: "\(device.name) copy"))
+            Self.all.forEach { $0.checkDevices() }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func delete(_ device: SimulatorDevice) async {
+        do {
+            if device.isBooted {
+                try await simctl.shutdown(udid: device.udid)
+            }
+            try await simctl.delete(udid: device.udid)
+            Self.all.forEach { $0.checkDevices() }
         } catch {
             errorMessage = error.localizedDescription
         }

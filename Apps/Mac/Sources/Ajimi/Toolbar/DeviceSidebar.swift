@@ -15,6 +15,9 @@ struct DeviceSidebar: View {
     @Environment(PullRequestModel.self) private var pullRequests
     @State private var query = ""
     @State private var hoveredUDID: String?
+    @State private var renaming: SimulatorDevice?
+    @State private var newName = ""
+    @State private var deleting: SimulatorDevice?
 
     static let width: CGFloat = 244
 
@@ -62,6 +65,17 @@ struct DeviceSidebar: View {
         .background(.regularMaterial)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Simulators")
+        .alert("Rename Simulator", isPresented: Binding { renaming != nil } set: { if !$0 { renaming = nil } }, presenting: renaming) { device in
+            TextField("Name", text: $newName)
+            Button("Cancel", role: .cancel) {}
+            Button("Rename") { Task { await model.renameDevice(udid: device.udid, to: newName) } }
+        }
+        .alert("Delete “\(deleting?.name ?? "")”?", isPresented: Binding { deleting != nil } set: { if !$0 { deleting = nil } }, presenting: deleting) { device in
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) { delete(device) }
+        } message: { _ in
+            Text("The apps and data in this simulator will be deleted too. This can’t be undone.")
+        }
         #if DEBUG
         .onAppear {
             DebugRemote.openWindow = { udid in openWindow(udid) }
@@ -190,6 +204,24 @@ struct DeviceSidebar: View {
                 Task { await group.active.shutdownSelected() }
             }
         }
+        Divider()
+        Button("Rename…") {
+            newName = device.name
+            renaming = device
+        }
+        // 起動中の端末は、simctl が複製できない
+        Button("Duplicate") { Task { await model.duplicate(device) } }
+            .disabled(device.isBooted)
+        Divider()
+        Button("Delete…", role: .destructive) { deleting = device }
+    }
+
+    private func delete(_ device: SimulatorDevice) {
+        if group.isMultiple, let pane = group.panes.first(where: { $0.selectedDevice?.udid == device.udid }) {
+            group.remove(pane)
+        }
+        let model = model
+        Task { await model.delete(device) }
     }
 
     /// 「iOS 27.0」から「27.0」を取り出す。

@@ -42,20 +42,44 @@ extension ContentView {
 
     var paneGrid: some View {
         let isMultiple = group.isMultiple
-        return VStack(spacing: isMultiple ? 10 : 0) {
-            ForEach(Array(group.rows.enumerated()), id: \.offset) { _, row in
-                HStack(spacing: isMultiple ? 10 : 0) {
-                    ForEach(row) { pane in
-                        paneColumn(pane)
-                    }
-                    // 最後の段が短いときは、空きを同じ幅で埋めて、上の段と列をそろえる
-                    ForEach(0..<(group.columns - row.count), id: \.self) { _ in
-                        Color.clear
-                    }
-                }
+        let lifted = paneDrag.flatMap { drag in group.panes.firstIndex { $0 === drag.pane }.map { (index: $0, origin: drag.origin) } }
+        return PaneGridLayout(spacing: Self.paneSpacing, lifted: lifted) {
+            ForEach(group.panes) { pane in
+                let isLifted = paneDrag?.pane === pane
+                paneColumn(pane)
+                    .background(Color(nsColor: .windowBackgroundColor).opacity(isLifted ? 1 : 0), in: RoundedRectangle(cornerRadius: 12))
+                    .scaleEffect(isLifted ? 1.03 : 1)
+                    .shadow(color: .black.opacity(isLifted ? 0.35 : 0), radius: 18, y: 8)
+                    .zIndex(isLifted ? 1 : 0)
             }
         }
+        .coordinateSpace(.named(Self.paneSpace))
+        .onGeometryChange(for: CGSize.self, of: \.size) { paneAreaSize = $0 }
         .padding(isMultiple ? 10 : 0)
+    }
+
+    static let paneSpacing: CGFloat = 10
+    static let paneSpace = "panes"
+
+    /// 見出しをつかんで動かす。カーソルが入ったマスの画面と入れ替わる。
+    func rearrange(_ pane: AppModel) -> some Gesture {
+        DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.paneSpace))
+            .onChanged { value in
+                let grid = PaneGrid(count: group.panes.count, size: paneAreaSize, spacing: Self.paneSpacing)
+                if paneDrag?.pane !== pane {
+                    guard let index = group.panes.firstIndex(where: { $0 === pane }) else { return }
+                    group.activate(pane)
+                    withAnimation(.snappy(duration: 0.2)) {
+                        paneDrag = PaneDrag(pane: pane, order: group.panes, startOrigin: grid.frame(at: index).origin)
+                    }
+                }
+                paneDrag?.translation = value.translation
+                guard let drag = paneDrag, let target = grid.index(at: value.location), group.panes[target] !== pane else { return }
+                withAnimation(.snappy) { group.arrange(drag.order, moving: pane, to: target) }
+            }
+            .onEnded { _ in
+                withAnimation(.snappy) { paneDrag = nil }
+            }
     }
 
     func paneColumn(_ pane: AppModel) -> some View {
@@ -75,11 +99,6 @@ extension ContentView {
         // 画面の外の余白や下のボタンを押しても、この画面を操作の相手にする
         .contentShape(.rect)
         .simultaneousGesture(TapGesture().onEnded { group.activate(pane) })
-        .dropDestination(for: String.self) { items, _ in
-            guard isMultiple, let udid = items.first else { return false }
-            withAnimation(.snappy) { group.move(udid: udid, before: pane) }
-            return true
-        }
         .overlay {
             RoundedRectangle(cornerRadius: 12)
                 .strokeBorder(isActive ? Color.accentColor : Color.primary.opacity(isMultiple ? 0.1 : 0), lineWidth: isActive ? 2 : 1)
@@ -113,11 +132,7 @@ extension ContentView {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onTapGesture { group.activate(pane) }
-            .draggable(pane.selectedDevice?.udid ?? "") {
-                Text(pane.selectedDevice?.name ?? "")
-                    .padding(8)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
-            }
+            .gesture(rearrange(pane))
             .help("Drag to rearrange")
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)

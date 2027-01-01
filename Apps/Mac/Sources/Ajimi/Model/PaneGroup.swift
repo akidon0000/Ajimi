@@ -61,24 +61,14 @@ final class PaneGroup {
         panes.count > 1
     }
 
-    /// 1 段に並べる台数。2 台は横に 2 つ、3 台からは 2 段に分け、上の段を多めにする
-    /// （3 台は 2+1、4 台は 2+2、5 台は 3+2、6 台は 3+3、7 台は 4+3、8 台は 4+4）。
-    var columns: Int {
-        panes.count <= 2 ? panes.count : (panes.count + 1) / 2
-    }
-
-    /// グリッドの段ごとの画面。
-    var rows: [[AppModel]] {
-        let size = max(columns, 1)
-        return stride(from: 0, to: panes.count, by: size).map { Array(panes[$0..<min($0 + size, panes.count)]) }
-    }
-
-    /// ドラッグで並べ替える。`udid` の画面を、`target` の画面の位置へ動かす。
-    func move(udid: String, before target: AppModel) {
-        guard let from = panes.firstIndex(where: { $0.selectedDevice?.udid == udid }),
-              let to = panes.firstIndex(where: { $0 === target }), from != to else { return }
-        let pane = panes.remove(at: from)
-        panes.insert(pane, at: to)
+    /// 元の並び `order` から、`pane` と `index` の位置の画面を入れ替えた並びにする。
+    func arrange(_ order: [AppModel], moving pane: AppModel, to index: Int) {
+        // つかんでいる間に画面が増減したら、並べ替えない
+        guard order.count == panes.count, order.allSatisfy({ item in panes.contains { $0 === item } }),
+              order.indices.contains(index), let from = order.firstIndex(where: { $0 === pane }) else { return }
+        var next = order
+        next.swapAt(from, index)
+        panes = next
     }
 
     func isShowing(_ udid: String) -> Bool {

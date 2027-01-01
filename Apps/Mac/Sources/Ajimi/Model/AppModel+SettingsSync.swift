@@ -18,6 +18,52 @@ extension AppModel {
         }
     }
 
+    /// 「設定を同期」を入れたときに、`source`（選んでいる画面）の今の設定へ揃える。違うものだけを変える。
+    /// 途中で `source` の設定が変わっても古い値で上書きしないよう、値は入れる直前に読む。同期を切ったら、残りは入れない。
+    func adoptSettings(of source: AppModel) async {
+        guard session != nil, let device = selectedDevice, device.isBooted else { return }
+        settings = source.settings
+        if source.volumeLevel != volumeLevel {
+            setVolume(to: source.volumeLevel)
+        }
+        await adoptLocation(of: source)
+        await applyCameraInjection()
+        // 端末の「設定」アプリなどで変えられていることがあるので、自分の今の値も読み直してから比べる
+        await loadAccessibilityState()
+        await loadContentSize()
+
+        var isChanged = false
+        if !Task.isCancelled, source.isDarkAppearance != isDarkAppearance {
+            isDarkAppearance = source.isDarkAppearance
+            await setAppearance(dark: isDarkAppearance)
+            isChanged = true
+        }
+        if !Task.isCancelled, let size = source.contentSize, size != contentSize {
+            await setContentSize(size)
+            isChanged = true
+        }
+        for setting in AccessibilitySetting.allCases {
+            guard !Task.isCancelled else { break }
+            guard let enabled = source.accessibilityStates[setting], enabled != accessibilityStates[setting] else { continue }
+            await setAccessibility(setting, enabled: enabled)
+            isChanged = true
+        }
+        if isChanged {
+            await refreshAfterLayoutChange()
+        }
+    }
+
+    /// 経路を再生していれば、同じ経路を最初から再生する。
+    private func adoptLocation(of source: AppModel) async {
+        if let route = source.playingRoute {
+            if playingRoute != route {
+                playRoute(route)
+            }
+        } else if playingRoute != nil || source.simulatedLocation != simulatedLocation {
+            await applyLocation(source.simulatedLocation)
+        }
+    }
+
     func applyAppearance(dark: Bool) async {
         isDarkAppearance = dark
         await setAppearance(dark: dark)
@@ -26,6 +72,13 @@ extension AppModel {
 
     /// 決まった値にする（`toggle` は今の値を反転するので、画面ごとに状態が違うと揃わない）。
     func applyAccessibility(_ setting: AccessibilitySetting, enabled: Bool) async {
+        await setAccessibility(setting, enabled: enabled)
+        if setting != .voiceOver {
+            await refreshAfterLayoutChange()
+        }
+    }
+
+    private func setAccessibility(_ setting: AccessibilitySetting, enabled: Bool) async {
         if setting == .voiceOver {
             await setSimulatorVoiceOver(enabled)
             accessibilityStates[.voiceOver] = isSimulatorVoiceOverOn
@@ -42,7 +95,6 @@ extension AppModel {
             accessibilityStates[setting] = !enabled
             errorMessage = error.localizedDescription
         }
-        await refreshAfterLayoutChange()
     }
 
     /// この Mac の現在地を読む（読めなければ nil）。

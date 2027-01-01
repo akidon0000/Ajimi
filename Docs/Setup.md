@@ -108,6 +108,8 @@ PR のアプリを、ブラウザではなく自分の Mac の Simulator で動�
 
 アプリは Ajimi の窓の中で動く（[ADR 0033](adr/0033-show-the-simulator-inside-the-mac-app.md)）。クリックがタップ、ドラッグがスワイプになり、Mac のキーボードで打てる。画面を出せないときは、Xcode の Device Hub が開く。
 
+準備の間は、画面の上に小皿が出る。中身が満ちるとアプリが開く（[ADR 0036](adr/0036-show-a-filling-dish-while-opening.md)）。端末は、窓の上のメニューで選び直せる。スクリーンショットと録画はデスクトップに保存する。
+
 ビルドには、非公開の `akidon0000/ax-simulator` を SSH で読める GitHub のアカウントが要る。
 
 ## ログインした人だけに見せる（Cloudflare Access）

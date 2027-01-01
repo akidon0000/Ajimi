@@ -5,6 +5,12 @@ public struct AppBundle: Equatable, Sendable {
     public let identifier: String
     public let minimumOS: String
 
+    init(url: URL, identifier: String, minimumOS: String) {
+        self.url = url
+        self.identifier = identifier
+        self.minimumOS = minimumOS
+    }
+
     /// zip を解凍した場所から、1 つだけ入っている .app を読む
     public init(in folder: URL) throws {
         let apps = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "app" }

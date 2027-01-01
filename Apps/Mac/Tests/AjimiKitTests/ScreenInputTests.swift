@@ -63,26 +63,22 @@ import Testing
     }
 }
 
-@Suite(.serialized) struct LauncherTests {
-    @Test func 起動してから画面を出し_そのあとでアプリを入れて開く() async throws {
-        let calls = Calls()
+@Suite struct FetchTests {
+    @Test func 受け取って解凍し_使い終わったら置き場ごと消す() async throws {
         let command = FakeCommand { call in
-            calls.add(call)
-            if call[0] == "/usr/bin/ditto" { try? makeApp(in: URL(filePath: call.last!)) }
-            if call.contains("list") {
-                return Data(#"{"devices":{"com.apple.CoreSimulator.SimRuntime.iOS-27-3":[{"udid":"A","name":"iPhone 17","state":"Shutdown"}]}}"#.utf8)
-            }
+            try? makeApp(in: URL(filePath: call.last!))
             return Data()
         }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [ZipResponse.self]
         var link = URLComponents(string: "ajimi://open")!
         link.queryItems = [.init(name: "server", value: "https://ios.example.com"), .init(name: "token", value: String(repeating: "a", count: 43)), .init(name: "pr", value: "7")]
-        let device = try await Launcher(command: command, downloader: Downloader(configuration: configuration))
-            .open(OpenRequest(url: link.url!), preferredDevice: nil, present: { calls.add(["present", $0.id]) }, onStep: { _ in })
-        #expect(device.id == "A")
-        let order = calls.all.map { $0[0] == "present" ? "present" : $0.count > 2 ? $0[2] : "" }.filter { ["bootstatus", "present", "install", "launch"].contains($0) }
-        #expect(order == ["bootstatus", "present", "install", "launch"])
+        var app: FetchedApp? = try await Launcher(command: command, downloader: Downloader(configuration: configuration)).fetch(OpenRequest(url: link.url!)) { _ in }
+        let bundle = try #require(app?.bundle)
+        #expect(bundle.identifier == "com.example.app")
+        #expect(FileManager.default.fileExists(atPath: bundle.url.path))
+        app = nil
+        #expect(!FileManager.default.fileExists(atPath: bundle.url.path))
     }
 }
 

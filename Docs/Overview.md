@@ -32,7 +32,7 @@ flowchart LR
 | Session Manager | `Services/SessionManager/` | セッションの作成・状態・終了、URL とトークン、トンネルの起動、静的ファイルの配信 | [0004](adr/0004-split-agent-and-session-manager.md) |
 | sim-agent | `Services/SimulatorAgent/` | 端末の起動、アプリの導入、画面を JPEG にして送る、入力の注入 | [0004](adr/0004-split-agent-and-session-manager.md)、[0005](adr/0005-stream-jpeg-over-websocket-first.md) |
 | SimBridge | `Services/SimulatorAgent/Sources/SimBridge/` | 画面の取得（IOSurface）、タッチ・キーの注入（dtuhidd）、アクセシビリティ | [0006](adr/0006-vendor-the-simulator-bridge.md) |
-| Mac アプリ | `Apps/Mac/` | `ajimi://` のリンクから PR の `.app` を受け取り、手元の Simulator で動かして、窓の中に画面を出す | [0032](adr/0032-open-pr-builds-on-the-local-simulator.md)、[0033](adr/0033-show-the-simulator-inside-the-mac-app.md) |
+| Mac アプリ | `Apps/Mac/` | `ajimi://` のリンクから PR の `.app` を受け取り、手元の Simulator で動かして、窓の中に画面を出す | [0032](adr/0032-open-pr-builds-on-the-local-simulator.md)、[0033](adr/0033-show-the-simulator-inside-the-mac-app.md)、[0036](adr/0036-show-a-filling-dish-while-opening.md) |
 | cloudflared | Homebrew で入れる | `TUNNEL=1` のとき、https の公開 URL を作る | [0010](adr/0010-publish-with-cloudflare-quick-tunnel.md) |
 
 ファイルの分け方は次のとおり。

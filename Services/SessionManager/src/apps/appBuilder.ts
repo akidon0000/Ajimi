@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeSync } from "node:fs";
 import { basename, join, sep } from "node:path";
-import { messageOf } from "../shared/errors.ts";
+import { BuildError, messageOf } from "../shared/errors.ts";
 import type { AppStore, BuiltApp } from "./appStore.ts";
 import type { AppSource, BuildWorkspace } from "./buildWorkspace.ts";
 
@@ -35,13 +35,18 @@ export async function buildBranch<T>(options: BuildOptions, use: (result: BuildR
     const checkout = join(work, "repository");
     const { commit, subject } = await fetchBranch(url, branch, checkout, join(work, "git.log"), await gitToken?.());
 
-    const { container, scheme } = findProject(checkout, options.source);
-    const source = { ...options.source, scheme };
-    const existing = find?.(source, commit);
-    if (existing) return use({ source, commit, subject, path: existing, built: false });
+    try {
+      const { container, scheme } = findProject(checkout, options.source);
+      const source = { ...options.source, scheme };
+      const existing = find?.(source, commit);
+      if (existing) return use({ source, commit, subject, path: existing, built: false });
 
-    onProgress(`${commit.slice(0, 7)} をビルドしている…`);
-    return use({ source, commit, subject, path: await build({ xcodebuild, container, scheme, commit, branch, work }), built: true });
+      onProgress(`${commit.slice(0, 7)} をビルドしている…`);
+      const path = await build({ xcodebuild, container, scheme, commit, branch, work });
+      return use({ source, commit, subject, path, built: true });
+    } catch (error) {
+      throw new BuildError(subject, error);
+    }
   } finally {
     unlock();
   }

@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { PrPreviewState } from "@wis/protocol";
-import { messageOf } from "../shared/errors.ts";
+import { BuildError, messageOf } from "../shared/errors.ts";
 import type { PullRequest } from "../github/pullRequests.ts";
 import { placeApp } from "../shared/files.ts";
 
@@ -18,6 +18,8 @@ export type Preview = PullRequest & {
   builtSubject?: string;
   builtAt?: string;
   error?: string;
+  /** ビルドできなかったコミットの件名。取得できなかったときは無い */
+  failedSubject?: string;
 };
 
 export type PreviewsOptions = {
@@ -167,7 +169,7 @@ export class Previews {
       if (this.entries.get(entry.number) !== entry) return;
       result = { ...this.store(entry.number, path, commit, subject), state: "ready" };
     } catch (error) {
-      result = { state: "failed", error: messageOf(error) };
+      result = { state: "failed", error: messageOf(error), failedSubject: error instanceof BuildError ? error.subject : undefined };
     }
     if (this.entries.get(entry.number) !== entry) return;
     // ビルドの間に push された。取ってきたコミットが最新なら、そのままでよい

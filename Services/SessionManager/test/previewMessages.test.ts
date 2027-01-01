@@ -29,3 +29,12 @@ test("閉じた PR のコメントは、味見の終わりと、最後にビル�
 
   assert.doesNotMatch(closedCommentFor({ number: 7, sha: "9999999" } as Preview, "owner/app"), /コミット/);
 });
+
+test("ビルドに失敗したコメントは、失敗したコミットとエラーを出す。前のビルドのコミットと取り違えない", () => {
+  const preview = { number: 7, state: "failed", sha: "fa11ed1234", builtSha: "abcdef1234", failedSubject: "一覧を直す", error: "Main.swift:12: error: missing symbol" } as Preview;
+  const comment = commentFor(preview, "https://example.com/pr/7", "owner/app")!;
+  assert.match(comment, /alt="ビルドできませんでした"/);
+  assert.match(comment, /^失敗したコミット: \[`fa11ed1` 一覧を直す\]\(https:\/\/github\.com\/owner\/app\/commit\/fa11ed1234\)$/m);
+  assert.match(comment, /```\nMain\.swift:12: error: missing symbol\n```/);
+  assertImagesExist(comment, 2);
+});

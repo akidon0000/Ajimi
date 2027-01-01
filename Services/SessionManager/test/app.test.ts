@@ -9,6 +9,7 @@ import { AppStore } from "../src/apps/appStore.ts";
 import type { AppSource } from "../src/apps/buildWorkspace.ts";
 import type { AgentClient } from "../src/hosts/agent.ts";
 import { LocalHost } from "../src/hosts/localHost.ts";
+import { BuildError } from "../src/shared/errors.ts";
 import { FakeAgent, tick } from "./fakes.ts";
 
 /** xcodebuild の代わり。渡された引数を残し、プロジェクトの隣の message.txt を入れた .app を作る */
@@ -121,7 +122,7 @@ test("ビルドに失敗したら、理由を出し、前のアプリと登録�
   await update();
   const before = store.current();
   push("broken");
-  await assert.rejects(update(), /cannot find 'x' in scope/);
+  await assert.rejects(update(), (error) => error instanceof BuildError && error.subject === "broken" && /cannot find 'x' in scope/.test(error.message));
   assert.deepEqual(store.current(), before);
   assert.equal(message(), "one");
 });

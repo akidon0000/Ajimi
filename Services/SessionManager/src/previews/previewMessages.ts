@@ -34,15 +34,15 @@ function picture(image: string, label: string, height: number): string {
 const button = (image: string, label: string, url: string) => `<a href="${url}">${picture(image, label, 48)}</a>`;
 
 /** 件名は書式として読まれないようにし、リンクの中に入れる。リンクの中なら、@名前 や #番号 があっても通知や参照にならない */
-function commitLink({ builtSha = "", builtSubject = "" }: Preview, repository: string): string {
-  const subject = builtSubject.replace(/[!-/:-@[-`{-~]/g, "\\$&");
-  return `[${`\`${short(builtSha)}\` ${subject}`.trim()}](https://github.com/${repository}/commit/${builtSha})`;
+function commitLink(repository: string, sha: string, subject = ""): string {
+  const text = subject.replace(/[!-/:-@[-`{-~]/g, "\\$&");
+  return `[${`\`${short(sha)}\` ${text}`.trim()}](https://github.com/${repository}/commit/${sha})`;
 }
 
 /** PR が閉じたときのコメント。一度もビルドできていなければ、コミット番号は出さない */
 export function closedCommentFor(preview: Preview, repository: string): string {
   const tag = picture("closed", "ごちそうさまでした", 48);
-  return preview.builtSha ? `${tag}\n\n最後にビルドしたコミット: ${commitLink(preview, repository)}` : tag;
+  return preview.builtSha ? `${tag}\n\n最後にビルドしたコミット: ${commitLink(repository, preview.builtSha, preview.builtSubject)}` : tag;
 }
 
 /** ビルドが終わったときのコメント。途中の状態では書かない */
@@ -50,10 +50,16 @@ export function commentFor(preview: Preview, link: string, repository: string): 
   if (preview.state === "ready") {
     return [
       `${button("browser", "ブラウザで味見", link)} &nbsp; ${button("mac", "Mac アプリで味見", `${link}/mac`)}`,
-      `ビルドしたコミット: ${commitLink(preview, repository)}`,
+      `ビルドしたコミット: ${commitLink(repository, preview.builtSha!, preview.builtSubject)}`,
     ].join("\n\n");
   }
-  if (preview.state === "failed") return `⚠️ \`${short(preview.sha)}\` をビルドできませんでした。\n\n${codeBlock(sanitizeError(preview.error!))}`;
+  if (preview.state === "failed") {
+    return [
+      picture("failed", "ビルドできませんでした", 48),
+      `失敗したコミット: ${commitLink(repository, preview.sha, preview.failedSubject)}`,
+      codeBlock(sanitizeError(preview.error!)),
+    ].join("\n\n");
+  }
   return undefined;
 }
 

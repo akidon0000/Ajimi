@@ -21,7 +21,7 @@ export type BuildOptions = {
 };
 
 /** source は、スキームを決めたあとの取得元。path は次のビルドで上書きされるので、残すものは写す */
-export type BuildResult = { source: AppSource; commit: string; path: string; built: boolean };
+export type BuildResult = { source: AppSource; commit: string; /** コミットメッセージの件名 */ subject: string; path: string; built: boolean };
 
 /** ブランチの先頭を取ってきてビルドする。use は、ほかのビルドが始まらないうちに、できたものを受け取る */
 export async function buildBranch<T>(options: BuildOptions, use: (result: BuildResult) => T): Promise<T> {
@@ -33,15 +33,15 @@ export async function buildBranch<T>(options: BuildOptions, use: (result: BuildR
     const work = workspace.workDirectory(options.source);
     onProgress(`${repo} の ${branch} を取得している…`);
     const checkout = join(work, "repository");
-    const commit = await fetchBranch(url, branch, checkout, join(work, "git.log"), await gitToken?.());
+    const { commit, subject } = await fetchBranch(url, branch, checkout, join(work, "git.log"), await gitToken?.());
 
     const { container, scheme } = findProject(checkout, options.source);
     const source = { ...options.source, scheme };
     const existing = find?.(source, commit);
-    if (existing) return use({ source, commit, path: existing, built: false });
+    if (existing) return use({ source, commit, subject, path: existing, built: false });
 
     onProgress(`${commit.slice(0, 7)} をビルドしている…`);
-    return use({ source, commit, path: await build({ xcodebuild, container, scheme, commit, branch, work }), built: true });
+    return use({ source, commit, subject, path: await build({ xcodebuild, container, scheme, commit, branch, work }), built: true });
   } finally {
     unlock();
   }
@@ -71,7 +71,7 @@ export function repositoryUrl(repo: string): string {
   throw new Error(`リポジトリは owner/name か git の URL で指定する: ${repo}`);
 }
 
-async function fetchBranch(url: string, branch: string, checkout: string, log: string, token?: string): Promise<string> {
+async function fetchBranch(url: string, branch: string, checkout: string, log: string, token?: string): Promise<{ commit: string; subject: string }> {
   const extraEnv = gitAuthEnv(url, token);
   // .git の場所を明示する。省くと、壊れていたときに、外側のリポジトリ（このリポジトリ自身）を操作してしまう
   const git = (...args: string[]) =>
@@ -83,7 +83,8 @@ async function fetchBranch(url: string, branch: string, checkout: string, log: s
     await git("fetch", "--quiet", "--depth", "1", "--no-tags", "--force", url, `refs/heads/${branch}`);
     await git("checkout", "--quiet", "--force", "--detach", "FETCH_HEAD");
     await git("clean", "--quiet", "-ffdx");
-    return (await git("rev-parse", "HEAD")).trim();
+    const [commit = "", subject = ""] = (await git("log", "-1", "--format=%H%n%s")).split("\n");
+    return { commit, subject };
   } catch (error) {
     const authHint = token ? "GitHub App のリポジトリ読み取り権限（contents: read）" : "読み取りの権限（gh auth status）";
     throw new Error(`${url} の ${branch} を取得できなかった。リポジトリとブランチの名前、${authHint}を確かめる\n${tail(log, 5)}`, { cause: error });

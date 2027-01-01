@@ -40,7 +40,7 @@ test("PR ごとにビルドして置き、マージで消し、100 件まで上�
     list: async () => open,
     build: async (pr) => {
       built.push(pr.number);
-      return { path: fakeApp(root, `pr-${pr.number}-${pr.sha}`), commit: pr.sha };
+      return { path: fakeApp(root, `pr-${pr.number}-${pr.sha}`), commit: pr.sha, subject: `${pr.title} を直す` };
     },
   });
 
@@ -49,6 +49,10 @@ test("PR ごとにビルドして置き、マージで消し、100 件まで上�
   assert.deepEqual(built, [2, 1], "最近更新された PR から順にビルドする");
   assert.equal(previews.get(1)?.state, "ready");
   assert.equal(previews.get(2)?.state, "ready");
+  assert.equal(previews.get(1)?.builtSubject, "A を直す");
+  const restarted = new Previews({ directory: join(root, "prs"), list: async () => open, build: async () => assert.fail("ビルド済みなら作り直さない") });
+  await restarted.sync();
+  assert.equal(restarted.get(1)?.builtSubject, "A を直す", "起動し直しても、件名が残る");
   const app1 = previews.get(1)!.path!;
   assert.equal(existsSync(app1), true);
 
@@ -135,7 +139,7 @@ test("HTTP API から PR を開いてセッションを取得でき、別の PR 
   await tick();
   assert.equal(sessions.get(opened11.session.id)?.state, "TERMINATED");
   assert.equal((await fetch(`${base}/api/prs/11`)).status, 404);
-  assert.equal(comments.some((c) => c.number === 11 && c.body.includes("消しました")), true);
+  assert.equal(comments.some((c) => c.number === 11 && c.body.includes("ごちそうさまでした")), true);
   assert.equal(comments.some((c) => c.number === 10 && c.body.includes("https://preview.example/pr/10")), true);
 });
 

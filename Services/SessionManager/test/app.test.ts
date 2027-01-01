@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { repositoryUrl, updateApp } from "../src/apps/appBuilder.ts";
+import { repositoryUrl, updateApp, buildBranch } from "../src/apps/appBuilder.ts";
 import { AppStore } from "../src/apps/appStore.ts";
 import type { AppSource } from "../src/apps/buildWorkspace.ts";
 import type { AgentClient } from "../src/hosts/agent.ts";
@@ -68,6 +68,13 @@ test("ブランチの先頭を取ってきてビルドし、今のアプリに�
   assert.equal(store.current()!.branch, "demo");
   assert.match(calls()[0]!, new RegExp(`WIS_GIT_BRANCH=demo WIS_GIT_COMMIT=${commit}`));
   assert.deepEqual(store.source(), { ...source, scheme: "Sample" });
+});
+
+test("ビルドの結果に、コミットの件名が入る。本文は入れない", async (t) => {
+  const { root, store, source, push } = setup(t);
+  const commit = push("一覧を直す\n\n本文");
+  const result = await buildBranch({ workspace: store, source, xcodebuild: [join(root, "xcodebuild")] }, ({ commit, subject }) => ({ commit, subject }));
+  assert.deepEqual(result, { commit, subject: "一覧を直す" });
 });
 
 test("push したあとにもう一度更新すると、新しいアプリになる。別の場所に置き、前のアプリは壊さない", async (t) => {

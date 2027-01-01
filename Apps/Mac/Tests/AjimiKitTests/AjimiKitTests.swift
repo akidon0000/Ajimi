@@ -103,6 +103,28 @@ private func link(server: String = "https://ios.example.com", token: String = to
     }
 }
 
+@Suite struct SetupCheckTests {
+    private func need(runtimes: String, devices: String = "{}") async -> SetupNeed? {
+        await SetupCheck(command: FakeCommand { arguments in
+            Data((arguments.contains("runtimes") ? "{\"runtimes\":[\(runtimes)]}" : "{\"devices\":\(devices)}").utf8)
+        }).need(hasXcode: true)
+    }
+
+    private let old = #"{"identifier":"com.apple.CoreSimulator.SimRuntime.iOS-26-5","version":"26.5","isAvailable":true,"supportedDeviceTypes":[{"identifier":"old","productFamily":"iPhone"}]}"#
+    private let new = #"{"identifier":"com.apple.CoreSimulator.SimRuntime.iOS-27-1","version":"27.1","isAvailable":true,"supportedDeviceTypes":[{"identifier":"pad","productFamily":"iPad"},{"identifier":"new","productFamily":"iPhone"}]}"#
+
+    @Test func 足りないものを_順に答える() async {
+        #expect(await SetupCheck(command: FakeCommand { _ in Data() }).need(hasXcode: false) == .xcode)
+        #expect(await SetupCheck(command: FakeCommand { _ in throw AjimiError("同意していない") }).need(hasXcode: true) == .openXcode("同意していない"))
+        #expect(await need(runtimes: #"{"identifier":"com.apple.CoreSimulator.SimRuntime.watchOS-26-2","version":"26.2","isAvailable":true}"#) == .iOS)
+        #expect(await need(runtimes: "\(old),\(new)") == .device(type: "new", runtime: "com.apple.CoreSimulator.SimRuntime.iOS-27-1"))
+    }
+
+    @Test func そろっていれば_何も聞かない() async {
+        #expect(await need(runtimes: old, devices: #"{"com.apple.CoreSimulator.SimRuntime.iOS-26-5":[{"udid":"A","name":"iPhone","state":"Shutdown"}]}"#) == nil)
+    }
+}
+
 @Suite struct RepositoryTests {
     @Test(arguments: ["akidon0000/ajimi", " https://github.com/akidon0000/ajimi ", "github.com/akidon0000/ajimi.git", "https://github.com/akidon0000/ajimi/pull/45/files?x=1"])
     func 名前でもURLでも読む(text: String) {
@@ -186,8 +208,8 @@ private func link(server: String = "https://ios.example.com", token: String = to
 }
 
 struct FakeCommand: CommandRunning {
-    let reply: @Sendable ([String]) -> Data
-    func run(_ executable: String, _ arguments: [String]) async throws -> Data { reply([executable] + arguments) }
+    let reply: @Sendable ([String]) throws -> Data
+    func run(_ executable: String, _ arguments: [String]) async throws -> Data { try reply([executable] + arguments) }
 }
 
 final class Calls: @unchecked Sendable {

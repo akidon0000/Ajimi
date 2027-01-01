@@ -1,5 +1,6 @@
 #if DEBUG
 import AppKit
+import AjimiKit
 import AXSimCore
 import SwiftUI
 
@@ -103,6 +104,10 @@ enum DebugRemote {
                 await pullRequests?.repositories.refresh()
                 pullRequests?.repositories.pullRequests.values.joined().first { $0.number == number }.map { pullRequests?.select($0) }
             }
+        } else if command.hasPrefix("setup:") {
+            // 「setup:xcode」など。入っていない Mac での案内を見る
+            let needs: [String: SetupNeed] = ["xcode": .xcode, "open": .openXcode("xcrun: error"), "ios": .iOS, "device": .device(type: "", runtime: "")]
+            pullRequests?.setup.need = needs[String(command.dropFirst(6))]
         } else if command.hasPrefix("swing:"), let degrees = Double(command.dropFirst(6)) {
             (paneGroup?.active ?? model).swingHinge(to: degrees)
         } else if command.hasPrefix("volume:"), let level = Int(command.dropFirst(7)) {

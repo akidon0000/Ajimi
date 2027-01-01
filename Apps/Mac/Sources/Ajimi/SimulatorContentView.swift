@@ -58,6 +58,7 @@ struct ContentView: View {
         .navigationSubtitle(subtitle)
         .task {
             group.lead.start()
+            pullRequests.setup.start()
             #if DEBUG
             DebugRemote.paneGroup = group
             DebugRemote.pullRequests = pullRequests
@@ -75,6 +76,7 @@ struct ContentView: View {
                 // 警告とお知らせは、画面の上に重ねて出す。間に挟むと、出入りのたびにシミュレーターの大きさが変わる
                 .overlay(alignment: .top) { banners }
                 .overlay { PullRequestOverlay(model: pullRequests) }
+                .overlay { SetupOverlay(model: pullRequests.setup) }
             if isCaptionBarVisible {
                 CaptionBar(model: model)
                     .transition(.move(edge: .bottom).combined(with: .opacity))

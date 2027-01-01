@@ -190,6 +190,11 @@ public final class TouchInput: @unchecked Sendable {
 
     // MARK: - ボタン
 
+    /// 折りたためる端末を開閉する。0 で閉じ、180 で開ききる。
+    public func setHinge(degrees: Double) throws {
+        try client.sendHingeAngle(degrees)
+    }
+
     public func press(_ button: HardwareButton, hold: Duration = .milliseconds(100)) async throws {
         try lock.withLock {
             try client.sendButtonUsagePage(button.usagePage, usageCode: button.usageCode, down: true)

@@ -674,6 +674,7 @@ static id AXSBAttribute(id element, NSString *name) {
 
 #pragma mark - HID (dtuhidd)
 
+#import <IOKit/IOCFSerialize.h>
 #import <xpc/xpc.h>
 
 typedef xpc_endpoint_t (*AXSBEndpointCreate)(mach_port_t);
@@ -682,6 +683,7 @@ typedef void (*AXSBEnableSim2Host)(xpc_connection_t);
 static NSString *const AXSBDigitizerService = @"com.apple.coredevice.feature.remote.hid.digitizer";
 static NSString *const AXSBButtonService = @"com.apple.coredevice.feature.remote.hid.button";
 static NSString *const AXSBKeyboardService = @"com.apple.coredevice.feature.remote.hid.keyboard";
+static NSString *const AXSBVendorDefinedService = @"com.apple.coredevice.feature.remote.hid.vendordefined";
 
 static xpc_object_t AXSBPoint(CGPoint point) {
     xpc_object_t dictionary = xpc_dictionary_create(NULL, NULL, 0);
@@ -703,6 +705,7 @@ static xpc_object_t AXSBMessage(const char *type, xpc_object_t payload) {
 @property (nonatomic) xpc_connection_t digitizer;
 @property (nonatomic) xpc_connection_t button;
 @property (nonatomic) xpc_connection_t keyboard;
+@property (nonatomic) xpc_connection_t vendorDefined;
 /// XPC の受け口（返事と切断の知らせ）。sendQueue とは別にしないと、準備を待つあいだに返事を受けられない。
 @property (nonatomic, readonly) dispatch_queue_t queue;
 /// 接続と送信を順に流す。送る側（メインスレッドなど）は、準備を待たずにすぐ戻る。
@@ -736,9 +739,11 @@ static xpc_object_t AXSBMessage(const char *type, xpc_object_t payload) {
     if (_digitizer) xpc_connection_cancel(_digitizer);
     if (_button) xpc_connection_cancel(_button);
     if (_keyboard) xpc_connection_cancel(_keyboard);
+    if (_vendorDefined) xpc_connection_cancel(_vendorDefined);
     _digitizer = nil;
     _button = nil;
     _keyboard = nil;
+    _vendorDefined = nil;
 }
 
 /// シミュレーターの中のサービスへ、ホストからつなぐ。sim2host を有効にしないと、メッセージが黙って捨てられる。
@@ -779,6 +784,7 @@ static xpc_object_t AXSBMessage(const char *type, xpc_object_t payload) {
             if (strongSelf->_digitizer == connection) strongSelf->_digitizer = nil;
             if (strongSelf->_button == connection) strongSelf->_button = nil;
             if (strongSelf->_keyboard == connection) strongSelf->_keyboard = nil;
+            if (strongSelf->_vendorDefined == connection) strongSelf->_vendorDefined = nil;
         });
     });
     enableSim2Host(connection);
@@ -888,6 +894,27 @@ static xpc_object_t AXSBMessage(const char *type, xpc_object_t payload) {
     xpc_dictionary_set_uint64(payload, "usageCode", usageCode);
     xpc_dictionary_set_uint64(payload, "state", down ? 1 : 2);
     [self enqueueMessage:AXSBMessage("IndigoKeyboardButtonEvent", payload) slot:&_keyboard service:AXSBKeyboardService];
+    return YES;
+}
+
+- (BOOL)sendHingeAngle:(double)degrees error:(NSError **)error {
+    NSDictionary *control = @{
+        @"provider": @"com.apple.Virtualization.VirtualMachines",
+        @"source": @"hinge-slider-control",
+        @"type": @"range",
+        @"value": @(MIN(MAX(degrees, 0), 180)),
+    };
+    NSData *data = CFBridgingRelease(IOCFSerialize((__bridge CFTypeRef)control, kIOCFSerializeToBinary));
+    if (data == nil) {
+        if (error) *error = AXSBMakeError(AXSBErrorFrameworkMissing, @"開き具合を送る形にできない");
+        return NO;
+    }
+    xpc_object_t payload = xpc_dictionary_create(NULL, NULL, 0);
+    xpc_dictionary_set_uint64(payload, "usagePage", 0xFF61);
+    xpc_dictionary_set_uint64(payload, "usage", 0x5B);
+    xpc_dictionary_set_uint64(payload, "version", 0);
+    xpc_dictionary_set_data(payload, "data", data.bytes, data.length);
+    [self enqueueMessage:AXSBMessage("IndigoVendorDefinedEvent", payload) slot:&_vendorDefined service:AXSBVendorDefinedService];
     return YES;
 }
 

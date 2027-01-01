@@ -20,22 +20,25 @@ public enum InstalledAppsOnDisk {
 
     /// `data/Containers/Bundle/Application/<UUID>/<名前>.app/Info.plist` を読み、アプリの一覧にする。
     public static func userApps(udid: String, devicesRoot: URL = defaultDevicesRoot) -> [InstalledApp] {
+        bundles(udid: udid, devicesRoot: devicesRoot).compactMap { bundle, info in
+            guard let bundleID = info["CFBundleIdentifier"] as? String else { return nil }
+            let name = info["CFBundleDisplayName"] as? String ?? info["CFBundleName"] as? String ?? bundleID
+            return InstalledApp(bundleID: bundleID, displayName: name, isUserApp: true, dataContainer: nil, bundlePath: bundle.path)
+        }
+        .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    /// 入っているアプリのフォルダと、その Info.plist。
+    static func bundles(udid: String, devicesRoot: URL) -> [(url: URL, info: [String: Any])] {
         let fileManager = FileManager.default
         let applications = devicesRoot
             .appendingPathComponent(udid)
             .appendingPathComponent("data/Containers/Bundle/Application")
         let containers = (try? fileManager.contentsOfDirectory(at: applications, includingPropertiesForKeys: nil)) ?? []
-        var apps = [InstalledApp]()
-        for container in containers {
-            let bundles = (try? fileManager.contentsOfDirectory(at: container, includingPropertiesForKeys: nil)) ?? []
-            for bundle in bundles where bundle.pathExtension == "app" {
-                guard let info = readInfo(of: bundle),
-                      let bundleID = info["CFBundleIdentifier"] as? String else { continue }
-                let name = info["CFBundleDisplayName"] as? String ?? info["CFBundleName"] as? String ?? bundleID
-                apps.append(InstalledApp(bundleID: bundleID, displayName: name, isUserApp: true, dataContainer: nil, bundlePath: bundle.path))
-            }
-        }
-        return apps.sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        return containers
+            .flatMap { (try? fileManager.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil)) ?? [] }
+            .filter { $0.pathExtension == "app" }
+            .compactMap { bundle in readInfo(of: bundle).map { (bundle, $0) } }
     }
 
     private static func readInfo(of bundle: URL) -> [String: Any]? {

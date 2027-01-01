@@ -346,6 +346,12 @@ extension AppModel {
             if let pid = snapshot.applicationPID {
                 info.bundleID = try? await simctl.runningApplications(udid: device.udid)[pid]
             }
+            // 入れ直されると変わるので、アプリが同じでも読み直す
+            let found = await Task.detached { [info] in info.bundleID.flatMap { AppBuildInfo.read(udid: device.udid, bundleID: $0) } }.value
+            guard selectedDevice?.udid == device.udid else { return }
+            if appInfo != found {
+                appInfo = found
+            }
             if let bundleID = info.bundleID, agentBundleIDs.contains(bundleID),
                let app = storage.apps.first(where: { $0.bundleID == bundleID }),
                let dump = try? await AgentDump.request(udid: device.udid, app: app, simctl: simctl, timeout: .seconds(1)) {

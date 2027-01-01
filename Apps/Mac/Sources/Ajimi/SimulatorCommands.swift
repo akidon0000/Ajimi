@@ -53,6 +53,7 @@ struct VoiceOverCommands: Commands {
 /// 端末のボタンと撮影。シミュレーター.app のメニューに近いショートカットにしている。
 struct DeviceCommands: Commands {
     let windows: WindowStore
+    @AppStorage(AppInfoBar.visibilityKey) private var showsAppInfo = true
     private var model: AppModel? { windows.front?.active }
 
     var body: some Commands {
@@ -76,6 +77,8 @@ struct DeviceCommands: Commands {
                     .keyboardShortcut("-", modifiers: .command)
             }
             .disabled(model == nil)
+            Divider()
+            Toggle("アプリとビルドの情報を表示", isOn: $showsAppInfo)
         }
     }
 }

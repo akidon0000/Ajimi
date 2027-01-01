@@ -31,6 +31,7 @@ public struct GitHubPullRequest: Hashable, Sendable, Identifiable {
     public let number: Int
     public let title: String
     public let commit: String
+    public let branch: String
     /// ほかの人のリポジトリ（フォーク）からの PR
     public let isFork: Bool
     public let build: Build?
@@ -110,7 +111,7 @@ public struct GitHub: Sendable {
             // 最後のコミットのものが無ければ、ひとつ前までのビルドを使う
             let build = matches.first { $0.workflow_run?.head_sha == pull.head.sha } ?? matches.first
             return GitHubPullRequest(
-                repository: repository, number: pull.number, title: pull.title, commit: pull.head.sha,
+                repository: repository, number: pull.number, title: pull.title, commit: pull.head.sha, branch: pull.head.ref,
                 isFork: pull.head.repo?.id != pull.base.repo.id,
                 build: build.flatMap { found in found.workflow_run?.head_sha.map { .init(id: found.id, commit: $0) } }
             )

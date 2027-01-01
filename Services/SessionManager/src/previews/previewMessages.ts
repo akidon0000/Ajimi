@@ -41,7 +41,7 @@ function commitLink({ builtSha = "", builtSubject = "" }: Preview, repository: s
 
 /** PR が閉じたときのコメント。一度もビルドできていなければ、コミット番号は出さない */
 export function closedCommentFor(preview: Preview, repository: string): string {
-  const tag = picture("closed", "ごちそうさまでした", 44);
+  const tag = picture("closed", "ごちそうさまでした", 48);
   return preview.builtSha ? `${tag}\n\n最後にビルドしたコミット: ${commitLink(preview, repository)}` : tag;
 }
 

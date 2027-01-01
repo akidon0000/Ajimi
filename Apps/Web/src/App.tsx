@@ -6,6 +6,7 @@ import { PrListPage } from "./pages/PrListPage";
 import { PrPage } from "./pages/PrPage";
 import { SessionPage } from "./pages/SessionPage";
 import { publicApi } from "./services/api";
+import { recall } from "./services/storage";
 
 /**
  * /s/<id> が参加者の画面。/pr/<番号> が PR プレビュー、/pr/<番号>/mac が Mac アプリで開くページ、/prs が PR 一覧。
@@ -18,13 +19,7 @@ export function App() {
   const macMatch = window.location.pathname.match(/^\/pr\/(\d+)\/mac$/);
   const isPrList = window.location.pathname === "/prs";
   const [health, setHealth] = useState<{ join: boolean; previews: boolean } | undefined>(undefined);
-  const hasToken = (() => {
-    try {
-      return window.location.hash.includes("admin=") || !!localStorage.getItem("wis-admin-token");
-    } catch {
-      return window.location.hash.includes("admin=");
-    }
-  })();
+  const hasToken = window.location.hash.includes("admin=") || !!recall("adminToken");
 
   useEffect(() => {
     if (sessionMatch || prMatch || macMatch || isPrList || hasToken) return;

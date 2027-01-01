@@ -40,7 +40,7 @@ export type AgentCommand =
   /** 映像と入力を止める。端末の消去は prepare で行う */
   | { type: "stop" }
   | { type: "ping" }
-  /** H.264 を出すか。WebRTC の閲覧者がいる間だけ true（ADR 0021） */
+  /** H.264 を出すか。WebRTC の閲覧者がいる間だけ true（ADR 0020） */
   | { type: "video"; enabled: boolean }
   /** 次のフレームをキーフレームにする。画面が止まっていても、今の画面を 1 枚出す */
   | { type: "keyframe" };

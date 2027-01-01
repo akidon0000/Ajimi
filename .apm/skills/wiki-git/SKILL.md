@@ -35,14 +35,14 @@ Git と PR の流れをまとめる。判断の理由は `Docs/adr/` にある�
 
 | 変更した所 | 流すもの |
 |---|---|
-| `Services/SimulatorAgent/` | `cd Services/SimulatorAgent && /usr/bin/xcrun swift build -c release`（別の toolchain では通らない） |
+| `Services/SimulatorAgent/` | `make agent` と `make test-agent`（Xcode の `swift` を使う。別の toolchain では通らない） |
 | `Services/SessionManager/`、`Apps/Web/`、`Packages/Protocol/` | `make test`（型とテスト。Node 24、pnpm 10） |
 | `Apps/Mac/` | `make test-mac` |
 | 画面や操作の流れ | `make run` でデモ URL を出し、`node Services/SessionManager/scripts/probe.ts <URL> --tap x,y` で画面と操作が通ることを確かめる |
 | `Docs/`、`README.md` | 流すものはない。リンク切れとプレースホルダー（`{{...}}`）が残っていないことを目で確かめる |
 | `.apm/skills/` | `apm install` と `apm audit --ci`（`wiki-repo` の「スキルを足す・変える」） |
 
-PR と `main` への push では、CI（`.github/workflows/check.yml`）が `make test`、`make web`、`make agent` を流す。Mac アプリは、非公開の `ax-simulator` を取ってくるので CI では流さない。手元で確かめる。
+PR と `main` への push では、CI（`.github/workflows/check.yml`）が `make test`、`make web`、`make agent`、`make test-agent` を流す。Mac アプリは、非公開の `ax-simulator` を取ってくるので CI では流さない。手元で確かめる。
 
 ### Pull Request
 

@@ -20,7 +20,7 @@ function number<T>(name: string, fallback: T): number | T {
 }
 
 /**
- * 環境変数から読む設定。一覧と意味は README の「動かす」にある。
+ * 環境変数から読む設定。主なものの意味は README の「設定」にある。
  * 値だけを持つ。部品は、使うコマンド（main.ts、join.ts、updateApp.ts）が組み立てる。
  * 秘密と、片方だけだと困る組（Cloudflare Access、GitHub App）は、それぞれのファイルが読んで確かめる。
  */
@@ -33,7 +33,7 @@ export const config = {
   idleSeconds: number("IDLE_SECONDS", 60),
   /** この Mac に載せる端末の数。0 なら、受付だけをして、端末は別の Mac に任せる（ADR 0024） */
   maxSessions: number("MAX_SESSIONS", 1),
-  /** Cloudflare の TURN（ADR 0021）。両方あれば使う。無ければ STUN だけ。 */
+  /** Cloudflare の TURN（ADR 0020）。両方あれば使う。無ければ STUN だけ。 */
   turnKeyId: env.CLOUDFLARE_TURN_KEY_ID,
   turnApiToken: env.CLOUDFLARE_TURN_API_TOKEN,
   /** 集計の保存先（ADR 0021） */

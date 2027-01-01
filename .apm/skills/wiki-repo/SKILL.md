@@ -19,10 +19,14 @@ description: hidouzo のリポジトリの構成、フォルダの名前の付�
 | 設計書 | `Docs/Architecture.md` | 基本設計書（Version 0.1） |
 | 説明資料 | `Docs/Overview.md` など | 実装の構成図、通信の流れ、状態遷移（Mermaid） |
 | 構築の手順 | `Docs/Setup.md` | 新しい Mac に入れてデモ URL を出すまで |
+| 進み具合 | `Docs/milestones/` | マイルストーンとタスク |
+| 設計と計画 | `Docs/specs/`、`Docs/plans/` | 機能ごとの設計書と実装の計画。書いた時点の記録で、実装に合わせて直さない |
 | 道具 | `Tools/` | `bootstrap.sh`（`make bootstrap`）など、構築と運用のスクリプト |
 | Simulator Agent | `Services/SimulatorAgent/` | Swift。画面・入力・Simulator の操作 |
-| Session Manager | `Services/SessionManager/` | Node。HTTP、セッション、トンネル |
+| Session Manager | `Services/SessionManager/` | Node。HTTP、セッション、トンネル。フォルダの間の依存の向きは ADR 0034 |
 | Web クライアント | `Apps/Web/` | React + TypeScript |
+| Mac アプリ | `Apps/Mac/` | SwiftUI。PR のアプリを手元の Simulator で開く |
+| サンプルアプリ | `Apps/Sample/` | SwiftUI。PR プレビューで触ってもらうアプリ |
 | メッセージの型 | `Packages/Protocol/` | Agent・Manager・ブラウザで共有 |
 | 試作 | `Spikes/` | 確かめるためのコード。製品のコードからは使わない。使い方と結果は、それぞれの `README.md` |
 | 意思決定 | `Docs/adr/` | 長く残る判断と理由 |

@@ -1,10 +1,12 @@
+import type { ApiBuilds } from "./builds.ts";
+
 /** 開いている PR 1 件 */
 export type PullRequest = { number: number; title: string; branch: string; sha: string; updatedAt: string };
 
 /** コミットに付ける、プレビューの状態の報告 */
 export type CheckRunInput = {
   sha: string;
-  state: "waiting" | "building" | "ready" | "failed";
+  state: "building" | "ready" | "failed";
   detailsUrl: string;
   title: string;
   summary: string;
@@ -14,14 +16,16 @@ export type CheckRunInput = {
 export interface PullRequestHost {
   /**
    * 開いている PR の全部。取れなければ投げる（一部だけを返さない）。
-   * フォークからの PR は除く。ビルドすると、知らない人のコードがこの Mac で動くため。
+   * フォークからの PR は除く。開くと、知らない人のコードがこの Mac の Simulator で動くため。
    */
   listOpen(): Promise<PullRequest[]>;
   /** PR に書くコメントは 1 つだけ。2 回目からは書き換える */
   comment(number: number, body: string): Promise<void>;
   reportCheck(check: CheckRunInput): Promise<void>;
-  /** リポジトリの取得に使うトークン。無ければ、この Mac の Git の設定で取る */
-  gitToken(): Promise<string | undefined>;
+  /** GitHub Actions の実行と成果物。新しいものから 100 件まで */
+  listBuilds(): Promise<ApiBuilds>;
+  /** 成果物の zip を、ファイルに受け取る */
+  downloadArtifact(id: number, file: string): Promise<void>;
   /** つなぎ方が変わった（GitHub App を設定した、外した）ときに呼ぶ。戻り値を呼ぶとやめる */
   onChange(listener: () => void): () => void;
 }

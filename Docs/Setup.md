@@ -83,20 +83,24 @@ flowchart TD
 
 ## PR ごとの自動プレビューと GitHub App をつなぐ
 
-リポジトリの開いている PR ごとにアプリを自動ビルドし、`/pr/<番号>` から試せるようにするには、`PR_REPO` を付けて起動し、管理画面から自前の GitHub App を作成する（[ADR 0028](adr/0028-pr-previews.md)、[ADR 0029](adr/0029-integrate-pr-previews-with-github-app.md)）。
+リポジトリの開いている PR のアプリを `/pr/<番号>` から試せるようにするには、`PR_REPO` を付けて起動し、管理画面から自前の GitHub App を作成する（[ADR 0028](adr/0028-pr-previews.md)、[ADR 0029](adr/0029-integrate-pr-previews-with-github-app.md)）。アプリは GitHub Actions がビルドするので、先に [Tools/ajimi-workflow.yml](../Tools/ajimi-workflow.yml) を対象のリポジトリの `.github/workflows/ajimi.yml` に置く（[ADR 0039](adr/0039-build-previews-once-on-github-actions.md)）。
 
 1. 固定 URL（名前付きトンネルなど）で `make previews` を起動する。
 
    ```bash
    TUNNEL=1 TUNNEL_TOKEN=<トークン> PUBLIC_URL=https://ios.example.com \
-     PR_REPO=owner/name PR_DIR=Apps/MyApp make previews
+     PR_REPO=owner/name make previews
    ```
 
 2. 起動時に表示される管理画面（`https://ios.example.com/#admin=<管理トークン>`）をブラウザで開く。
 3. 「GitHub App（PR プレビュー連携）」の欄で（Organization 配下に作るときだけ Organization 名を入れ）**「GitHub App を自動作成する」** を押す。
 4. GitHub の確認画面で App を作成すると、秘密鍵と Webhook Secret がこの Mac（`Services/SessionManager/.data/github-app.json`、権限 `0600`）に自動保存される。続けて表示される **「リポジトリにインストールする」** から対象リポジトリを許可する。
 
-以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`Ajimi Preview`）と Bot コメントが自動更新される。見る人にログインを求めるには、次の節の設定をする。
+以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`Ajimi Preview`）と Bot コメントが自動更新される。ビルドは 30 秒ごとに確かめる。
+
+2027-01-01 より前に作った GitHub App には、Actions を読む権限が無い。GitHub の Settings > Developer settings > GitHub Apps で App を開き、Permissions & events > Repository permissions > Actions を Read-only にして保存し、届く確認を承認する。それまでは、この Mac の `gh`（`gh auth login` 済み）で読む。
+
+見る人にログインを求めるには、次の節の設定をする。
 
 ## 手元の Simulator で開く（Mac アプリ）
 

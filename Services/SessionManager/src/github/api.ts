@@ -1,5 +1,7 @@
 // GitHub の REST API。GitHub App の JWT と、リポジトリに絞ったトークンで呼ぶ（ADR 0029）。
 import { createSign } from "node:crypto";
+import { createWriteStream } from "node:fs";
+import { pipeline } from "node:stream/promises";
 import type { GitHubAppCredentials, GitHubCredentialStore } from "./credentials.ts";
 
 const tokenRefreshMarginMs = 5 * 60_000;
@@ -74,6 +76,13 @@ export class GitHubApi {
       response = await this.send(method, path, await this.installationToken(repo), body);
     }
     return { data: await parse<T>(response, `GitHub API (${method} ${path})`), headers: response.headers };
+  }
+
+  /** ファイルに受け取る。GitHub は別の置き場所へ転送する（fetch は、転送先にトークンを送らない） */
+  async repoDownload(repo: string, path: string, file: string): Promise<void> {
+    const response = await this.send("GET", path, await this.installationToken(repo));
+    if (!response.ok || !response.body) throw new GitHubApiError(response.status, `GitHub API (GET ${path}): HTTP ${response.status}`);
+    await pipeline(response.body, createWriteStream(file));
   }
 
   /** Link ヘッダー（rel="next"）を辿って全ページ取得する */

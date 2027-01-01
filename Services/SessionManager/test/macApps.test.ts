@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -42,12 +42,6 @@ async function start(t: { after: (fn: () => void) => void }, access?: AccessVeri
     sessions,
     publicUrl: () => "https://preview.example/",
     github: fakeGitHub({ open: () => open, onComment: (_number, body) => void comments.push(body) }),
-    build: async (pr) => {
-      const app = join(root, "My App.app");
-      mkdirSync(app, { recursive: true });
-      writeFileSync(join(app, "Info.plist"), pr.sha);
-      return { path: app, commit: pr.sha };
-    },
   });
   const gateway = new HostGateway({ fleet, registry: new HostRegistry(), deviceType: "iPhone 17 Pro" });
   const server = createHttpServer({ sessions, fleet, gateway, adminToken: "secret", webDir: "/nonexistent", join: false, stats: new Stats(), prService, access });
@@ -87,7 +81,7 @@ test("Mac で開くリンクから、ビルド済みのアプリをそのまま�
   assert.equal(response.headers.get("content-length"), String(body.length));
   writeFileSync(zip, body);
   execFileSync("/usr/bin/ditto", ["-x", "-k", zip, join(root, "out")]);
-  assert.equal(readFileSync(join(root, "out/My App.app/Info.plist"), "utf8"), "1111111a");
+  assert.equal(readFileSync(join(root, "out/My App.app/Info.plist"), "utf8"), "build 10");
   assert.equal(sessions.list().length, 0, "ブラウザ用の端末は割り当てない");
 
   assert.equal((await download(base, token)).status, 401, "同じ鍵は 2 回使えない");

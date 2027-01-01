@@ -59,10 +59,10 @@ flowchart LR
 | | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
 | | `hostLink.ts`、`hostProtocol.ts` | 貸す側の Mac から受付への接続と、両者の取り決め |
 | | `deviceLocks.ts`、`machine.ts` | 別のプロセスと端末やポートが重ならないための排他、CPU・メモリ・電池の状態 |
-| `previews/` | `previews.ts`、`prService.ts` | PR ごとの自動ビルドと `.app` の保管、Webhook 反映、`/pr/<番号>` からの割り当て |
+| `previews/` | `previews.ts`、`receiveBuild.ts`、`prService.ts` | GitHub Actions がビルドした PR の `.app` の受け取りと保管、Webhook 反映、`/pr/<番号>` からの割り当て |
 | | `previewMessages.ts` | PR のコメント、Check Run、画面に出す文言 |
 | | `macApps.ts` | Mac アプリに渡す 1 回限りの鍵と zip（ADR 0032） |
-| `apps/` | `buildWorkspace.ts`、`appBuilder.ts` | ブランチの取得とビルド。`make app` と PR プレビューが使う |
+| `apps/` | `buildWorkspace.ts`、`appBuilder.ts` | ブランチの取得とビルド。`make app` が使う |
 | | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
 | `github/` | `connect.ts` など | GitHub とのやり取り。GitHub App（`appPullRequests.ts`）と `gh`（`ghPullRequests.ts`）を選ぶ。資格情報、App の作成、REST API、Webhook の署名検証 |
 | `shared/` | `errors.ts`、`files.ts` | 利用者に返すエラー、途中で落ちても壊れない保存 |

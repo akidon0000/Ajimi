@@ -1,5 +1,6 @@
 // GitHub App の権限で、PR の一覧、コメント、Check Run を扱う（ADR 0029）。
 import type { GitHubApp } from "./app.ts";
+import { artifactName, workflowFile, type ApiArtifact, type ApiBuilds, type ApiRun } from "./builds.ts";
 import { toPullRequests, upsertComment, type ApiComment, type ApiPull, type CheckRunInput, type PullRequest } from "./pullRequests.ts";
 
 const checkRunName = "Ajimi Preview";
@@ -19,6 +20,18 @@ export class AppPullRequests {
 
   async listOpen(): Promise<PullRequest[]> {
     return toPullRequests(await this.app.api.repoPaginate<ApiPull>(this.repo, `/repos/${this.repo}/pulls?state=open&per_page=100`));
+  }
+
+  async listBuilds(): Promise<ApiBuilds> {
+    const actions = `/repos/${this.repo}/actions`;
+    // 実行を先に読む。逆だと、間に終わった実行が「成功したのに成果物が無い」に見える
+    const runs = await this.app.api.repoRequest<{ workflow_runs: ApiRun[] }>(this.repo, "GET", `${actions}/workflows/${workflowFile}/runs?per_page=100`);
+    const artifacts = await this.app.api.repoRequest<{ artifacts: ApiArtifact[] }>(this.repo, "GET", `${actions}/artifacts?name=${artifactName}&per_page=100`);
+    return { runs: runs.data.workflow_runs, artifacts: artifacts.data.artifacts };
+  }
+
+  downloadArtifact(id: number, file: string): Promise<void> {
+    return this.app.api.repoDownload(this.repo, `/repos/${this.repo}/actions/artifacts/${id}/zip`, file);
   }
 
   async comment(number: number, body: string): Promise<void> {
@@ -45,9 +58,7 @@ export class AppPullRequests {
       details_url: input.detailsUrl,
       output: { title: input.title, summary: input.summary },
     };
-    if (input.state === "waiting") {
-      payload.status = "queued";
-    } else if (input.state === "building") {
+    if (input.state === "building") {
       payload.status = "in_progress";
       payload.started_at = now;
     } else {

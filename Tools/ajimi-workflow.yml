@@ -1,4 +1,4 @@
-# PR ごとに Simulator 用のアプリをビルドし、GitHub に置く。Mac アプリ Ajimi が、ここから受け取って開く。
+# PR ごとに Simulator 用のアプリをビルドし、GitHub に置く。Ajimi（Mac アプリと、ブラウザ用のサーバー）が、ここから受け取って開く。
 # 使い方: このファイルを、自分のリポジトリの .github/workflows/ajimi.yml に置く。サーバーも、秘密の設定も要らない。
 name: Ajimi
 

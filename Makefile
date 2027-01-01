@@ -3,7 +3,7 @@
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
 # どれかがビルド済みのものより新しければ、起動の前に作り直す。pull しただけで古いまま動かないようにする。
 AGENT_SOURCES := Services/SimulatorAgent/Package.swift $(shell find Services/SimulatorAgent/Sources -type f -not -name '.*')
-WEB_SOURCES := $(addprefix Apps/Web/,index.html package.json tsconfig.json vite.config.ts) pnpm-lock.yaml $(shell find Apps/Web/src Packages/Protocol/src -type f -not -name '.*')
+WEB_SOURCES := $(addprefix Apps/Web/,index.html package.json tsconfig.json vite.config.ts) pnpm-lock.yaml $(shell find Apps/Web/src Apps/Web/public Packages/Protocol/src -type f -not -name '.*')
 
 # Node 24 と pnpm 10 を PATH の先頭に置く（mise か Homebrew の node@24。どちらも無ければ PATH のまま）。
 TOOL_BINS := $(wildcard $(HOME)/.local/share/mise/installs/node/24.*/bin $(HOME)/.local/share/mise/installs/pnpm/10.* /opt/homebrew/opt/node@24/bin)

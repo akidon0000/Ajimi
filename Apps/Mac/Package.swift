@@ -3,7 +3,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "Hidouzo",
+    name: "Ajimi",
     platforms: [.macOS(.v15)],
     dependencies: [
         // Simulator の画面、指、キーのやり取り（ADR 0033）。Apple の非公開の仕組みを使うので、確かめた版に固定する
@@ -11,8 +11,8 @@ let package = Package(
     ],
     targets: [
         // 画面を持たない処理。リンクの読み取り、受け取り、解凍、simctl
-        .target(name: "HidouzoKit"),
-        .executableTarget(name: "Hidouzo", dependencies: ["HidouzoKit", .product(name: "AXSimCore", package: "ax-simulator")]),
-        .testTarget(name: "HidouzoKitTests", dependencies: ["HidouzoKit"])
+        .target(name: "AjimiKit"),
+        .executableTarget(name: "Ajimi", dependencies: ["AjimiKit", .product(name: "AXSimCore", package: "ax-simulator")]),
+        .testTarget(name: "AjimiKitTests", dependencies: ["AjimiKit"])
     ]
 )

@@ -1,6 +1,6 @@
 import AppKit
 import AXSimCore
-import HidouzoKit
+import AjimiKit
 import SwiftUI
 
 /// PR のアプリが動いている端末の画面

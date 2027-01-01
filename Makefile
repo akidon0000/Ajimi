@@ -56,7 +56,7 @@ app:
 previews: $(AGENT_BIN) Apps/Web/dist/index.html
 	caffeinate -dimsu node Services/SessionManager/src/main.ts
 
-# Mac アプリ（hidouzo:// のリンクから、PR のアプリを手元の Simulator で開く。ADR 0032）をビルドする。
+# Mac アプリ（ajimi:// のリンクから、PR のアプリを手元の Simulator で開く。ADR 0032）をビルドする。
 mac:
 	Tools/build-mac.sh
 

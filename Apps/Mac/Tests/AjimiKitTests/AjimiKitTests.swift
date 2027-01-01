@@ -1,10 +1,10 @@
 import Foundation
 import Testing
-@testable import HidouzoKit
+@testable import AjimiKit
 
 private let token = String(repeating: "a", count: 43)
 private func link(server: String = "https://ios.example.com", token: String = token, pr: String = "24") -> URL {
-    var url = URLComponents(string: "hidouzo://open")!
+    var url = URLComponents(string: "ajimi://open")!
     url.queryItems = [.init(name: "server", value: server), .init(name: "token", value: token), .init(name: "pr", value: pr), .init(name: "title", value: "ヘッダー & 色")]
     return url.url!
 }
@@ -21,10 +21,10 @@ private func link(server: String = "https://ios.example.com", token: String = to
     @Test(arguments: [
         link(server: "http://ios.example.com"), link(server: "file:///etc/passwd"), link(server: "https://user:pw@ios.example.com"), link(server: ""),
         link(token: "short"), link(token: token + "\r\nX: y"), link(pr: "0"), link(pr: "x"),
-        URL(string: "hidouzo://other?pr=1")!, URL(string: "https://open?pr=1")!
+        URL(string: "ajimi://other?pr=1")!, URL(string: "https://open?pr=1")!
     ])
     func 危ないリンクや壊れたリンクは断る(url: URL) {
-        #expect(throws: HidouzoError.self) { try OpenRequest(url: url) }
+        #expect(throws: AjimiError.self) { try OpenRequest(url: url) }
     }
 }
 
@@ -39,7 +39,7 @@ private func link(server: String = "https://ios.example.com", token: String = to
         #expect(try Simulator.choose(from: devices, preferred: "ipad", minimumOS: "18.0").id == "ipad")
         #expect(try Simulator.choose(from: devices, preferred: "gone", minimumOS: "26.9").id == "old")
         #expect(try Simulator.choose(from: devices, preferred: "old", minimumOS: "27").id == "new", "古い OS の端末は選ばない")
-        #expect(throws: HidouzoError.self) { try Simulator.choose(from: devices, preferred: nil, minimumOS: "28.0") }
+        #expect(throws: AjimiError.self) { try Simulator.choose(from: devices, preferred: nil, minimumOS: "28.0") }
     }
 
     @Test func 端末の一覧を新しい順に読み_貸し出し用は出さない() async throws {
@@ -68,7 +68,7 @@ private func link(server: String = "https://ios.example.com", token: String = to
 
 @Suite struct AppBundleTests {
     private func folder(_ info: [String: Any]) throws -> URL {
-        let folder = FileManager.default.temporaryDirectory.appending(path: "hidouzo-test-\(UUID().uuidString)")
+        let folder = FileManager.default.temporaryDirectory.appending(path: "ajimi-test-\(UUID().uuidString)")
         let app = folder.appending(path: "My App.app")
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         try PropertyListSerialization.data(fromPropertyList: info, format: .binary, options: 0).write(to: app.appending(path: "Info.plist"))
@@ -81,9 +81,9 @@ private func link(server: String = "https://ios.example.com", token: String = to
         #expect(app.identifier == "com.example.app")
         #expect(app.minimumOS == "18.0")
         let mac = try folder(["CFBundleIdentifier": "com.example.app", "CFBundleSupportedPlatforms": ["MacOSX"]])
-        #expect(throws: HidouzoError.self) { try AppBundle(in: mac) }
+        #expect(throws: AjimiError.self) { try AppBundle(in: mac) }
         let option = try folder(["CFBundleIdentifier": "--stdout=/tmp/x", "CFBundleSupportedPlatforms": ["iPhoneSimulator"]])
-        #expect(throws: HidouzoError.self) { try AppBundle(in: option) }
+        #expect(throws: AjimiError.self) { try AppBundle(in: option) }
         for folder in [good, mac, option] { try FileManager.default.removeItem(at: folder) }
     }
 }
@@ -92,7 +92,7 @@ private func link(server: String = "https://ios.example.com", token: String = to
     @Test func 大きな出力でも止まらず_失敗は理由を返す() async throws {
         let data = try await Command().run("/usr/bin/head", ["-c", "1000000", "/dev/zero"])
         #expect(data.count == 1_000_000)
-        await #expect(throws: HidouzoError("だめ")) { try await Command().run("/bin/sh", ["-c", "echo だめ >&2; exit 3"]) }
+        await #expect(throws: AjimiError("だめ")) { try await Command().run("/bin/sh", ["-c", "echo だめ >&2; exit 3"]) }
     }
 }
 

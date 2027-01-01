@@ -124,7 +124,7 @@ function githubHeaders(bearer?: string): Record<string, string> {
   return {
     accept: "application/vnd.github+json",
     "x-github-api-version": "2022-11-28",
-    "user-agent": "hidouzo",
+    "user-agent": "ajimi",
     ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
   };
 }

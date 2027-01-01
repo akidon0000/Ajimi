@@ -41,7 +41,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:3f909accf883f837fc2eefed14f3d59bf39a1d1b15e8d1f81ca5a6c060706c21
+  content_hash: sha256:950f0923825da8f7c4379757e06816c46c95a8a7fd63c1fe07801e4dc31de173
 - kind: project-relative
   target: claude
   value: .claude/skills/auto-create-pr/templates/default.md
@@ -68,7 +68,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:53dac0aaf81b8af403c5c33bb5c2c3102bec430d54feb6a0eb4a7a8c5958f52f
+  content_hash: sha256:5c087b9934b45038cc5c0f2174cd2efa253a106035814f12fa448318c0d67003
 - kind: project-relative
   target: claude
   value: .claude/skills/wiki-repo
@@ -86,7 +86,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:4135ea790b9cdf9a6bd083c80ed3f251caf259d0a3d1d5b446e17791b0a83b0e
+  content_hash: sha256:d854f620dcec5a5fdbfff81f48791fb9931503db176eaa593701be35e2bac959
 - kind: project-relative
   target: claude
   value: .claude/skills/wiki-repo/guideline.md
@@ -113,7 +113,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:5cb03b1734c06fd8033d888c0100063420430250f487f652656199ddc4f676c4
+  content_hash: sha256:1ea1312787e3fa1853ff9bb8209d65dad37aebc5acb02041c97a30b456c46ab1
 - kind: project-relative
   target: claude
   value: .claude/skills/write-wiki
@@ -131,7 +131,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:52eb76c1f74773d61fb14bacb302e6a63ae7cf23643d2a022ea9e68e02eecb97
+  content_hash: sha256:fdafcc8dbc323d85b29a80d9278eb6e13303b24bbf1d9cdccaaa88aab1aa6d5b
 - kind: project-relative
   target: codex
   value: .agents/skills/auto-create-documentation
@@ -167,7 +167,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:3f909accf883f837fc2eefed14f3d59bf39a1d1b15e8d1f81ca5a6c060706c21
+  content_hash: sha256:950f0923825da8f7c4379757e06816c46c95a8a7fd63c1fe07801e4dc31de173
 - kind: project-relative
   target: codex
   value: .agents/skills/auto-create-pr/templates/default.md
@@ -194,7 +194,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:53dac0aaf81b8af403c5c33bb5c2c3102bec430d54feb6a0eb4a7a8c5958f52f
+  content_hash: sha256:5c087b9934b45038cc5c0f2174cd2efa253a106035814f12fa448318c0d67003
 - kind: project-relative
   target: codex
   value: .agents/skills/wiki-repo
@@ -212,7 +212,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:4135ea790b9cdf9a6bd083c80ed3f251caf259d0a3d1d5b446e17791b0a83b0e
+  content_hash: sha256:d854f620dcec5a5fdbfff81f48791fb9931503db176eaa593701be35e2bac959
 - kind: project-relative
   target: codex
   value: .agents/skills/wiki-repo/guideline.md
@@ -239,7 +239,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:5cb03b1734c06fd8033d888c0100063420430250f487f652656199ddc4f676c4
+  content_hash: sha256:1ea1312787e3fa1853ff9bb8209d65dad37aebc5acb02041c97a30b456c46ab1
 - kind: project-relative
   target: codex
   value: .agents/skills/write-wiki
@@ -257,7 +257,7 @@ deployments:
   owners:
   - .
   active_owner: .
-  content_hash: sha256:52eb76c1f74773d61fb14bacb302e6a63ae7cf23643d2a022ea9e68e02eecb97
+  content_hash: sha256:fdafcc8dbc323d85b29a80d9278eb6e13303b24bbf1d9cdccaaa88aab1aa6d5b
 local_deployed_files:
 - .agents/skills/auto-create-documentation
 - .agents/skills/auto-create-documentation/SKILL.md
@@ -289,18 +289,18 @@ local_deployed_files:
 - .claude/skills/write-wiki/SKILL.md
 local_deployed_file_hashes:
   .agents/skills/auto-create-documentation/SKILL.md: sha256:f7fcb0c67331622a7d0f4e8939eb839adcf7f7af7910f95b3db37762775102da
-  .agents/skills/auto-create-pr/SKILL.md: sha256:3f909accf883f837fc2eefed14f3d59bf39a1d1b15e8d1f81ca5a6c060706c21
+  .agents/skills/auto-create-pr/SKILL.md: sha256:950f0923825da8f7c4379757e06816c46c95a8a7fd63c1fe07801e4dc31de173
   .agents/skills/auto-create-pr/templates/default.md: sha256:3c7bf6eb3d4b9e9fdc806f78c101c258af7e908e4a0f3b8733b6edc6d50e5363
-  .agents/skills/wiki-git/SKILL.md: sha256:53dac0aaf81b8af403c5c33bb5c2c3102bec430d54feb6a0eb4a7a8c5958f52f
-  .agents/skills/wiki-repo/SKILL.md: sha256:4135ea790b9cdf9a6bd083c80ed3f251caf259d0a3d1d5b446e17791b0a83b0e
+  .agents/skills/wiki-git/SKILL.md: sha256:5c087b9934b45038cc5c0f2174cd2efa253a106035814f12fa448318c0d67003
+  .agents/skills/wiki-repo/SKILL.md: sha256:d854f620dcec5a5fdbfff81f48791fb9931503db176eaa593701be35e2bac959
   .agents/skills/wiki-repo/guideline.md: sha256:62e1e4da35d6fe387b77f778bf896289790845cf924c7798d0ff2c3a4d0e86a1
-  .agents/skills/write-adr/SKILL.md: sha256:5cb03b1734c06fd8033d888c0100063420430250f487f652656199ddc4f676c4
-  .agents/skills/write-wiki/SKILL.md: sha256:52eb76c1f74773d61fb14bacb302e6a63ae7cf23643d2a022ea9e68e02eecb97
+  .agents/skills/write-adr/SKILL.md: sha256:1ea1312787e3fa1853ff9bb8209d65dad37aebc5acb02041c97a30b456c46ab1
+  .agents/skills/write-wiki/SKILL.md: sha256:fdafcc8dbc323d85b29a80d9278eb6e13303b24bbf1d9cdccaaa88aab1aa6d5b
   .claude/skills/auto-create-documentation/SKILL.md: sha256:f7fcb0c67331622a7d0f4e8939eb839adcf7f7af7910f95b3db37762775102da
-  .claude/skills/auto-create-pr/SKILL.md: sha256:3f909accf883f837fc2eefed14f3d59bf39a1d1b15e8d1f81ca5a6c060706c21
+  .claude/skills/auto-create-pr/SKILL.md: sha256:950f0923825da8f7c4379757e06816c46c95a8a7fd63c1fe07801e4dc31de173
   .claude/skills/auto-create-pr/templates/default.md: sha256:3c7bf6eb3d4b9e9fdc806f78c101c258af7e908e4a0f3b8733b6edc6d50e5363
-  .claude/skills/wiki-git/SKILL.md: sha256:53dac0aaf81b8af403c5c33bb5c2c3102bec430d54feb6a0eb4a7a8c5958f52f
-  .claude/skills/wiki-repo/SKILL.md: sha256:4135ea790b9cdf9a6bd083c80ed3f251caf259d0a3d1d5b446e17791b0a83b0e
+  .claude/skills/wiki-git/SKILL.md: sha256:5c087b9934b45038cc5c0f2174cd2efa253a106035814f12fa448318c0d67003
+  .claude/skills/wiki-repo/SKILL.md: sha256:d854f620dcec5a5fdbfff81f48791fb9931503db176eaa593701be35e2bac959
   .claude/skills/wiki-repo/guideline.md: sha256:62e1e4da35d6fe387b77f778bf896289790845cf924c7798d0ff2c3a4d0e86a1
-  .claude/skills/write-adr/SKILL.md: sha256:5cb03b1734c06fd8033d888c0100063420430250f487f652656199ddc4f676c4
-  .claude/skills/write-wiki/SKILL.md: sha256:52eb76c1f74773d61fb14bacb302e6a63ae7cf23643d2a022ea9e68e02eecb97
+  .claude/skills/write-adr/SKILL.md: sha256:1ea1312787e3fa1853ff9bb8209d65dad37aebc5acb02041c97a30b456c46ab1
+  .claude/skills/write-wiki/SKILL.md: sha256:fdafcc8dbc323d85b29a80d9278eb6e13303b24bbf1d9cdccaaa88aab1aa6d5b

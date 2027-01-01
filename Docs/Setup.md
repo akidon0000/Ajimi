@@ -8,7 +8,7 @@
 Mac 上の Claude Code のセッションで、次の 1 文を送る。
 
 ```text
-akidon0000/hidouzo を ghq get して、Docs/Setup.md の手順で構築し、make tunnel でデモ URL を出して
+akidon0000/ajimi を ghq get して、Docs/Setup.md の手順で構築し、make tunnel でデモ URL を出して
 ```
 
 エージェントは下の「流れ」を上から実行する。パスワードが要る操作（下の「人がやること」）に当たったら、そこで止まって頼んでくる。
@@ -17,7 +17,7 @@ akidon0000/hidouzo を ghq get して、Docs/Setup.md の手順で構築し、ma
 
 ```mermaid
 flowchart TD
-  A["clone<br/>ghq get akidon0000/hidouzo"] --> B["make bootstrap"]
+  A["clone<br/>ghq get akidon0000/ajimi"] --> B["make bootstrap"]
   B --> C{"足りないものは？"}
   C -- "Xcode / Homebrew が無い<br/>ライセンス未同意" --> H["人がやること（パスワードが要る）"]
   H --> B
@@ -30,8 +30,8 @@ flowchart TD
 1. リポジトリを取る。非公開なので、`gh auth status` で GitHub にログインしていることを先に確かめる。
 
    ```bash
-   ghq get akidon0000/hidouzo   # ghq が無ければ: gh repo clone akidon0000/hidouzo
-   cd ~/ghq/github.com/akidon0000/hidouzo
+   ghq get akidon0000/ajimi   # ghq が無ければ: gh repo clone akidon0000/ajimi
+   cd ~/ghq/github.com/akidon0000/ajimi
    ```
 
 2. 構築する。何度流してもよい。
@@ -96,17 +96,17 @@ flowchart TD
 3. 「GitHub App（PR プレビュー連携）」の欄で（Organization 配下に作るときだけ Organization 名を入れ）**「GitHub App を自動作成する」** を押す。
 4. GitHub の確認画面で App を作成すると、秘密鍵と Webhook Secret がこの Mac（`Services/SessionManager/.data/github-app.json`、権限 `0600`）に自動保存される。続けて表示される **「リポジトリにインストールする」** から対象リポジトリを許可する。
 
-以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`Hidouzo Preview`）と Bot コメントが自動更新される。見る人にログインを求めるには、次の節の設定をする。
+以後は個人の `gh` ログイン無しで、PR の作成・push・クローズが Webhook（`/api/github/webhook`）で即座に反映され、PR 画面の Check Run（`Ajimi Preview`）と Bot コメントが自動更新される。見る人にログインを求めるには、次の節の設定をする。
 
 ## 手元の Simulator で開く（Mac アプリ）
 
 PR のアプリを、ブラウザではなく自分の Mac の Simulator で動かす（[ADR 0032](adr/0032-open-pr-builds-on-the-local-simulator.md)）。macOS 15 以降の Apple Silicon の Mac と、Xcode 27 が要る。
 
-1. 使う Mac でこのリポジトリを取り、`make mac` を実行する。できた `Apps/Mac/.build/Hidouzo.app` を「アプリケーション」に移し、一度開く。
+1. 使う Mac でこのリポジトリを取り、`make mac` を実行する。できた `Apps/Mac/.build/Ajimi.app` を「アプリケーション」に移し、一度開く。
 2. PR の Bot コメントの「手元の Simulator で開く」か、`/pr/<番号>` の「Mac で開く」を押す。
 3. 初めてのサーバーでは、アドレスが自分のチームのものかを見て「許可して開く」を押す。
 
-アプリは Hidouzo の窓の中で動く（[ADR 0033](adr/0033-show-the-simulator-inside-the-mac-app.md)）。クリックがタップ、ドラッグがスワイプになり、Mac のキーボードで打てる。画面を出せないときは、Xcode の Device Hub が開く。
+アプリは Ajimi の窓の中で動く（[ADR 0033](adr/0033-show-the-simulator-inside-the-mac-app.md)）。クリックがタップ、ドラッグがスワイプになり、Mac のキーボードで打てる。画面を出せないときは、Xcode の Device Hub が開く。
 
 ビルドには、非公開の `akidon0000/ax-simulator` を SSH で読める GitHub のアカウントが要る。
 
@@ -160,7 +160,7 @@ PdM やデザイナーに、アプリを入れてもらわずに安全に見せ�
 デモ URL は `make tunnel` を起動するたびに変わる。出先から Mac mini に入って起動し、URL を読む。
 
 - Tailscale を Mac mini にも入れ、出先から `ssh` で入る。
-- 入ったら `cd ~/ghq/github.com/akidon0000/hidouzo && make tunnel`。止めるときは Ctrl+C（端末は消さずに残す）。
+- 入ったら `cd ~/ghq/github.com/akidon0000/ajimi && make tunnel`。止めるときは Ctrl+C（端末は消さずに残す）。
 
 ## つまずいたとき
 

@@ -1,5 +1,5 @@
 import AppKit
-import HidouzoKit
+import AjimiKit
 import Observation
 
 @MainActor @Observable

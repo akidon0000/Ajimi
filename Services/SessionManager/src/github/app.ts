@@ -53,7 +53,7 @@ export class GitHubApp {
     const base = this.publicUrl().replace(/\/$/, "");
     // GitHub App の名前は GitHub 全体で一意かつ 34 文字以内
     const suffix = randomBytes(3).toString("hex");
-    const name = `Hidouzo (${suffix})`.slice(0, 34);
+    const name = `Ajimi (${suffix})`.slice(0, 34);
     const manifest = {
       name,
       url: base,

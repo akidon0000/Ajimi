@@ -27,7 +27,7 @@ public struct Launcher: Sendable {
         _ request: OpenRequest, preferredDevice: String?,
         present: @Sendable (Device) async throws -> Void, onStep: @Sendable (Step) async -> Void
     ) async throws -> Device {
-        let work = FileManager.default.temporaryDirectory.appending(path: "hidouzo-\(UUID().uuidString)")
+        let work = FileManager.default.temporaryDirectory.appending(path: "ajimi-\(UUID().uuidString)")
         let (zip, unpacked) = (work.appending(path: "app.zip"), work.appending(path: "unpacked"))
         try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: work) }

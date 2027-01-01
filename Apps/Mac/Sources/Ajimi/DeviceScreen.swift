@@ -1,6 +1,6 @@
 import AXSimCore
 import Foundation
-import HidouzoKit
+import AjimiKit
 import Observation
 
 /// 窓の中に出している Simulator 1 台。画面を受け取り、指とキーを送る（AXSimCore を使う。ADR 0033）
@@ -83,7 +83,7 @@ final class DeviceScreen {
 
     /// 起動した直後は、画面がまだ無いことがあるので少し待つ
     private nonisolated static func connect(_ id: String) async throws -> (SimulatorSession, ScreenStream) {
-        var failure: any Error = HidouzoError("画面を受け取れませんでした。")
+        var failure: any Error = AjimiError("画面を受け取れませんでした。")
         for _ in 0 ..< 10 {
             do {
                 let session = try SimulatorSession(udid: id, service: SimulatorService.shared.get())

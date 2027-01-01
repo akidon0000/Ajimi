@@ -2,7 +2,7 @@
 
 <img src="Docs/images/app-icon.png" width="128" alt="Ajimi のアイコン。笑顔の木のスプーン">
 
-# Ajimi
+# Ajimi-味見
 
 **iOS アプリの PR を、マージの前に味見する**
 

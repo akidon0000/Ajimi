@@ -95,7 +95,9 @@ enum DebugRemote {
         } else if command.hasPrefix("setting:"), let setting = AccessibilitySetting(rawValue: String(command.dropFirst(8))) {
             Task { await model.toggle(setting) }
         } else if command.hasPrefix("hinge:"), let degrees = Double(command.dropFirst(6)) {
-            try? (paneGroup?.active ?? model).touch?.setHinge(degrees: degrees)
+            (paneGroup?.active ?? model).setHinge(degrees)
+        } else if command.hasPrefix("swing:"), let degrees = Double(command.dropFirst(6)) {
+            (paneGroup?.active ?? model).swingHinge(to: degrees)
         } else if command.hasPrefix("volume:"), let level = Int(command.dropFirst(7)) {
             model.setVolume(to: level)
         } else if runCameraAndPaneCommand(command, model: model) {

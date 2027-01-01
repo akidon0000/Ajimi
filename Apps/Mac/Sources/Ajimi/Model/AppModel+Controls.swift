@@ -150,7 +150,7 @@ extension AppModel {
         await refresh()
     }
 
-    private func report(_ operation: () throws -> Void) {
+    func report(_ operation: () throws -> Void) {
         do {
             try operation()
         } catch {

@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 log=$(mktemp)
 # 動いているサービスと重ならないように、ポートと端末の番号をずらす。CI の Mac は遅いので、準備を長く待つ
-AUTO_SESSION=1 APP_PATH="$1" PORT=8799 AGENT_PORT=9400 DEVICE_SLOT_OFFSET=90 PREPARE_SECONDS=1200 \
+AUTO_SESSION=1 APP_PATH="$1" PORT=8799 AGENT_PORT=9400 DEVICE_SLOT_OFFSET=90 PREPARE_SECONDS=1200 IDLE_SECONDS=600 \
   HOSTS_FILE="$log.hosts" STATS_FILE="$log.stats" node Services/SessionManager/src/main.ts >"$log" 2>&1 &
 server=$!
 finish() {
@@ -30,7 +30,7 @@ if [ -z "${url:-}" ]; then
 fi
 
 # 画面が 1 枚も届かなければ、probe が失敗で終わる
-if ! node Services/SessionManager/scripts/probe.ts "$url" --swipe 0.5,0.7,0.5,0.3 --seconds 20; then
+if ! node Services/SessionManager/scripts/probe.ts "$url" --swipe 0.5,0.7,0.5,0.3 --seconds 10 --wait 300; then
   echo "だめ: 画面が届かなかった"
   tail -40 "$log"
   exit 1

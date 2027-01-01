@@ -14,6 +14,8 @@ export type Preview = PullRequest & {
   /** 置いてあるアプリ。作り直している間は、前のコミットのもの */
   path?: string;
   builtSha?: string;
+  /** ビルドしたコミットの件名 */
+  builtSubject?: string;
   builtAt?: string;
   error?: string;
 };
@@ -22,7 +24,7 @@ export type PreviewsOptions = {
   directory: string;
   /** 開いている PR の全部。取れなかったら投げる（一部だけを返さない。返すと、残りを閉じたとみなして消してしまう） */
   list: () => Promise<PullRequest[]>;
-  build: (pr: PullRequest) => Promise<{ path: string; commit: string }>;
+  build: (pr: PullRequest) => Promise<{ path: string; commit: string; subject?: string }>;
   /** 置いておく数の上限 */
   keep?: number;
   onChanged?: (preview: Preview) => void;
@@ -30,7 +32,7 @@ export type PreviewsOptions = {
 };
 
 type Entry = Preview & { /** 開こうとした時刻。上限から外す順と、ビルドの順に使う */ requestedAt?: number };
-type Stored = { sha: string; builtAt: string };
+type Stored = { sha: string; subject?: string; builtAt: string };
 
 export class Previews {
   private readonly entries = new Map<number, Entry>();
@@ -160,10 +162,10 @@ export class Previews {
     this.change(entry, { state: "building", error: undefined });
     let result: Partial<Entry>;
     try {
-      const { path, commit } = await this.options.build(pr);
+      const { path, commit, subject } = await this.options.build(pr);
       // 待っている間にマージされたら、置かない
       if (this.entries.get(entry.number) !== entry) return;
-      result = { ...this.store(entry.number, path, commit), state: "ready" };
+      result = { ...this.store(entry.number, path, commit, subject), state: "ready" };
     } catch (error) {
       result = { state: "failed", error: messageOf(error) };
     }
@@ -181,29 +183,29 @@ export class Previews {
         if (entry.state === "asleep") this.change(entry, { state: "waiting" });
       } else if (entry.state === "ready" || entry.state === "waiting") {
         rmSync(this.folder(entry.number), { recursive: true, force: true });
-        this.change(entry, { state: "asleep", path: undefined, builtSha: undefined, builtAt: undefined });
+        this.change(entry, { state: "asleep", path: undefined, builtSha: undefined, builtSubject: undefined, builtAt: undefined });
       }
     }
   }
 
   /** 置いて、前のビルドを消す */
-  private store(number: number, app: string, commit: string): Pick<Entry, "path" | "builtSha" | "builtAt"> {
+  private store(number: number, app: string, commit: string, subject?: string): Pick<Entry, "path" | "builtSha" | "builtSubject" | "builtAt"> {
     const folder = this.folder(number);
     const builtAt = new Date().toISOString();
-    const path = placeApp(app, join(folder, commit), { name: "preview.json", value: { sha: commit, builtAt } satisfies Stored });
+    const path = placeApp(app, join(folder, commit), { name: "preview.json", value: { sha: commit, subject, builtAt } satisfies Stored });
     for (const name of readdirSync(folder)) if (name !== commit) rmSync(join(folder, name), { recursive: true, force: true });
-    return { path, builtSha: commit, builtAt };
+    return { path, builtSha: commit, builtSubject: subject, builtAt };
   }
 
-  private stored(number: number): Pick<Entry, "path" | "builtSha" | "builtAt"> | undefined {
+  private stored(number: number): Pick<Entry, "path" | "builtSha" | "builtSubject" | "builtAt"> | undefined {
     const folder = this.folder(number);
     if (!existsSync(folder)) return undefined;
     for (const commit of readdirSync(folder)) {
       const file = join(folder, commit, "preview.json");
       const app = !commit.endsWith(".partial") && existsSync(file) ? readdirSync(join(folder, commit)).find((name) => name.endsWith(".app")) : undefined;
       if (!app) continue;
-      const { sha, builtAt } = JSON.parse(readFileSync(file, "utf8")) as Stored;
-      return { path: join(folder, commit, app), builtSha: sha, builtAt };
+      const { sha, subject, builtAt } = JSON.parse(readFileSync(file, "utf8")) as Stored;
+      return { path: join(folder, commit, app), builtSha: sha, builtSubject: subject, builtAt };
     }
     return undefined;
   }

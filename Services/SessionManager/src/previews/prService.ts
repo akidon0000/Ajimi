@@ -175,11 +175,11 @@ export class PrService {
     return zip;
   }
 
-  private async build(pr: PullRequest, { repo, dir = ".", scheme, storeDir }: PrServiceOptions): Promise<{ path: string; commit: string }> {
+  private async build(pr: PullRequest, { repo, dir = ".", scheme, storeDir }: PrServiceOptions): Promise<{ path: string; commit: string; subject: string }> {
     const began = Date.now();
     const result = await buildBranch(
       { workspace: new BuildWorkspace(storeDir), source: { repo, branch: pr.branch, dir, scheme }, gitToken: () => this.github.gitToken() },
-      ({ path, commit }) => ({ path, commit }),
+      ({ path, commit, subject }) => ({ path, commit, subject }),
     );
     console.log(`[pr #${pr.number}] ${result.commit.slice(0, 7)} をビルドした（${((Date.now() - began) / 1000).toFixed(1)} 秒）`);
     return result;

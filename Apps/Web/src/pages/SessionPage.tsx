@@ -17,7 +17,7 @@ const label: Record<string, string> = {
   FAILED: "開始に失敗",
 };
 
-/** ?stats=1 のときだけ出す。タップから表示までの遅延と fps（Docs/WebRTC.md の 6） */
+/** ?stats=1 のときだけ出す。タップから表示までの遅延と fps（Docs/server/Architecture.md の「遅延を測る」） */
 function StatsOverlay() {
   const stats = useSyncExternalStore(latencyMeter.subscribe, () => JSON.stringify(latencyMeter.snapshot()));
   const s = JSON.parse(stats) as ReturnType<typeof latencyMeter.snapshot>;

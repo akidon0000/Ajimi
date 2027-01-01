@@ -72,7 +72,7 @@ if (config.tunnel) {
 console.log(
   access
     ? `ログイン: Cloudflare Access（${access.issuer}）。この Mac からも ${publicUrl} で開く`
-    : "ログイン: なし（URL を知っている人は誰でも使える。Docs/Setup.md の「ログインした人だけに見せる」）",
+    : "ログイン: なし（URL を知っている人は誰でも使える。Docs/server/Publish.md の「ログインした人だけに見せる」）",
 );
 console.log(`管理画面: ${publicUrl}/#admin=${config.adminToken}`);
 if (config.join) console.log(`\n=== 参加 URL（開いた人に端末を 1 台ずつ割り当てる。この Mac の端末は ${config.maxSessions} 台）===\n${publicUrl}/\n`);

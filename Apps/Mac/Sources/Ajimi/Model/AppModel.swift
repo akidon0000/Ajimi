@@ -131,7 +131,7 @@ final class AppModel: Identifiable {
     /// 起動しきるまでツリーを求めない。起動の途中に求めると、その起動の間ずっと取れなくなるため。
     @ObservationIgnored private var isBootSettled = false
     @ObservationIgnored var lastRecoveryAt = Date.distantPast
-    /// この時刻まではツリーを求めない。失敗が続くとき、起動途中のブリッジに求め続けて壊さないため（ADR 0010）。
+    /// この時刻まではツリーを求めない。失敗が続くとき、起動途中のブリッジに求め続けて壊さないため（ax-simulator の ADR 0010）。
     @ObservationIgnored var nextRefreshAllowedAt = Date.distantPast
 
     /// SwiftUI は窓のビューを作り直すたびに初期化子を呼ぶことがあるので、ここでは何も動かさない。見張りは start() で始める。
@@ -279,7 +279,7 @@ final class AppModel: Identifiable {
             focusedID = real.id
             return
         }
-        // 利用者が選んだ要素が画面から消えたら、フォーカスも外す。最初の要素には自動で当てない（ADR 0025）
+        // 利用者が選んだ要素が画面から消えたら、フォーカスも外す。最初の要素には自動で当てない（ax-simulator の ADR 0025）
         if let focusedID, order.index(of: focusedID) == nil {
             self.focusedID = nil
         }

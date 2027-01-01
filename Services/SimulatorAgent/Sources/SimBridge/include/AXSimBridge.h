@@ -75,7 +75,7 @@ typedef NS_ERROR_ENUM(AXSBErrorDomain, AXSBErrorCode) {
 @end
 
 /// シミュレーターの中の dtuhidd（CoreDevice の HID の受け口）へ、タッチとハードウェアのボタンを送る。
-/// Xcode 27 の CoreSimulator では、従来の Indigo HID の経路は閉じていて、こちらだけが届く（ADR 0013）。
+/// Xcode 27 の CoreSimulator では、従来の Indigo HID の経路は閉じていて、こちらだけが届く（ax-simulator の ADR 0013）。
 @interface AXSBHIDClient : NSObject
 - (nullable instancetype)initWithDevice:(AXSBDevice *)device error:(NSError **)error;
 /// 先につないでおく。最初のつなぎには 0.5 秒ほどかかるので、操作の前に呼ぶ。

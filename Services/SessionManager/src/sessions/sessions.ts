@@ -44,7 +44,7 @@ type Session = {
 /** 終わったセッションを覚えておく数（再読み込みで「終了した」と出せるように） */
 const keepFinished = 20;
 
-/** セッションの作成・状態・終了を持つ。1 セッションに 1 台の端末を、Fleet から借りる（ADR 0011、0024）。状態遷移は Docs/Overview.md。 */
+/** セッションの作成・状態・終了を持つ。1 セッションに 1 台の端末を、Fleet から借りる（ADR 0011、0024）。状態遷移は Docs/server/Architecture.md。 */
 export class SessionManager {
   private readonly sessions = new Map<string, Session>();
   private readonly fleet: Fleet;
@@ -214,7 +214,7 @@ export class SessionManager {
   }
 
   /**
-   * つないでいる人の操作が idleSeconds 止まったら、終了して端末を初期化する（ADR 0015、0016）。
+   * つないでいる人の操作が idleSeconds 止まったら、終了して端末を初期化する（ADR 0016）。
    * 人がいなくなった場合は、leaveGraceMs の猶予のあと、attach の時点で終了する（ここでは見ない）。
    */
   private expireIdle(): void {

@@ -224,7 +224,7 @@ final class SurfaceNSView: NSView {
     private var isTouching = false
 
     /// クリックは、押す・動かす・離すを、そのまま指としてシミュレーターに送る。
-    /// Option を押したクリックと右クリックは、触らずにカーソルだけを移す（ADR 0023）。
+    /// Option を押したクリックと右クリックは、触らずにカーソルだけを移す（ax-simulator の ADR 0023）。
     override func mouseDown(with event: NSEvent) {
         window?.makeFirstResponder(self)
         onActivate?()
@@ -235,7 +235,7 @@ final class SurfaceNSView: NSView {
             MainActor.assumeIsolated { model?.focus(at: point) }
             return
         }
-        // 画面を触ったら、選んでいた要素のフォーカスは外す（ADR 0025）
+        // 画面を触ったら、選んでいた要素のフォーカスは外す（ax-simulator の ADR 0025）
         MainActor.assumeIsolated { model?.clearFocus() }
         isTouching = true
         MainActor.assumeIsolated { model?.touchDown(at: point) }

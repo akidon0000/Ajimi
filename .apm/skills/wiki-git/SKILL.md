@@ -42,7 +42,7 @@ Git と PR の流れをまとめる。判断の理由は `Docs/adr/` にある�
 | `Docs/`、`README.md` | 流すものはない。リンク切れとプレースホルダー（`{{...}}`）が残っていないことを目で確かめる |
 | `.apm/skills/` | `apm install` と `apm audit --ci`（`wiki-repo` の「スキルを足す・変える」） |
 
-PR と `main` への push では、CI（`.github/workflows/check.yml`）が `make test`、`make web`、`make agent`、`make test-agent` を流す。Mac アプリは、非公開の `ax-simulator` を取ってくるので CI では流さない。手元で確かめる。
+PR と `main` への push では、CI（`.github/workflows/check.yml`）が `make test`、`make web`、`make agent`、`make test-agent` を流す。Mac アプリは CI では流さない。手元で確かめる。
 
 ### Pull Request
 

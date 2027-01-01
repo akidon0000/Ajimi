@@ -5,11 +5,11 @@ import SwiftUI
 @MainActor
 final class LaunchPanel {
     private static let size = NSSize(width: 260, height: 250)
-    private let model: AppModel
+    private let model: PullRequestModel
     private let panel: NSPanel
     private var hiding: Task<Void, Never>?
 
-    init(model: AppModel, onClick: @escaping () -> Void) {
+    init(model: PullRequestModel, onClick: @escaping () -> Void) {
         self.model = model
         panel = NSPanel(contentRect: NSRect(origin: .zero, size: Self.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .statusBar
@@ -47,7 +47,7 @@ final class LaunchPanel {
 }
 
 private struct FloatingDish: View {
-    let model: AppModel
+    let model: PullRequestModel
     let onClick: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// 消える間も、最後の中身を見せる

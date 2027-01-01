@@ -5,7 +5,12 @@
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>ja</string>
+	<string>en</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ja</string>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>Ajimi</string>
 	<key>CFBundleIdentifier</key>
@@ -33,5 +38,11 @@
 	</array>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>スクリーンショットと録画を、デスクトップに保存します。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>シミュレーターのカメラに流す、Mac のカメラの映像を読むために使います。</string>
+	<key>NSLocationUsageDescription</key>
+	<string>シミュレーターの位置情報に、この Mac の現在地を使うために読みます。</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>シミュレーターの位置情報に、この Mac の現在地を使うために読みます。</string>
 </dict>
 </plist>

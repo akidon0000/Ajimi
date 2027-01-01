@@ -75,7 +75,7 @@ test: typecheck
 test-agent:
 	cd Services/SimulatorAgent && /usr/bin/xcrun swift test
 
-# Mac アプリのテスト。非公開の ax-simulator を取ってくるので、CI では流さない。
+# Mac アプリのテスト。Xcode 27 が要るので、CI では流さない。
 test-mac:
 	cd Apps/Mac && /usr/bin/xcrun swift test
 

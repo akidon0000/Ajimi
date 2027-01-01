@@ -4206,6 +4206,26 @@
           }
         }
       }
+    },
+    "Reading Order": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げ順"
+          }
+        }
+      }
+    },
+    "Attributes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "属性"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

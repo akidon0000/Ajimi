@@ -264,7 +264,7 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
   const callbackRes = await fetch(`${base}/api/github/manifest/callback?code=good-code&state=${encodeURIComponent(state)}`);
   assert.equal(callbackRes.status, 200);
   const callbackHtml = await callbackRes.text();
-  assert.equal(callbackHtml.includes("https://github.com/apps/wis-test-bot/installations/new"), true);
+  assert.match(callbackHtml, /href="https:\/\/github\.com\/apps\/wis-test-bot\/installations\/new"/);
 
   // 保存ファイルの権限が 0600 で、同じ state の再利用は拒否される
   assert.equal(statSync(appFile).mode & 0o777, 0o600);
@@ -350,7 +350,7 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
   assert.equal(checkRuns[0]?.conclusion, "success");
   assert.equal(checkRuns[0]?.details_url, "https://preview.example/pr/42");
   assert.equal(comments.length, 1);
-  assert.equal(comments[0]?.body.includes("https://preview.example/pr/42"), true);
+  assert.match(comments[0]?.body ?? "", /href="https:\/\/preview\.example\/pr\/42"/);
 
   // 5. 新しいコミットのビルドが失敗したら、そう知らせる。ビルドし直すと戻る
   openPulls = [pull("badbad7654321")];

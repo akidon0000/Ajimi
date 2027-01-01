@@ -1,7 +1,7 @@
 // 管理画面から GitHub App を作り、その状態を見せる（ADR 0029）。
 import { randomBytes } from "node:crypto";
 import type { CreateGitHubManifestResponse, GitHubAppStatus } from "@wis/protocol";
-import { HttpError, messageOf } from "../shared/errors.ts";
+import { HttpError, publicMessageOf } from "../shared/errors.ts";
 import { GitHubApi, GitHubApiError } from "./api.ts";
 import { GitHubCredentialStore, type GitHubAppCredentials } from "./credentials.ts";
 
@@ -142,7 +142,7 @@ export class GitHubApp {
           htmlUrl ??= appInfo.html_url;
           this.cachedMeta = { appId: credentials.appId, slug, name, htmlUrl };
         } catch (e) {
-          error = messageOf(e);
+          error = e instanceof GitHubApiError ? e.message : publicMessageOf(e, "GitHub App");
         }
       }
     }
@@ -160,7 +160,7 @@ export class GitHubApp {
         if (e instanceof GitHubApiError && e.status === 404) {
           installed = false;
         } else {
-          error = messageOf(e);
+          error = e instanceof GitHubApiError ? e.message : publicMessageOf(e, "GitHub App");
         }
       }
     }

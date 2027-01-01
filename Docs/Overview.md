@@ -47,6 +47,7 @@ flowchart LR
 | | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
 | | `localHost.ts` | 同じ Mac の端末。sim-agent と WebRTC の送信を束ねる |
 | | `deviceLocks.ts` | 同じ Mac の別のプロセスと、端末やポートが重ならないようにする |
+| | `fileLock.ts` | 番号を書いたファイルでの排他。端末とアプリの更新で使う |
 | | `latestFrame.ts` | 遅い相手に、途中の画面を捨てて最後の 1 枚を届ける |
 | | `machine.ts` | CPU、メモリ、電池の状態の読み取り |
 | | `updateApp.ts`、`appBuilder.ts` | `make app` と PR ビルド。GitHub からの取得とビルド |

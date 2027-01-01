@@ -45,7 +45,7 @@ extension HelperSources {
     // MARK: 偽のデバイスと入力（AVCaptureDevice の代わり）
     //
     // 本物の AVCaptureDevice / AVCaptureDeviceInput のサブクラスにする。Swift のアプリは `[AVCaptureDevice]` の配列から
-    // 要素を取り出すときに型を確かめるので、ただの NSObject だと `devices.contains(where:)` などで落ちる（Sansan アプリで確認）。
+    // 要素を取り出すときに型を確かめるので、ただの NSObject だと `devices.contains(where:)` などで落ちる。
     // 本物の init は使えないので `class_createInstance` で作る。シミュレーターには本物のカメラが無く、中身（_internal）は空のまま。
 
     @interface AXSimDevice : AVCaptureDevice
@@ -92,7 +92,7 @@ extension HelperSources {
     }
 
     /// 出力と入力のあいだの接続。本物のセッションにつながないので、出力の `connection(with:)` は nil になり、
-    /// アプリはそこで失敗する（Sansan の `VideoCapture`）。代わりに、いつも有効で、向きと反転を受けるだけの接続を返す。
+    /// アプリはそこで失敗する。代わりに、いつも有効で、向きと反転を受けるだけの接続を返す。
     @interface AXSimConnection : AVCaptureConnection
     @end
     @implementation AXSimConnection {

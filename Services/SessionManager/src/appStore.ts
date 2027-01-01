@@ -1,19 +1,7 @@
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unwatchFile, utimesSync, watchFile } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, statSync, unwatchFile, utimesSync, watchFile } from "node:fs";
 import { join } from "node:path";
+import { BuildWorkspace, shortHash, type AppSource } from "./buildWorkspace.ts";
 import { placeApp, writeJson } from "./files.ts";
-import { LockedError, lockFile } from "./fileLock.ts";
-
-/** 端末に入れるアプリの取得元（ADR 0026） */
-export type AppSource = {
-  /** `owner/name`、または git の URL */
-  repo: string;
-  branch: string;
-  /** リポジトリの中の、Xcode のプロジェクトがあるフォルダ */
-  dir: string;
-  /** 省くと、プロジェクトと同じ名前 */
-  scheme?: string;
-};
 
 /** ビルドの済んだアプリ */
 export type BuiltApp = { path: string; repo: string; branch: string; commit: string; builtAt: string };
@@ -21,35 +9,19 @@ export type BuiltApp = { path: string; repo: string; branch: string; commit: str
 /** 残しておく版の数 */
 const keepVersions = 5;
 
-const hash = (...values: string[]) => createHash("sha256").update(JSON.stringify(values)).digest("hex").slice(0, 8);
-
 /**
  * ビルドしたアプリの置き場（ADR 0027）。更新するコマンドが書き、受付が読む。別々のプロセスなので、ファイルでやり取りする。
  * - `source.json`: 最後に成功した取得元
  * - `current.json`: 今、端末に入れるアプリ
  * - `versions/<取得元>-<コミット>/`: ビルドしたアプリ
- * - `work/<取得元>/`: Git の複製と DerivedData
  */
-export class AppStore {
-  readonly directory: string;
-
-  constructor(directory: string) {
-    this.directory = directory;
-  }
-
+export class AppStore extends BuildWorkspace {
   source(): AppSource | undefined {
     return this.read<AppSource>("source.json");
   }
 
   current(): BuiltApp | undefined {
     return this.read<BuiltApp>("current.json");
-  }
-
-  /** 取得とビルドに使うフォルダ。ブランチを変えても、同じものを使い回す */
-  workDirectory(source: AppSource): string {
-    const directory = join(this.directory, "work", hash(source.repo, source.dir));
-    mkdirSync(directory, { recursive: true });
-    return directory;
   }
 
   /** そのコミットをビルドしたものがあれば返す */
@@ -84,19 +56,8 @@ export class AppStore {
     return () => unwatchFile(file, listener);
   }
 
-  /** 更新を 1 つだけにする。戻り値を呼ぶと外れる */
-  lock(): () => void {
-    mkdirSync(this.directory, { recursive: true });
-    try {
-      return lockFile(join(this.directory, "update.lock"));
-    } catch (error) {
-      if (error instanceof LockedError) throw new Error("別の更新が進んでいる。終わってからもう一度実行する");
-      throw error;
-    }
-  }
-
   private versionDirectory(source: AppSource, commit: string): string {
-    return join(this.directory, "versions", `${hash(source.repo, source.branch, source.dir, source.scheme ?? "")}-${commit.slice(0, 12)}`);
+    return join(this.directory, "versions", `${shortHash(source.repo, source.branch, source.dir, source.scheme ?? "")}-${commit.slice(0, 12)}`);
   }
 
   private prune(current: string): void {

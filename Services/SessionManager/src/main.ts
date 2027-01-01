@@ -5,7 +5,9 @@ import { createLocalHost } from "./createLocalHost.ts";
 import { createHttpServer } from "./http.ts";
 import { cloudflareTurn, stunOnly } from "./ice.ts";
 import { Fleet } from "./fleet.ts";
-import { GitHubAppStore, loadGitHubAppFromEnv } from "./githubApp.ts";
+import { GitHubApp } from "./github/app.ts";
+import { connectPullRequests } from "./github/connect.ts";
+import { loadGitHubAppFromEnv } from "./github/credentials.ts";
 import { HostGateway } from "./hostGateway.ts";
 import { HostRegistry } from "./hostRegistry.ts";
 import { PrService } from "./prService.ts";
@@ -30,7 +32,7 @@ if (config.maxSessions > 0) fleet.add(createLocalHost(config, config.maxSessions
 const registry = new HostRegistry(config.hostsFile);
 const gateway = new HostGateway({ fleet, registry, deviceType: config.deviceType });
 gateway.setPaused("local", registry.isPaused("local"));
-const githubApp = new GitHubAppStore({
+const githubApp = new GitHubApp({
   filePath: config.githubAppFile,
   publicUrl: () => publicUrl,
   envCredentials: githubAppCredentials,
@@ -40,7 +42,7 @@ const prService = config.previews
       ...config.previews,
       sessions,
       publicUrl: () => publicUrl,
-      githubApp,
+      github: connectPullRequests({ repo: config.previews.repo, app: githubApp, comment: config.previews.comment }),
     })
   : undefined;
 const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService, githubApp, access: access && new AccessVerifier(access) });

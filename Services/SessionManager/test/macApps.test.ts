@@ -12,10 +12,11 @@ import { HostGateway } from "../src/hostGateway.ts";
 import { HostRegistry } from "../src/hostRegistry.ts";
 import { createHttpServer } from "../src/http.ts";
 import { MacApps } from "../src/macApps.ts";
-import type { PullRequest } from "../src/previews.ts";
+import type { PullRequest } from "../src/github/pullRequests.ts";
 import { PrService } from "../src/prService.ts";
 import { SessionManager } from "../src/sessions.ts";
 import { Stats } from "../src/stats.ts";
+import { fakeGitHub } from "./fakes.ts";
 
 test("引き換えの鍵は 1 回だけ、期限の中でだけ使える", () => {
   let now = 0;
@@ -40,14 +41,13 @@ async function start(t: { after: (fn: () => void) => void }, access?: AccessVeri
     storeDir: join(root, "store"),
     sessions,
     publicUrl: () => "https://preview.example/",
-    list: async () => open,
+    github: fakeGitHub({ open: () => open, onComment: (_number, body) => void comments.push(body) }),
     build: async (pr) => {
       const app = join(root, "My App.app");
       mkdirSync(app, { recursive: true });
       writeFileSync(join(app, "Info.plist"), pr.sha);
       return { path: app, commit: pr.sha };
     },
-    writeComment: async (_number, body) => void comments.push(body),
   });
   const gateway = new HostGateway({ fleet, registry: new HostRegistry(), deviceType: "iPhone 17 Pro" });
   const server = createHttpServer({ sessions, fleet, gateway, adminToken: "secret", webDir: "/nonexistent", join: false, stats: new Stats(), prService, access });

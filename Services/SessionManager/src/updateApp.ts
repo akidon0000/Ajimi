@@ -3,7 +3,8 @@
 // 2 回目からは make app だけでよい。前と変えるものだけを渡す。
 import { messageOf } from "./errors.ts";
 import { updateApp } from "./appBuilder.ts";
-import { AppStore, type AppSource } from "./appStore.ts";
+import { AppStore } from "./appStore.ts";
+import type { AppSource } from "./buildWorkspace.ts";
 import { config } from "./config.ts";
 
 const { APP_REPO, APP_BRANCH, APP_DIR, APP_SCHEME } = process.env;

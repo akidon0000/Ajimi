@@ -11,7 +11,11 @@ import type { AgentClient } from "../src/agent.ts";
 import { updateApp } from "../src/appBuilder.ts";
 import { AppStore } from "../src/appStore.ts";
 import { Fleet } from "../src/fleet.ts";
-import { createAppJwt, GitHubAppStore, loadGitHubAppFromEnv, verifyWebhookSignature } from "../src/githubApp.ts";
+import { createAppJwt } from "../src/github/api.ts";
+import { GitHubApp } from "../src/github/app.ts";
+import { connectPullRequests } from "../src/github/connect.ts";
+import { loadGitHubAppFromEnv } from "../src/github/credentials.ts";
+import { verifyWebhookSignature } from "../src/github/webhook.ts";
 import { HostGateway } from "../src/hostGateway.ts";
 import { HostRegistry } from "../src/hostRegistry.ts";
 import { createHttpServer } from "../src/http.ts";
@@ -187,7 +191,7 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
   const ghBase = `http://127.0.0.1:${(ghApi.address() as AddressInfo).port}`;
 
   const appFile = join(root, "github-app.json");
-  const githubApp = new GitHubAppStore({
+  const githubApp = new GitHubApp({
     filePath: appFile,
     publicUrl: () => "https://preview.example",
     apiBaseUrl: ghBase,
@@ -205,8 +209,7 @@ test("Manifest フローでの自動作成と、Webhook・Check Run・Bot コメ
     storeDir: join(root, "store"),
     sessions,
     publicUrl: () => "https://preview.example",
-    githubApp,
-    comment: "auto",
+    github: connectPullRequests({ repo: "owner/repo", app: githubApp, comment: "auto" }),
     build: async (pr) => {
       if (shouldFailBuild) throw new Error("Main.swift:12: error: missing symbol");
       return { path: fakeApp(root, `app-${pr.number}-${pr.sha}`), commit: pr.sha };

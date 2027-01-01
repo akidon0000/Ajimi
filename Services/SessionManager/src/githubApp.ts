@@ -1,9 +1,9 @@
 // GitHub App の認証（RS256 JWT・Installation Token）、Manifest 自動作成、Webhook 署名検証（ADR 0029）。
 import { createHmac, createSign, randomBytes, timingSafeEqual } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import type { CreateGitHubManifestResponse, GitHubAppStatus } from "@wis/protocol";
-import { HttpError } from "./http.ts";
+import { HttpError, messageOf } from "./errors.ts";
+import { writeJson } from "./files.ts";
 import type { PullRequest } from "./previews.ts";
 
 export type GitHubAppCredentials = {
@@ -185,9 +185,7 @@ export class GitHubAppStore {
   }
 
   save(credentials: GitHubAppCredentials): void {
-    mkdirSync(dirname(this.filePath), { recursive: true });
-    writeFileSync(this.filePath, JSON.stringify(credentials, null, 2), { mode: 0o600 });
-    chmodSync(this.filePath, 0o600);
+    writeJson(this.filePath, credentials, { secret: true });
     this.tokens.clear();
     this.cachedMeta = undefined;
     this.cachedStatus = undefined;
@@ -307,7 +305,7 @@ export class GitHubAppStore {
           htmlUrl ??= appInfo.html_url;
           this.cachedMeta = { appId: credentials.appId, slug, name, htmlUrl };
         } catch (e) {
-          error = e instanceof Error ? e.message : String(e);
+          error = messageOf(e);
         }
       }
     }
@@ -325,7 +323,7 @@ export class GitHubAppStore {
         if (e instanceof HttpError && e.status === 404) {
           installed = false;
         } else {
-          error = e instanceof Error ? e.message : String(e);
+          error = messageOf(e);
         }
       }
     }

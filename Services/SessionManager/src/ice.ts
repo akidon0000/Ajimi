@@ -1,4 +1,5 @@
 import type { RtcIceServer } from "@wis/protocol";
+import { messageOf } from "./errors.ts";
 
 /** ICE サーバーの一覧を返す。TURN を使うときは、短命の資格情報をここで発行する。 */
 export type IceServersProvider = () => Promise<RtcIceServer[]>;
@@ -21,7 +22,7 @@ export function cloudflareTurn(options: { keyId: string; apiToken: string; ttlSe
       if (!body.iceServers?.length) throw new Error("iceServers が空");
       return body.iceServers;
     } catch (error) {
-      console.warn(`[webrtc] TURN の資格情報を発行できなかった。STUN だけで続ける: ${error instanceof Error ? error.message : error}`);
+      console.warn(`[webrtc] TURN の資格情報を発行できなかった。STUN だけで続ける: ${messageOf(error)}`);
       return stunOnly();
     }
   };

@@ -1,7 +1,7 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, unwatchFile, utimesSync, watchFile, writeFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, unwatchFile, utimesSync, watchFile } from "node:fs";
+import { join } from "node:path";
+import { placeApp, writeJson } from "./files.ts";
 import { LockedError, lockFile } from "./fileLock.ts";
 
 /** 端末に入れるアプリの取得元（ADR 0026） */
@@ -60,16 +60,9 @@ export class AppStore {
     return app && join(directory, app);
   }
 
-  /** ビルドした .app を取り込む。書きかけを見せないよう、写し終えてから名前を変える */
+  /** ビルドした .app を取り込む */
   add(source: AppSource, commit: string, app: string): string {
-    const directory = this.versionDirectory(source, commit);
-    const partial = `${directory}.partial`;
-    rmSync(partial, { recursive: true, force: true });
-    mkdirSync(partial, { recursive: true });
-    execFileSync("/bin/cp", ["-Rc", app, join(partial, basename(app))]);
-    rmSync(directory, { recursive: true, force: true });
-    renameSync(partial, directory);
-    return join(directory, basename(app));
+    return placeApp(app, this.versionDirectory(source, commit));
   }
 
   /** 端末に入れるアプリを切り替え、古い版を消す */
@@ -77,8 +70,8 @@ export class AppStore {
     const app: BuiltApp = { path, repo: source.repo, branch: source.branch, commit, builtAt: new Date().toISOString() };
     const directory = this.versionDirectory(source, commit);
     utimesSync(directory, new Date(), new Date()); // 使った順に残すため
-    this.write("source.json", source);
-    this.write("current.json", app);
+    writeJson(join(this.directory, "source.json"), source);
+    writeJson(join(this.directory, "current.json"), app);
     this.prune(directory);
     return app;
   }
@@ -120,11 +113,5 @@ export class AppStore {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
       throw error;
     }
-  }
-
-  private write(name: string, value: unknown): void {
-    const file = join(this.directory, name);
-    writeFileSync(`${file}.partial`, `${JSON.stringify(value, null, 2)}\n`);
-    renameSync(`${file}.partial`, file);
   }
 }

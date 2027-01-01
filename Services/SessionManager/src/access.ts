@@ -1,6 +1,7 @@
 // Cloudflare Access のログインを確かめる（ADR 0030）。Access が付けたトークン（JWT）の署名、宛先、発行元、期限を見る。
 import { createPublicKey, verify, type JsonWebKey, type KeyObject } from "node:crypto";
 import type { IncomingMessage } from "node:http";
+import { messageOf } from "./errors.ts";
 
 export type AccessConfig = {
   /** https://<チーム名>.cloudflareaccess.com */
@@ -87,7 +88,7 @@ export class AccessVerifier {
       this.keys = new Map(keys.flatMap((jwk) => (jwk.kid ? [[jwk.kid, createPublicKey({ key: jwk, format: "jwk" })] as const] : [])));
     } catch (error) {
       this.fetchedAt = this.now() - refetchIntervalMs + retryIntervalMs;
-      console.warn(`[access] Cloudflare Access の鍵を取れなかった: ${error instanceof Error ? error.message : error}`);
+      console.warn(`[access] Cloudflare Access の鍵を取れなかった: ${messageOf(error)}`);
     } finally {
       this.fetching = undefined;
     }

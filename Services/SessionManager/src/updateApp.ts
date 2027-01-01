@@ -1,12 +1,13 @@
 // GitHub のブランチの先頭を取ってきてビルドし、端末に入れるアプリを切り替える（ADR 0027）。動いている受付は、自分で気づいて入れ替える。
 // 使い方: make app APP_REPO=<owner/name> APP_BRANCH=<ブランチ> APP_DIR=<フォルダ> [APP_SCHEME=<スキーム>]
 // 2 回目からは make app だけでよい。前と変えるものだけを渡す。
+import { messageOf } from "./errors.ts";
 import { updateApp } from "./appBuilder.ts";
-import type { AppSource } from "./appStore.ts";
+import { AppStore, type AppSource } from "./appStore.ts";
 import { config } from "./config.ts";
 
 const { APP_REPO, APP_BRANCH, APP_DIR, APP_SCHEME } = process.env;
-const store = config.appStore;
+const store = new AppStore(config.appStoreDir);
 
 function requestedSource(): AppSource {
   const saved = store.source();
@@ -25,6 +26,6 @@ try {
   const seconds = Math.round((Date.now() - started) / 1000);
   console.log(`${app.branch} の ${app.commit.slice(0, 7)} に切り替えた（${built ? "" : "ビルド済み。"}${seconds} 秒）。空いている端末から順に入れ替わる`);
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  console.error(messageOf(error));
   process.exit(1);
 }

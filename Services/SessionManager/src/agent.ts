@@ -3,6 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import WebSocket from "ws";
 import type { AgentCommand, AgentEvent, InputEvent } from "@wis/protocol";
+import { messageOf } from "./errors.ts";
 import { parseAgentFrame, type AgentFrame } from "./frames.ts";
 
 export type AgentHandlers = {
@@ -40,7 +41,7 @@ export class AgentClient {
           try {
             this.handlers.onFrame(parseAgentFrame(data as Buffer));
           } catch (error) {
-            console.warn(`[agent ${this.port}] 読めないバイナリを捨てた: ${error instanceof Error ? error.message : error}`);
+            console.warn(`[agent ${this.port}] 読めないバイナリを捨てた: ${messageOf(error)}`);
           }
         } else {
           this.handlers.onEvent(JSON.parse(data.toString()) as AgentEvent);

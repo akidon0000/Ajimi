@@ -1,6 +1,6 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { writeJson } from "./files.ts";
 
 type Stored = {
   /** 新しい Mac を登録するときに要る。Mac の登録を取り消すと、新しいものに変わる */
@@ -81,9 +81,6 @@ export class HostRegistry {
 
   private save(): void {
     if (!this.file) return;
-    mkdirSync(dirname(this.file), { recursive: true });
-    const temporary = `${this.file}.tmp`;
-    writeFileSync(temporary, JSON.stringify(this.data, null, 2), { mode: 0o600 });
-    renameSync(temporary, this.file);
+    writeJson(this.file, this.data, { secret: true });
   }
 }

@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeSync } from "node:fs";
 import { basename, join, sep } from "node:path";
+import { messageOf } from "./errors.ts";
 import type { AppSource, AppStore, BuiltApp } from "./appStore.ts";
 
 const gitTimeoutMs = 5 * 60_000;
@@ -128,7 +129,7 @@ async function build(options: { xcodebuild: string[]; container: string; scheme:
     );
   } catch (error) {
     const errors = [...new Set(readFileSync(log, "utf8").split("\n").filter((line) => /(^|\s)error: /.test(line)))].slice(0, 10);
-    throw new Error(`${commit.slice(0, 7)} をビルドできなかった（${error instanceof Error ? error.message : error}）\n${errors.join("\n") || tail(log, 20)}\n全部のログ: ${log}`, { cause: error });
+    throw new Error(`${commit.slice(0, 7)} をビルドできなかった（${messageOf(error)}）\n${errors.join("\n") || tail(log, 20)}\n全部のログ: ${log}`, { cause: error });
   }
   const built = apps();
   const app = built.length === 1 ? built[0] : built.find((name) => name === `${scheme}.app`);

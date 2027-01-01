@@ -9,6 +9,7 @@ import {
   type Track,
 } from "node-datachannel";
 import type { ClientSignal, RtcIceServer, ServerEvent } from "@wis/protocol";
+import { messageOf } from "./errors.ts";
 
 /** H.264 の 1 フレーム（Annex-B）。timestampMs は撮影した時刻。 */
 export type VideoFrame = { data: Buffer; keyframe: boolean; timestampMs: number };
@@ -107,7 +108,7 @@ export const createViewerPeer: PeerFactory = (events, iceServers, options = {}) 
         else if (signal.type === "candidate") pc.addRemoteCandidate(signal.candidate, signal.mid);
       } catch (error) {
         // 不正な answer や candidate で、ライブラリは同期で例外を投げる。プロセスを落とさず、失敗として知らせる
-        console.warn(`[webrtc] 不正なシグナルを受けた: ${error instanceof Error ? error.message : error}`);
+        console.warn(`[webrtc] 不正なシグナルを受けた: ${messageOf(error)}`);
         events.onState("failed");
       }
     },

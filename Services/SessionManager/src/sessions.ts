@@ -2,12 +2,11 @@ import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
 import type { AgentEvent, ClientSignal, CreateSessionRequest, InputEvent, JoinRequest, JoinResult, RtcIceServer, ServerEvent, SessionInfo, SessionState } from "@wis/protocol";
 import type { Fleet } from "./fleet.ts";
-import { HttpError } from "./http.ts";
+import { HttpError, messageOf } from "./errors.ts";
 import type { Stats } from "./stats.ts";
 import { stunOnly, type IceServersProvider } from "./ice.ts";
 import { LatestFrameSender } from "./latestFrame.ts";
-import type { Lease, LeasePeer } from "./lease.ts";
-import { defaultDeviceType } from "./localHost.ts";
+import { defaultDeviceType, type Lease, type LeasePeer } from "./lease.ts";
 
 /** 待機列に入っている人。端末が空いたら、順番に session を割り当てる（ADR 0014）。 */
 type Waiter = {
@@ -275,7 +274,7 @@ export class SessionManager {
         },
         (error: unknown) => {
           // 起動できなかったら、この人は列から外す（次の人の割り当てを止めないため）
-          waiter.error = error instanceof Error ? error.message : String(error);
+          waiter.error = messageOf(error);
           waiter.assigning = false;
           const index = this.waiters.indexOf(waiter);
           if (index >= 0) this.waiters.splice(index, 1);
@@ -351,7 +350,7 @@ export class SessionManager {
           message.type === "rtcStop";
         if (!valid) return;
         this.onSignal(session, viewer, message as ClientSignal).catch((error: unknown) => {
-          console.warn(`[webrtc] シグナルの処理に失敗した: ${error instanceof Error ? error.message : error}`);
+          console.warn(`[webrtc] シグナルの処理に失敗した: ${messageOf(error)}`);
         });
         return;
       }
@@ -457,7 +456,7 @@ export class SessionManager {
       try {
         servers = await this.iceServers();
       } catch (error) {
-        console.warn(`[webrtc] ICE サーバーを取れなかった: ${error instanceof Error ? error.message : error}`);
+        console.warn(`[webrtc] ICE サーバーを取れなかった: ${messageOf(error)}`);
         send(viewer, { type: "rtc", state: "failed" });
         return;
       }

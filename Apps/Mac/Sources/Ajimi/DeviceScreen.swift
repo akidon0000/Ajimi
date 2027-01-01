@@ -92,7 +92,7 @@ final class DeviceScreen {
         Task {
             do {
                 try await Simctl().screenshot(udid: device.id, to: file)
-                saved(file)
+                saved()
             } catch { message = error.localizedDescription }
         }
     }
@@ -102,14 +102,22 @@ final class DeviceScreen {
             Task {
                 await recording.stop()
                 self.recording = nil
-                saved(recording.url)
+                saved()
             }
         } else {
             do { recording = try Simctl().startRecording(udid: device.id, to: captureFile("mp4")) } catch { message = error.localizedDescription }
         }
     }
 
-    private func saved(_ file: URL) { message = "デスクトップに保存しました: \(file.lastPathComponent)" }
+    private func saved() {
+        let notice = "デスクトップに保存しました"
+        message = notice
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            // その間に出た別の知らせは消さない
+            if message == notice { message = nil }
+        }
+    }
 
     private func captureFile(_ type: String) -> URL {
         let time = Date.now.formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits) \(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased)).\(minute: .twoDigits).\(second: .twoDigits)", locale: .init(identifier: "en_US_POSIX"), timeZone: .current, calendar: .init(identifier: .gregorian)))

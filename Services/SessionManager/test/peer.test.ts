@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, test } from "node:test";
 import { cleanup, PeerConnection, RtcpReceivingSession } from "node-datachannel";
 import type { ServerEvent } from "@wis/protocol";
-import { createViewerPeer, toNativeIceServers } from "../src/peer.ts";
+import { createViewerPeer, toNativeIceServers } from "../src/hosts/peer.ts";
 
 /** 受け手（ブラウザの代わり）。offer を受けて answer を返し、届いた RTP の数を数える。 */
 function createReceiver(sendSignal: (signal: { type: "answer"; sdp: string } | { type: "candidate"; candidate: string; mid: string }) => void) {

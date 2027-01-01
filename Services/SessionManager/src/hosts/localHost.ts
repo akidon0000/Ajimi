@@ -1,5 +1,5 @@
 import type { ClientSignal, HostInfo, InputEvent, MachineStatus, RtcIceServer } from "@wis/protocol";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 import type { AgentClient } from "./agent.ts";
 import { defaultDeviceType, noHandlers, type DeviceHost, type Lease, type LeasePeer, type PeerHandlers } from "./lease.ts";
 import { claimDevices } from "./deviceLocks.ts";

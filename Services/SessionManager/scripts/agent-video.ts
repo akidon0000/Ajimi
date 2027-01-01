@@ -3,7 +3,7 @@
 // 先に sim-agent を `sim-agent --port <ポート>` で動かしておく。稼働中のサービスの端末（#1）を使わないよう、--device は必ず指定する。
 import { writeFileSync } from "node:fs";
 import WebSocket from "ws";
-import { parseAgentFrame } from "../src/frames.ts";
+import { parseAgentFrame } from "../src/hosts/frames.ts";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => (args.includes(name) ? args[args.indexOf(name) + 1] : undefined);

@@ -1,15 +1,15 @@
 // PR ごとの自動ビルド、Webhook 反映、Check Run・コメント投稿、リンクからセッションを開く処理をつなぐ（ADR 0028、0029）。
 import { join } from "node:path";
 import type { MacOpenResult, PrListResponse, PrOpenRequest, PrOpenResult, PrPreviewInfo } from "@wis/protocol";
-import { buildBranch } from "./appBuilder.ts";
-import { BuildWorkspace } from "./buildWorkspace.ts";
-import { HttpError, messageOf } from "./errors.ts";
-import type { PullRequest, PullRequestHost } from "./github/pullRequests.ts";
-import type { WebhookEvent } from "./github/webhook.ts";
+import { buildBranch } from "../apps/appBuilder.ts";
+import { BuildWorkspace } from "../apps/buildWorkspace.ts";
+import { HttpError, messageOf } from "../shared/errors.ts";
+import type { PullRequest, PullRequestHost } from "../github/pullRequests.ts";
+import type { WebhookEvent } from "../github/webhook.ts";
 import { MacApps } from "./macApps.ts";
 import { checkFor, closedComment, commentFor, toInfo } from "./previewMessages.ts";
 import { Previews, type Preview } from "./previews.ts";
-import type { SessionManager } from "./sessions.ts";
+import type { SessionManager } from "../sessions/sessions.ts";
 
 export type PrServiceOptions = {
   repo: string;

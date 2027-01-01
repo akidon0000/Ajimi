@@ -1,5 +1,5 @@
 import type { RtcIceServer } from "@wis/protocol";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 
 /** ICE サーバーの一覧を返す。TURN を使うときは、短命の資格情報をここで発行する。 */
 export type IceServersProvider = () => Promise<RtcIceServer[]>;

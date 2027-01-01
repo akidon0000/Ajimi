@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { HttpError, messageOf } from "./errors.ts";
+import { HttpError, messageOf } from "../shared/errors.ts";
 
 /** 待っている人が頼んだもの */
 export type WaitRequest = {

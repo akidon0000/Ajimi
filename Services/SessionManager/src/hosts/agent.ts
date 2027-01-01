@@ -3,7 +3,7 @@ import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
 import WebSocket from "ws";
 import type { AgentCommand, AgentEvent, InputEvent } from "@wis/protocol";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 import { parseAgentFrame, type AgentFrame } from "./frames.ts";
 
 export type AgentHandlers = {

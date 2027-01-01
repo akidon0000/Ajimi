@@ -39,42 +39,55 @@ flowchart LR
 
 | 部品 | ファイル | 受け持ち |
 |---|---|---|
-| Session Manager | `main.ts` | 部品の組み立てと起動の順番 |
-| | `config.ts` | 環境変数の読み込み。値だけを持つ |
-| | `createLocalHost.ts` | 設定から、この Mac の端末を組み立てる |
-| | `errors.ts`、`files.ts` | 利用者に返すエラー、途中で落ちても壊れない保存 |
-| | `http.ts` | HTTP と WebSocket の受け口。誰が呼べるかを確かめて振り分ける |
+| Session Manager（入口） | `main.ts` | 受付の組み立てと起動の順番 |
+| | `join.ts` | `make join`。別の Mac の端末を受付に貸す |
+| | `updateApp.ts` | `make app`。ビルドして、端末に入れるアプリを切り替える |
+| | `config.ts`、`createLocalHost.ts` | 環境変数の読み込み（値だけ）と、そこからのこの Mac の端末の組み立て |
+| `http/` | `http.ts` | HTTP と WebSocket の受け口。誰が呼べるかを確かめて振り分ける |
 | | `routes.ts`、`router.ts` | API の一覧と、URL との照合。「誰でも」「ログイン」「管理者」の別は一覧の `access` に書く |
-| | `httpMessages.ts`、`webFiles.ts` | 要求の読み取りと応答、Web クライアントのファイル |
-| | `sessions.ts` | セッションの状態とタイマー |
+| | `httpMessages.ts`、`webFiles.ts`、`manifestPage.ts` | 要求の読み取りと応答、Web クライアントのファイル、GitHub App を作ったあとのページ |
+| | `access.ts` | Cloudflare Access のログインの確認（ADR 0030） |
+| | `tunnel.ts` | cloudflared の起動と、つながるまでの待ち |
+| `sessions/` | `sessions.ts` | セッションの状態とタイマー |
 | | `waitingList.ts` | 端末を待つ人の列（ADR 0014） |
 | | `viewers.ts`、`viewerMessages.ts` | 見ている人への配信（JPEG と WebRTC）と、届いた入力の検証 |
-| | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
+| | `ice.ts`、`stats.ts` | STUN と TURN の取得（ADR 0020）、訪問と利用の集計（ADR 0021） |
+| `hosts/` | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
 | | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
-| | `localHost.ts` | 同じ Mac の端末。sim-agent と WebRTC の送信を束ねる |
-| | `deviceLocks.ts` | 同じ Mac の別のプロセスと、端末やポートが重ならないようにする |
-| | `fileLock.ts` | 番号を書いたファイルでの排他。端末とアプリの更新で使う |
-| | `latestFrame.ts` | 遅い相手に、途中の画面を捨てて最後の 1 枚を届ける |
-| | `machine.ts` | CPU、メモリ、電池の状態の読み取り |
-| | `buildWorkspace.ts`、`appBuilder.ts` | ブランチの取得とビルド。`make app` と PR プレビューが使う |
-| | `updateApp.ts` | `make app`。ビルドして、端末に入れるアプリを切り替える |
-| | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
-| | `previews.ts`、`prService.ts` | PR ごとの自動ビルドと `.app` の保管、Webhook 反映、`/pr/<番号>` からの割り当て |
+| | `localHost.ts`、`slots.ts` | 同じ Mac の端末。状態、消去と準備、貸し出し |
+| | `agent.ts`、`frames.ts`、`peer.ts` | sim-agent の起動と接続、届いた画面の解析、WebRTC の送信 |
+| | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
+| | `hostLink.ts`、`hostProtocol.ts` | 貸す側の Mac から受付への接続と、両者の取り決め |
+| | `deviceLocks.ts`、`machine.ts` | 別のプロセスと端末やポートが重ならないための排他、CPU・メモリ・電池の状態 |
+| `previews/` | `previews.ts`、`prService.ts` | PR ごとの自動ビルドと `.app` の保管、Webhook 反映、`/pr/<番号>` からの割り当て |
 | | `previewMessages.ts` | PR のコメント、Check Run、画面に出す文言 |
 | | `macApps.ts` | Mac アプリに渡す 1 回限りの鍵と zip（ADR 0032） |
-| | `access.ts` | Cloudflare Access のログインの確認（ADR 0030） |
-| | `github/` | GitHub とのやり取り。`connect.ts` が、GitHub App（`appPullRequests.ts`）と `gh`（`ghPullRequests.ts`）を選ぶ。資格情報、App の作成、REST API、Webhook の署名検証もここ |
-| | `hostGateway.ts`、`remoteHost.ts`、`hostRegistry.ts` | 別の Mac からの接続、命令と報告、登録と鍵 |
-| | `join.ts`、`hostLink.ts` | `make join` の側。受付につなぎ、命令どおりに端末を貸す |
-| | `slots.ts` | 端末の状態。返却された端末の消去と準備、貸し出し |
-| | `agent.ts` | sim-agent の起動と接続 |
-| | `tunnel.ts` | cloudflared の起動と、つながるまでの待ち |
+| `apps/` | `buildWorkspace.ts`、`appBuilder.ts` | ブランチの取得とビルド。`make app` と PR プレビューが使う |
+| | `appStore.ts` | ビルドしたアプリの置き場と、今どのアプリを入れるか |
+| `github/` | `connect.ts` など | GitHub とのやり取り。GitHub App（`appPullRequests.ts`）と `gh`（`ghPullRequests.ts`）を選ぶ。資格情報、App の作成、REST API、Webhook の署名検証 |
+| `shared/` | `errors.ts`、`files.ts` | 利用者に返すエラー、途中で落ちても壊れない保存 |
+| | `fileLock.ts`、`latestFrame.ts` | 番号を書いたファイルでの排他、遅い相手に最後の 1 枚だけを届ける送信 |
 | sim-agent | `Server.swift` | Session Manager との WebSocket |
 | | `DevicePreparer.swift` | 端末の消去、起動、アプリの導入、落ち着くまでの待ち |
 | | `Session.swift` | アプリの起動、画面と入力の開始と停止 |
 | | `DeviceCatalog.swift` | 専用端末の作成、英語キーボードの設定 |
 | | `FrameStream.swift` | 画面の間引きと JPEG |
 | | `InputInjector.swift` | タッチ、ボタン、キー、文字入力 |
+
+Session Manager のフォルダの間は、次の向きにだけ依存する（[ADR 0034](adr/0034-separate-session-manager-by-responsibility.md)）。`test/architecture.test.ts` が確かめる。`shared/` はどこからでも使い、入口はどれでも使う。
+
+```mermaid
+flowchart LR
+  IN["入口"] --> HTTP["http/"]
+  HTTP --> PV["previews/"]
+  HTTP --> SE["sessions/"]
+  HTTP --> GH["github/"]
+  HTTP --> HO["hosts/"]
+  PV --> SE
+  PV --> GH
+  PV --> AP["apps/"]
+  SE --> HO
+```
 
 ## 複数の Mac
 

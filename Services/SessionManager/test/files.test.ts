@@ -3,7 +3,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { writeJson } from "../src/files.ts";
+import { writeJson } from "../src/shared/files.ts";
 
 test("秘密は本人だけが読める形で保存し、書きかけを残さない", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "wis-files-"));

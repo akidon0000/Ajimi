@@ -1,7 +1,7 @@
 // Cloudflare Access のログインを確かめる（ADR 0030）。Access が付けたトークン（JWT）の署名、宛先、発行元、期限を見る。
 import { createPublicKey, verify, type JsonWebKey, type KeyObject } from "node:crypto";
 import type { IncomingMessage } from "node:http";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 
 export type AccessConfig = {
   /** https://<チーム名>.cloudflareaccess.com */

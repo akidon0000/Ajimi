@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseViewerMessage } from "../src/viewerMessages.ts";
+import { parseViewerMessage } from "../src/sessions/viewerMessages.ts";
 
 const kind = (message: unknown) => parseViewerMessage(JSON.stringify(message))?.kind;
 

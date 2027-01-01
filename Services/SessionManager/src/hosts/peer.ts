@@ -9,7 +9,7 @@ import {
   type Track,
 } from "node-datachannel";
 import type { ClientSignal, RtcIceServer, ServerEvent } from "@wis/protocol";
-import { messageOf } from "./errors.ts";
+import { messageOf } from "../shared/errors.ts";
 
 /** H.264 の 1 フレーム（Annex-B）。timestampMs は撮影した時刻。 */
 export type VideoFrame = { data: Buffer; keyframe: boolean; timestampMs: number };

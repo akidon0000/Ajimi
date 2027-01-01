@@ -6,16 +6,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import type { MacOpenResult } from "@wis/protocol";
-import { AccessVerifier } from "../src/access.ts";
-import { Fleet } from "../src/fleet.ts";
-import { HostGateway } from "../src/hostGateway.ts";
-import { HostRegistry } from "../src/hostRegistry.ts";
-import { createHttpServer } from "../src/http.ts";
-import { MacApps } from "../src/macApps.ts";
+import { AccessVerifier } from "../src/http/access.ts";
+import { Fleet } from "../src/hosts/fleet.ts";
+import { HostGateway } from "../src/hosts/hostGateway.ts";
+import { HostRegistry } from "../src/hosts/hostRegistry.ts";
+import { createHttpServer } from "../src/http/http.ts";
+import { MacApps } from "../src/previews/macApps.ts";
 import type { PullRequest } from "../src/github/pullRequests.ts";
-import { PrService } from "../src/prService.ts";
-import { SessionManager } from "../src/sessions.ts";
-import { Stats } from "../src/stats.ts";
+import { PrService } from "../src/previews/prService.ts";
+import { SessionManager } from "../src/sessions/sessions.ts";
+import { Stats } from "../src/sessions/stats.ts";
 import { fakeGitHub } from "./fakes.ts";
 
 test("引き換えの鍵は 1 回だけ、期限の中でだけ使える", () => {

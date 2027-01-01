@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encodeH264Frame, encodeJpegFrame, parseAgentFrame } from "../src/frames.ts";
+import { encodeH264Frame, encodeJpegFrame, parseAgentFrame } from "../src/hosts/frames.ts";
 
 test("JPEG は、先頭の 1 バイトを外して返す", () => {
   const frame = parseAgentFrame(encodeJpegFrame(Buffer.from([0xff, 0xd8, 0x01])));

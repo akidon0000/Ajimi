@@ -1,8 +1,8 @@
-import { AgentClient } from "./agent.ts";
-import { AppStore } from "./appStore.ts";
+import { AgentClient } from "./hosts/agent.ts";
+import { AppStore } from "./apps/appStore.ts";
 import type { config as Config } from "./config.ts";
-import { LocalHost, type LocalHostOptions } from "./localHost.ts";
-import { readMachine } from "./machine.ts";
+import { LocalHost, type LocalHostOptions } from "./hosts/localHost.ts";
+import { readMachine } from "./hosts/machine.ts";
 
 /** 設定から、この Mac の端末を組み立てる。受付（main.ts）と make join（join.ts）が使う */
 export function createLocalHost(config: typeof Config, size: number): LocalHost {

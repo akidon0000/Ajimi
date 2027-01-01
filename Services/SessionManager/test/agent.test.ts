@@ -4,7 +4,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
-import { AgentClient } from "../src/agent.ts";
+import { AgentClient } from "../src/hosts/agent.ts";
 
 /** sim-agent の代わりの実行ファイル。止める合図を受けてから、少し遅れて終わる */
 function fakeBinary(t: TestContext): string {

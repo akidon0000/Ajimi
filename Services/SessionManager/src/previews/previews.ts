@@ -4,9 +4,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import type { PrPreviewState } from "@wis/protocol";
-import { messageOf } from "./errors.ts";
-import type { PullRequest } from "./github/pullRequests.ts";
-import { placeApp } from "./files.ts";
+import { messageOf } from "../shared/errors.ts";
+import type { PullRequest } from "../github/pullRequests.ts";
+import { placeApp } from "../shared/files.ts";
 
 export type Preview = PullRequest & {
   /** waiting: 順番待ち、asleep: 上限を超えたので置いていない。開こうとするとビルドする */

@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import type { AgentCommand, AgentEvent, InputEvent } from "@wis/protocol";
-import type { AgentHandlers } from "../src/agent.ts";
+import type { AgentHandlers } from "../src/hosts/agent.ts";
 import type { PullRequest, PullRequestHost } from "../src/github/pullRequests.ts";
 
 type Prepare = Extract<AgentCommand, { type: "prepare" }>;

@@ -1,19 +1,19 @@
-import { messageOf } from "./errors.ts";
-import { AccessVerifier, loadAccessFromEnv } from "./access.ts";
+import { messageOf } from "./shared/errors.ts";
+import { AccessVerifier, loadAccessFromEnv } from "./http/access.ts";
 import { config } from "./config.ts";
 import { createLocalHost } from "./createLocalHost.ts";
-import { createHttpServer } from "./http.ts";
-import { cloudflareTurn, stunOnly } from "./ice.ts";
-import { Fleet } from "./fleet.ts";
+import { createHttpServer } from "./http/http.ts";
+import { cloudflareTurn, stunOnly } from "./sessions/ice.ts";
+import { Fleet } from "./hosts/fleet.ts";
 import { GitHubApp } from "./github/app.ts";
 import { connectPullRequests } from "./github/connect.ts";
 import { loadGitHubAppFromEnv } from "./github/credentials.ts";
-import { HostGateway } from "./hostGateway.ts";
-import { HostRegistry } from "./hostRegistry.ts";
-import { PrService } from "./prService.ts";
-import { SessionManager } from "./sessions.ts";
-import { Stats } from "./stats.ts";
-import { startNamedTunnel, startQuickTunnel } from "./tunnel.ts";
+import { HostGateway } from "./hosts/hostGateway.ts";
+import { HostRegistry } from "./hosts/hostRegistry.ts";
+import { PrService } from "./previews/prService.ts";
+import { SessionManager } from "./sessions/sessions.ts";
+import { Stats } from "./sessions/stats.ts";
+import { startNamedTunnel, startQuickTunnel } from "./http/tunnel.ts";
 
 // 組で要る設定の片方だけを渡していたら、何も始めずに止まる
 const access = loadAccessFromEnv();

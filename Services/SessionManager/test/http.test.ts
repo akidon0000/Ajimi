@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import { connect, type AddressInfo } from "node:net";
 import { test } from "node:test";
 import WebSocket from "ws";
-import type { AgentClient } from "../src/agent.ts";
-import { createHttpServer } from "../src/http.ts";
-import { Fleet } from "../src/fleet.ts";
-import { HostGateway } from "../src/hostGateway.ts";
-import { HostRegistry } from "../src/hostRegistry.ts";
-import { LocalHost } from "../src/localHost.ts";
-import { SessionManager } from "../src/sessions.ts";
-import { Stats } from "../src/stats.ts";
+import type { AgentClient } from "../src/hosts/agent.ts";
+import { createHttpServer } from "../src/http/http.ts";
+import { Fleet } from "../src/hosts/fleet.ts";
+import { HostGateway } from "../src/hosts/hostGateway.ts";
+import { HostRegistry } from "../src/hosts/hostRegistry.ts";
+import { LocalHost } from "../src/hosts/localHost.ts";
+import { SessionManager } from "../src/sessions/sessions.ts";
+import { Stats } from "../src/sessions/stats.ts";
 import { FakeAgent, tick } from "./fakes.ts";
 
 test("大きすぎるメッセージや、おかしなパスの接続が来ても、受付は落ちない", async (t) => {

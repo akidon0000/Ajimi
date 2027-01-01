@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { HttpError } from "./errors.ts";
+import { HttpError } from "../shared/errors.ts";
 
 /** 接続元の IP。Cloudflare のトンネル越しなら CF-Connecting-IP に入っている */
 export function clientIp(req: IncomingMessage): string {

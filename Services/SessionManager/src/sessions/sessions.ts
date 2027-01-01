@@ -1,11 +1,11 @@
 import { randomBytes } from "node:crypto";
 import type WebSocket from "ws";
 import type { AgentEvent, CreateSessionRequest, JoinRequest, JoinResult, SessionInfo, SessionState } from "@wis/protocol";
-import type { Fleet } from "./fleet.ts";
-import { HttpError } from "./errors.ts";
+import type { Fleet } from "../hosts/fleet.ts";
+import { HttpError } from "../shared/errors.ts";
 import type { Stats } from "./stats.ts";
 import { stunOnly, type IceServersProvider } from "./ice.ts";
-import { defaultDeviceType, type Lease } from "./lease.ts";
+import { defaultDeviceType, type Lease } from "../hosts/lease.ts";
 import { sendEvent, Viewers } from "./viewers.ts";
 import { WaitingList, type WaitStatus } from "./waitingList.ts";
 

@@ -1,7 +1,7 @@
 // 管理画面から GitHub App を作り、その状態を見せる（ADR 0029）。
 import { randomBytes } from "node:crypto";
 import type { CreateGitHubManifestResponse, GitHubAppStatus } from "@wis/protocol";
-import { HttpError, messageOf } from "../errors.ts";
+import { HttpError, messageOf } from "../shared/errors.ts";
 import { GitHubApi, GitHubApiError } from "./api.ts";
 import { GitHubCredentialStore, type GitHubAppCredentials } from "./credentials.ts";
 

@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
 import type WebSocket from "ws";
 import type { AgentEvent, ClientSignal, JoinResult } from "@wis/protocol";
-import type { AgentClient } from "../src/agent.ts";
-import type { PeerEvents, VideoFrame, ViewerPeerLike } from "../src/peer.ts";
-import { Fleet } from "../src/fleet.ts";
-import { LocalHost, type LocalHostOptions } from "../src/localHost.ts";
-import { SessionManager } from "../src/sessions.ts";
+import type { AgentClient } from "../src/hosts/agent.ts";
+import type { PeerEvents, VideoFrame, ViewerPeerLike } from "../src/hosts/peer.ts";
+import { Fleet } from "../src/hosts/fleet.ts";
+import { LocalHost, type LocalHostOptions } from "../src/hosts/localHost.ts";
+import { SessionManager } from "../src/sessions/sessions.ts";
 import { FakeAgent, FakeViewer, tick } from "./fakes.ts";
 
 class FakePeer implements ViewerPeerLike {

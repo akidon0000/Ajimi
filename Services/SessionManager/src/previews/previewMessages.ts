@@ -1,7 +1,7 @@
 // PR のコメント、Check Run、画面に出すプレビューの文言（ADR 0028、0029）。
 import { homedir } from "node:os";
 import type { PrPreviewInfo } from "@wis/protocol";
-import type { CheckRunInput } from "./github/pullRequests.ts";
+import type { CheckRunInput } from "../github/pullRequests.ts";
 import type { Preview } from "./previews.ts";
 
 /** この Mac のフォルダ名を、PR のコメントや画面に出さない */

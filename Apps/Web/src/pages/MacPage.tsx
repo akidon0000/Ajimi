@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MacOpenResult } from "@wis/protocol";
-import { publicApi } from "../services/api";
+import { publicApi, reasonOf } from "../services/api";
 
 const pollMs = 2000;
 
@@ -21,7 +21,7 @@ export function MacPage({ number }: { number: number }) {
       if (next.kind === "ready") window.location.href = next.url;
       if (next.kind === "building") timer.current = setTimeout(() => void open(), pollMs);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(reasonOf(e));
     }
   }, [number]);
 

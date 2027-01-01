@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PrListResponse, PrPreviewState } from "@wis/protocol";
-import { publicApi } from "../services/api";
+import { publicApi, reasonOf } from "../services/api";
 
 const stateLabel: Record<PrPreviewState, string> = {
   ready: "試せます",
@@ -25,7 +25,7 @@ export function PrListPage() {
           setError("");
         }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) setError(reasonOf(e));
       }
     };
     void load();

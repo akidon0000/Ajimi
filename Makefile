@@ -1,4 +1,4 @@
-.PHONY: bootstrap setup install agent web run tunnel join app previews mac dev typecheck test test-mac
+.PHONY: bootstrap setup install agent web run tunnel join app previews mac dev typecheck test test-agent test-mac
 
 AGENT_BIN := Services/SimulatorAgent/.build/release/sim-agent
 # どれかがビルド済みのものより新しければ、起動の前に作り直す。pull しただけで古いまま動かないようにする。
@@ -69,7 +69,11 @@ typecheck:
 
 # 型とテスト。CI（.github/workflows/check.yml）も同じものを流す。
 test: typecheck
-	pnpm --filter @wis/session-manager test
+	pnpm -r test
+
+# sim-agent のテスト。Simulator は動かさない。
+test-agent:
+	cd Services/SimulatorAgent && /usr/bin/xcrun swift test
 
 # Mac アプリのテスト。非公開の ax-simulator を取ってくるので、CI では流さない。
 test-mac:

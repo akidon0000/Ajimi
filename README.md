@@ -30,13 +30,33 @@ http://localhost:8787/s/<セッション ID>
 
 - 管理画面でセッションを作り直せる。デモ URL が相手に渡すもの。セッション ID は推測できない長さで、終了すると使えなくなる。
 - 対象のアプリは、`make run APP_PATH=/path/to/MyApp.app`（Simulator 向けビルド）か `BUNDLE_ID=com.example.app`（入っているアプリ）で指定する。省略すると、ホーム画面から始まる。
-- 設定: `PORT`（既定 8787）、`TTL_SECONDS`（セッションの最大時間）、`IDLE_SECONDS`（つないでいる人の操作が止まったままの時間。過ぎたら終了し、端末を消去する（ADR 0023）。既定 60。誰もつないでいなくなった場合は、別に 60 秒の猶予のあと同じように終了する）、`WIS_RUNTIME`（`iOS-27-0` のように OS を固定）、`JOIN=1`（トップを開いた人に端末を 1 台ずつ割り当てる。`make tunnel` は有効）、`MAX_SESSIONS`（同時の端末の数、既定 1。2 以上にすると、返却された端末の準備を待たずに次の人へ渡せる。0 なら受付だけを行い、端末は `make join` の Mac に任せる）、`DEVICES`（`make join` で載せる端末の数。省くと、コアとメモリから決める）、`HOST_NAME`（管理画面に出す Mac の名前）、`HOSTS_FILE`（登録した Mac と参加用トークンの保存先）、`DEVICE_TYPE`（機種、既定 `iPhone 17 Pro`）、`TUNNEL_TOKEN` と `PUBLIC_URL`（URL を固定する。Docs/Setup.md）、`STATS_FILE`（アクセス数の保存先。管理画面に出る。ADR 0021）、`CLOUDFLARE_TURN_KEY_ID` と `CLOUDFLARE_TURN_API_TOKEN`（WebRTC の中継に使う Cloudflare の TURN。無ければ STUN だけ。ADR 0021）、`ACCESS_TEAM_DOMAIN` と `ACCESS_AUD`（Cloudflare Access でログインした人だけに見せる。Docs/Setup.md。ADR 0030）、`DEVICE_SLOT_OFFSET`（端末の名前の番号をずらす。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うため。既定 0）。
+- 設定は環境変数で渡す（下の「設定」）。
 - 専用の端末（名前 `WebIOSSim iPhone 17 Pro #1` など）を `MAX_SESSIONS` 台作って使う。起動時と、使い終わるたびに消去する。消去から貸せるようになるまで 1 台ずつ約 80 秒かかる（M4 の Mac mini の実測）。
 - GitHub のブランチのアプリを入れるときは、`make app APP_REPO=owner/name APP_BRANCH=main APP_DIR=Apps/MyApp` を実行する（スキームがプロジェクトの名前と違うときは `APP_SCHEME` も渡す）。先頭のコミットを取ってきてビルドし、動いているサービスの端末を、空いているものから入れ替える。使用中の端末は、返却されてから新しくなる。2 回目からは `make app` だけでよい。非公開のリポジトリは、先に `gh auth login` と `gh auth setup-git` を済ませる。登録したブランチに書き込める人は、この Mac でコードを動かせるので、信頼できるリポジトリだけにする（[ADR 0027](Docs/adr/0027-build-the-app-in-a-separate-process.md)）。`APP_PATH` を付けて起動したサービスには効かない。
 - 開いている PR ごとに自動ビルドしてブラウザから試すときは、`make previews PR_REPO=owner/name PR_DIR=Apps/Sample` を使う（[ADR 0028](Docs/adr/0028-pr-previews.md)、[ADR 0029](Docs/adr/0029-integrate-pr-previews-with-github-app.md)）。公開 URL（`TUNNEL=1` または `PUBLIC_URL=https://…`）で起動して管理画面から **GitHub App を自動作成**し、対象リポジトリにインストールすると、Webhook で PR の作成・push・クローズを即座に検知し、Check Run と Bot コメント（`/pr/<番号>` のリンク）を自動更新する。環境変数（`GITHUB_APP_ID`、`GITHUB_APP_PRIVATE_KEY` または `GITHUB_APP_PRIVATE_KEY_FILE`、`GITHUB_WEBHOOK_SECRET`）でも指定できる。GitHub App 未設定の間は、この Mac の `gh` CLI（30 秒ポーリング、`PR_COMMENT=1` でコメント有効）にフォールバックする。フォークからの PR はビルドしない。
 - `BUNDLE_ID` は、Safari（`com.apple.mobilesafari`）のような標準アプリだけに使える。自分で端末に入れたアプリは、消去で消える。自作のアプリは `APP_PATH` で指定する。
 - 日本語は、参加者の端末の IME で確定させた文字が、入力欄の末尾に入る（[ADR 0009](Docs/adr/0009-type-ascii-with-hid-and-insert-other-text-via-accessibility.md)）。
 - `make tunnel` の URL は、この Mac からは DNS が追いつくまで数分開けないことがある。外の端末からは開ける（[ADR 0010](Docs/adr/0010-publish-with-cloudflare-quick-tunnel.md)）。
+
+### 設定
+
+| 環境変数 | 内容 | 既定 |
+|---|---|---|
+| `PORT` | 待ち受けるポート | 8787 |
+| `JOIN=1` | トップを開いた人に、端末を 1 台ずつ割り当てる | `make tunnel` では有効 |
+| `MAX_SESSIONS` | 同時の端末の数。2 以上にすると、返却された端末の準備を待たずに次の人へ渡せる。0 なら受付だけを行い、端末は `make join` の Mac に任せる | 1 |
+| `IDLE_SECONDS` | つないでいる人の操作が止まったままの時間。過ぎたら終了し、端末を消去する（ADR 0023）。誰もつないでいなくなったときは、これとは別に 60 秒の猶予のあと終了する | 60 |
+| `TTL_SECONDS` | `make run` が作るセッションの最大時間（秒） | 制限なし |
+| `DEVICE_TYPE` | 機種 | `iPhone 17 Pro` |
+| `WIS_RUNTIME` | OS の固定（例: `iOS-27-0`） | 入っている中で一番新しいもの |
+| `DEVICE_SLOT_OFFSET` | 端末の名前の番号をずらす。稼働中のサービスと同じ Mac で開発するとき、別の端末を使うため | 0 |
+| `DEVICES` | `make join` で載せる端末の数 | コアとメモリから決める |
+| `HOST_NAME` | 管理画面に出す Mac の名前 | Mac のホスト名 |
+| `HOSTS_FILE` | 登録した Mac と参加用トークンの保存先 | `Services/SessionManager/.data/hosts.json` |
+| `STATS_FILE` | アクセス数の保存先。管理画面に出る（ADR 0021） | `Services/SessionManager/.data/stats.json` |
+| `TUNNEL_TOKEN`、`PUBLIC_URL` | URL を固定する（[Docs/Setup.md](Docs/Setup.md)） | 起動のたびに変わる URL |
+| `CLOUDFLARE_TURN_KEY_ID`、`CLOUDFLARE_TURN_API_TOKEN` | WebRTC の中継に使う Cloudflare の TURN（ADR 0020） | STUN だけ |
+| `ACCESS_TEAM_DOMAIN`、`ACCESS_AUD` | Cloudflare Access でログインした人だけに見せる（[Docs/Setup.md](Docs/Setup.md)、ADR 0030） | 誰でも見られる |
 
 ### 構成
 

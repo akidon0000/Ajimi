@@ -1,27 +1,11 @@
 import { useEffect, useState } from "react";
 import type { PrPreviewInfo } from "@wis/protocol";
-import { publicApi } from "../services/api";
+import { publicApi, reasonOf } from "../services/api";
+import { recall, remember } from "../services/storage";
+import { waitForSession } from "../services/waitForSession";
 import { SessionPage } from "./SessionPage";
 
-const SESSION_KEY = "wis-session";
 const pollMs = 2000;
-
-function readSession(): string | undefined {
-  try {
-    return localStorage.getItem(SESSION_KEY) ?? undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-function writeSession(id: string | undefined): void {
-  try {
-    if (id === undefined) localStorage.removeItem(SESSION_KEY);
-    else localStorage.setItem(SESSION_KEY, id);
-  } catch {
-    // 覚えられなくても動作する
-  }
-}
 
 /**
  * PR プレビュー画面（/pr/<番号>）。
@@ -35,63 +19,31 @@ export function PrPage({ number }: { number: number }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const waitTicket = async (ticket: string) => {
-      try {
-        const result = await publicApi.status(ticket);
-        if (cancelled) return;
-        if (result.kind === "session") {
-          writeSession(result.session.id);
-          setAhead(undefined);
-          setSessionId(result.session.id);
-          return;
-        }
-        setAhead(result.ahead);
-        timer = setTimeout(() => void waitTicket(result.ticket), pollMs);
-      } catch {
-        if (!cancelled) timer = setTimeout(() => void open(), pollMs);
-      }
+    const fail = (reason: string) => {
+      setFailed(true);
+      setError(reason);
     };
-
-    const open = async () => {
-      try {
-        const result = await publicApi.openPr(number, { resume: readSession() });
-        if (cancelled) return;
+    return waitForSession({
+      start: async () => {
+        const result = await publicApi.openPr(number, { resume: recall("session") });
         setPreview(result.preview);
-        setError("");
-        setFailed(false);
-        if (result.kind === "session") {
-          writeSession(result.session.id);
-          setAhead(undefined);
-          setSessionId(result.session.id);
-          return;
-        }
-        if (result.kind === "waiting") {
-          setAhead(result.ahead);
-          timer = setTimeout(() => void waitTicket(result.ticket), pollMs);
-          return;
-        }
+        if (result.kind === "session" || result.kind === "waiting") return result;
         if (result.kind === "failed") {
-          setFailed(true);
-          setError(result.preview.error ?? "ビルドに失敗しました");
-          return;
+          fail(result.preview.error ?? "ビルドに失敗しました");
+          return { kind: "stop" };
         }
-        // building / waiting / asleep: ビルドが終わるまで待つ
-        timer = setTimeout(() => void open(), pollMs);
-      } catch (e) {
-        if (cancelled) return;
-        setFailed(true);
-        setError(e instanceof Error ? e.message : String(e));
-      }
-    };
-
-    void open();
-    return () => {
-      cancelled = true;
-      if (timer) clearTimeout(timer);
-    };
+        // ビルド中。終わるまで待つ
+        return { kind: "retry" };
+      },
+      status: publicApi.status,
+      pollMs,
+      onWaiting: setAhead,
+      onSession: (id) => {
+        remember("session", id);
+        setSessionId(id);
+      },
+      onError: (e) => fail(reasonOf(e)),
+    });
   }, [number]);
 
   const header = (

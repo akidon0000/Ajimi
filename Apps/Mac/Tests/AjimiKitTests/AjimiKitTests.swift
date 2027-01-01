@@ -103,12 +103,55 @@ private func link(server: String = "https://ios.example.com", token: String = to
     }
 }
 
-@Suite struct RecentPullRequestTests {
-    @Test func 同じPRは先頭に1つだけ残し_古いものから捨てる() throws {
-        let requests = try ["1", "2", "3", "1"].map { try OpenRequest(url: link(pr: $0)) }
-        let recents = requests.reduce(into: [RecentPullRequest]()) { $0 = $0.adding(RecentPullRequest($1), limit: 2) }
-        #expect(recents.map(\.pullRequest) == [1, 3])
-        #expect(try !String(decoding: JSONEncoder().encode(recents), as: UTF8.self).contains(token), "鍵は残さない")
+@Suite struct RepositoryTests {
+    @Test(arguments: ["akidon0000/ajimi", " https://github.com/akidon0000/ajimi ", "github.com/akidon0000/ajimi.git", "https://github.com/akidon0000/ajimi/pull/45/files?x=1"])
+    func 名前でもURLでも読む(text: String) {
+        #expect(Repository(text)?.name == "akidon0000/ajimi")
+    }
+
+    @Test(arguments: ["", "ajimi", "https://example.com/a/b", "a/..", "a b/c", "-a/b", "a/b c"])
+    func 読めないものは断る(text: String) {
+        #expect(Repository(text) == nil)
+    }
+}
+
+@Suite struct GitHubTests {
+    private let repository = Repository("me/app")!
+
+    private func combine(pulls: String, artifacts: String) throws -> [GitHubPullRequest] {
+        try GitHub.combine(pulls: Data("[\(pulls)]".utf8), artifacts: Data("{\"artifacts\":[\(artifacts)]}".utf8), in: repository)
+    }
+
+    private func pull(_ number: Int, branch: String, sha: String, from: String = "1") -> String {
+        "{\"number\":\(number),\"title\":\"題\",\"head\":{\"ref\":\"\(branch)\",\"sha\":\"\(sha)\",\"repo\":\(from == "null" ? "null" : "{\"id\":\(from)}")},\"base\":{\"repo\":{\"id\":1}}}"
+    }
+
+    private func artifact(_ id: Int, branch: String, sha: String, from: Int = 1, expired: Bool = false, name: String = "ajimi-app") -> String {
+        "{\"id\":\(id),\"name\":\"\(name)\",\"expired\":\(expired),\"created_at\":\"2027-01-01T00:00:0\(id)Z\",\"workflow_run\":{\"head_repository_id\":\(from),\"head_branch\":\"\(branch)\",\"head_sha\":\"\(sha)\"}}"
+    }
+
+    @Test func 最後のコミットのビルドを選び_無ければ前のものを使う() throws {
+        let found = try combine(
+            pulls: [pull(1, branch: "a", sha: "a2"), pull(2, branch: "b", sha: "b2"), pull(3, branch: "c", sha: "c1")].joined(separator: ","),
+            artifacts: [artifact(1, branch: "a", sha: "a1"), artifact(2, branch: "a", sha: "a2"), artifact(3, branch: "a", sha: "a1"), artifact(4, branch: "b", sha: "b1"),
+                        artifact(5, branch: "c", sha: "c1", expired: true), artifact(6, branch: "c", sha: "c1", name: "other")].joined(separator: ",")
+        )
+        #expect(found.map(\.build?.id) == [2, 4, nil])
+        #expect(found.map(\.isBuildLatest) == [true, false, false])
+    }
+
+    @Test func フォークの同じ名前のブランチのアプリを_自分のPRのものと取り違えない() throws {
+        let found = try combine(
+            pulls: [pull(1, branch: "main", sha: "x"), pull(2, branch: "main", sha: "y", from: "9"), pull(3, branch: "gone", sha: "z", from: "null")].joined(separator: ","),
+            artifacts: artifact(1, branch: "main", sha: "y", from: 9)
+        )
+        #expect(found.map(\.build?.id) == [nil, 1, nil])
+        #expect(found.map(\.isFork) == [false, true, true])
+    }
+
+    @Test func ログインしていないと_成果物は受け取れない() async throws {
+        let pullRequest = try #require(try combine(pulls: pull(1, branch: "a", sha: "a"), artifacts: artifact(1, branch: "a", sha: "a")).first)
+        await #expect(throws: AjimiError.self) { try await Downloader().download(.github(pullRequest), to: URL(filePath: "/dev/null")) }
     }
 }
 

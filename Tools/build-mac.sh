@@ -12,7 +12,7 @@ cp .build/release/Ajimi .build/release/axsim-mcp "$app/Contents/MacOS/"
 /usr/bin/xcrun xcstringstool compile Localizable.xcstrings --output-directory "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
 # 外形は macOS の標準の角丸（1024 のうち 824 角、半径 185）に合わせる。違う形だと、灰色の枠に入れて縮められる
-cp AppIcon.icns "$app/Contents/Resources/"
+cp AppIcon.icns ../../Tools/ajimi-workflow.yml "$app/Contents/Resources/"
 # この Mac で使うための署名。ほかの Mac に配るには Developer ID での署名と公証が要る（ADR 0032）
 codesign --force --sign - "$app"
 echo "できた: $(pwd)/$app"

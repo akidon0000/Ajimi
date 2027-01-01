@@ -30,14 +30,20 @@ public struct Launcher: Sendable {
     }
 
     /// `onProgress` は、受け取った割合（0〜1）
-    public func fetch(_ request: OpenRequest, onProgress: @escaping @Sendable (Double) -> Void) async throws -> FetchedApp {
+    public func fetch(_ source: BuildSource, token: String? = nil, onProgress: @escaping @Sendable (Double) -> Void) async throws -> FetchedApp {
         let folder = FileManager.default.temporaryDirectory.appending(path: "ajimi-\(UUID().uuidString)")
         let (zip, unpacked) = (folder.appending(path: "app.zip"), folder.appending(path: "unpacked"))
         try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: true)
         do {
-            try await downloader.download(request, to: zip, onProgress: onProgress)
+            try await downloader.download(source, token: token, to: zip, onProgress: onProgress)
             _ = try await command.run("/usr/bin/ditto", ["-x", "-k", zip.path, unpacked.path])
             try FileManager.default.removeItem(at: zip)
+            // GitHub は成果物をもう一度 zip にするので、中の app.zip も解凍する
+            let inner = unpacked.appending(path: "app.zip")
+            if FileManager.default.fileExists(atPath: inner.path) {
+                _ = try await command.run("/usr/bin/ditto", ["-x", "-k", inner.path, unpacked.path])
+                try FileManager.default.removeItem(at: inner)
+            }
             return try FetchedApp(bundle: AppBundle(in: unpacked), folder: folder)
         } catch {
             try? FileManager.default.removeItem(at: folder)

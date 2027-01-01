@@ -42,10 +42,8 @@ struct DeviceSidebar: View {
                 }
                 .padding(.horizontal, 8)
             }
-            if !pullRequests.recents.isEmpty {
-                Divider()
-                RecentPullRequests(model: pullRequests)
-            }
+            Divider()
+            PullRequestList(model: pullRequests)
             Divider()
             HStack {
                 Button {

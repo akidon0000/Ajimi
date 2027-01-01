@@ -7,7 +7,13 @@ struct PullRequestOverlay: View {
 
     var body: some View {
         if let notice = model.notice {
-            NoticeView(model: model, notice: notice).background(veil)
+            NoticeView(model: model, notice: notice)
+                .padding(12)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 440)
+                .background(.regularMaterial, in: .rect(cornerRadius: 20))
+                .shadow(color: .black.opacity(0.3), radius: 24, y: 8)
+                .padding(20)
         }
     }
 }
@@ -45,38 +51,6 @@ struct PullRequestPaneOverlay: View {
 
 private var veil: Color { Color(nsColor: .windowBackgroundColor).opacity(0.72) }
 
-/// サイドバーの下の、最近開いた PR
-struct RecentPullRequests: View {
-    let model: PullRequestModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("最近の PR")
-                .font(.caption).fontWeight(.medium).foregroundStyle(.secondary)
-                .padding(.horizontal, 8).padding(.bottom, 4)
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
-                    ForEach(model.recents) { recent in
-                        Button { model.openPage(server: recent.server, pullRequest: recent.pullRequest) } label: {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(recent.title.isEmpty ? "PR #\(recent.pullRequest)" : recent.title).font(.callout).lineLimit(1)
-                                Text("#\(recent.pullRequest)").font(.caption).foregroundStyle(.secondary)
-                            }
-                            .padding(.horizontal, 8).padding(.vertical, 4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .help("PR のページを開いて、最新のビルドを受け取る")
-                    }
-                }
-            }
-            .frame(maxHeight: 160)
-        }
-        .padding(8)
-    }
-}
-
 private struct NoticeView: View {
     let model: PullRequestModel
     let notice: PullRequestModel.Notice
@@ -84,12 +58,18 @@ private struct NoticeView: View {
     var body: some View {
         switch notice {
         case let .confirming(request):
+            let (title, subject, detail) = switch request {
+            case let .server(link):
+                ("このサーバーのアプリを開きますか？", link.server.absoluteString, "アプリは、この Mac の中で動きます。自分のチームのサーバーのときだけ許可してください。次からは聞きません。")
+            case let .github(pullRequest):
+                ("フォークからの PR を開きますか？", pullRequest.url.absoluteString, "リポジトリに書き込めない人が作ったアプリかもしれません。アプリは、この Mac の中で動きます。PR の中身を確かめてから開いてください。")
+            }
             ContentUnavailableView {
-                Label("このサーバーのアプリを開きますか？", systemImage: "questionmark.shield")
+                Label(title, systemImage: "questionmark.shield")
             } description: {
                 VStack(spacing: 10) {
-                    Text(request.server.absoluteString).font(.body.monospaced()).foregroundStyle(.primary).textSelection(.enabled)
-                    Text("アプリは、この Mac の中で動きます。自分のチームのサーバーのときだけ許可してください。次からは聞きません。")
+                    Text(subject).font(.body.monospaced()).foregroundStyle(.primary).textSelection(.enabled)
+                    Text(detail)
                 }
             } actions: {
                 HStack {
@@ -107,7 +87,7 @@ private struct NoticeView: View {
                 HStack {
                     Button("閉じる") { model.dismissNotice() }
                     if let request {
-                        Button("もう一度開く") { model.openPage(server: request.server, pullRequest: request.pullRequest) }.buttonStyle(.borderedProminent)
+                        Button("もう一度開く") { model.reopen(request) }.buttonStyle(.borderedProminent)
                     }
                 }
                 .fixedSize()

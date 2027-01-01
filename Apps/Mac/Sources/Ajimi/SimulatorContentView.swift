@@ -60,6 +60,7 @@ struct ContentView: View {
             group.lead.start()
             #if DEBUG
             DebugRemote.paneGroup = group
+            DebugRemote.pullRequests = pullRequests
             DebugRemote.install(model: group.lead)
             #endif
         }

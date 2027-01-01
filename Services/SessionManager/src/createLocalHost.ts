@@ -16,6 +16,7 @@ export function createLocalHost(config: typeof Config, size: number): LocalHost 
     deviceSlotOffset: config.deviceSlotOffset,
     app: appToInstall(config),
     bundleId: config.bundleId,
+    prepareTimeoutMs: config.prepareSeconds * 1000,
     readMachine,
   });
 }

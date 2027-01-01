@@ -29,6 +29,17 @@ struct ProcessRunnerTests {
         }
     }
 
+    @Test("読んでいる途中で終わっても、出力を取りこぼさない")
+    func keepsOutputWrittenJustBeforeExit() async {
+        let lost = await withTaskGroup(of: Bool.self) { group in
+            for _ in 0 ..< 400 {
+                group.addTask { (try? await Simctl.execute(executable: "/bin/echo", arguments: ["ok"])) != Data("ok\n".utf8) }
+            }
+            return await group.reduce(0) { $0 + ($1 ? 1 : 0) }
+        }
+        #expect(lost == 0)
+    }
+
     @Test("出力が大きくても詰まらない")
     func readsLargeOutput() async throws {
         let output = try await Simctl.execute(executable: "/bin/sh", arguments: ["-c", "head -c 2000000 /dev/zero"])

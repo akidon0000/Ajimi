@@ -219,13 +219,12 @@ final class OutputCollector: @unchecked Sendable {
     init(process: Process) {
         process.standardOutput = outputPipe
         process.standardError = errorPipe
+        // 読むところから鍵をかける。読んだあと、貯める前に `drain` が終わると、その分が抜ける
         outputPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            self?.lock.withLock { self?.outputData.append(data) }
+            self?.lock.withLock { self?.outputData.append(handle.availableData) }
         }
         errorPipe.fileHandleForReading.readabilityHandler = { [weak self] handle in
-            let data = handle.availableData
-            self?.lock.withLock { self?.errorData.append(data) }
+            self?.lock.withLock { self?.errorData.append(handle.availableData) }
         }
     }
 
@@ -233,11 +232,9 @@ final class OutputCollector: @unchecked Sendable {
     func drain() {
         outputPipe.fileHandleForReading.readabilityHandler = nil
         errorPipe.fileHandleForReading.readabilityHandler = nil
-        let output = outputPipe.fileHandleForReading.readDataToEndOfFile()
-        let error = errorPipe.fileHandleForReading.readDataToEndOfFile()
         lock.withLock {
-            outputData.append(output)
-            errorData.append(error)
+            outputData.append(outputPipe.fileHandleForReading.readDataToEndOfFile())
+            errorData.append(errorPipe.fileHandleForReading.readDataToEndOfFile())
         }
     }
 }

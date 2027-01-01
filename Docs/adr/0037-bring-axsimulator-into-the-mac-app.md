@@ -13,6 +13,7 @@ supersedes:
 **`akidon0000/ax-simulator`（92f8d4b）の画面、`AXSimBridge`、`AXSimCore`、`axsim-mcp`、テストを `Apps/Mac` に写し、Ajimi.app だけで AXSimulator と同じことをできるようにする。見た目も AXSimulator と同じにする。**
 
 - PR を開く流れと小皿は残し、最近の PR は左のサイドバーの下に置く。
+- PR のアプリは、チェックを入れて開いている端末すべてに入れる。あとからチェックした端末にも入れる。窓が無いときは 1 台を選ぶ。
 - MCP サーバーは `Ajimi.app/Contents/MacOS/axsim-mcp`。
 - 通知名とキャッシュの場所は Ajimi の ID にして、AXSimulator.app と混ざらないようにする。
 

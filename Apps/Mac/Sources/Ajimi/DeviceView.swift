@@ -3,50 +3,43 @@ import AXSimCore
 import AjimiKit
 import SwiftUI
 
-/// PR のアプリが動いている端末の画面
+/// PR のアプリが動いている端末
 struct DeviceView: View {
-    let model: AppModel
     let screen: DeviceScreen
-    let request: OpenRequest
     let device: Device
+    private static let bezel: CGFloat = 7
 
     var body: some View {
         GeometryReader { geometry in
-            let size = ScreenGeometry.fit(screen.pixelSize, in: geometry.size)
+            let pixels = screen.pixelSize
+            let size = ScreenGeometry.fit(pixels, in: CGSize(width: max(0, geometry.size.width - 40), height: max(0, geometry.size.height - 32)))
             let radius = size.width * (device.name.hasPrefix("iPad") ? 0.03 : 0.13)
             ScreenSurface(screen: screen)
-                .frame(width: size.width, height: size.height)
-                .clipShape(.rect(cornerRadius: radius, style: .continuous))
-                .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(.black, lineWidth: 5).allowsHitTesting(false) }
-                .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            .frame(width: size.width, height: size.height)
+            .clipShape(.rect(cornerRadius: radius, style: .continuous))
+            .padding(Self.bezel)
+            .background {
+                // 枠は画面の外に付け、アプリの端を隠さない
+                RoundedRectangle(cornerRadius: radius + Self.bezel, style: .continuous).fill(.black)
+                    .strokeBorder(.white.opacity(0.18), lineWidth: 1)
+                    .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
+            }
+            .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
         }
-        .padding(16)
-        .frame(minWidth: 380, idealWidth: 420, maxWidth: .infinity, minHeight: 520, idealHeight: 820, maxHeight: .infinity)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .overlay(alignment: .top) {
             if let message = screen.message {
-                Label(message, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).frame(maxWidth: .infinity, alignment: .leading).padding(12).background(.bar)
-            }
-        }
-        .navigationTitle(request.title.isEmpty ? "PR #\(String(request.pullRequest))" : request.title)
-        .navigationSubtitle(subtitle)
-        .toolbar {
-            ToolbarItemGroup {
-                Button("ホーム", systemImage: "house") { screen.pressHome() }
-                    .help("ホーム画面に戻る").disabled(screen.touch == .unavailable)
-                Menu("その他", systemImage: "ellipsis.circle") {
-                    Button("最新のビルドで開き直す") { model.openPage(request) }
-                    Button("Xcode の画面で開く") { Task { await model.openInXcode(device) } }
-                    Divider()
-                    Button("画面を閉じる") { model.closeScreen() }
+                HStack(spacing: 10) {
+                    Text(message).font(.callout)
+                    Button("閉じる", systemImage: "xmark") { screen.message = nil }.labelStyle(.iconOnly).buttonStyle(.borderless)
                 }
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .background(.regularMaterial, in: .rect(cornerRadius: 12))
+                .shadow(color: .black.opacity(0.15), radius: 8, y: 3)
+                .padding(10)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
         }
-    }
-
-    private var subtitle: String {
-        let name = "PR #\(request.pullRequest)・\(device.name)（iOS \(device.osVersion)）"
-        return screen.touch == .preparing ? "\(name)・操作の準備中" : name
+        .animation(.snappy, value: screen.message)
     }
 }
 

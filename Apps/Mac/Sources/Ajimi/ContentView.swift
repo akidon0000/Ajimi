@@ -1,103 +1,128 @@
 import AjimiKit
 import SwiftUI
 
+/// 左に最近の PR、中央に端末。端末の選択と操作は上にまとめる
 struct ContentView: View {
-    @Bindable var model: AppModel
+    let model: AppModel
+    @AppStorage("showsSidebar") private var showsSidebar = true
 
     var body: some View {
-        if case let .done(request, device) = model.state, let screen = model.screen {
-            DeviceView(model: model, screen: screen, request: request, device: device)
+        HStack(spacing: 0) {
+            if showsSidebar, !model.recents.isEmpty { Sidebar(model: model).transition(.move(edge: .leading)) }
+            center
+                .frame(minWidth: 340, maxWidth: .infinity, minHeight: 520, maxHeight: .infinity)
+        }
+        .animation(.snappy, value: showsSidebar)
+        .animation(.smooth(duration: 0.3), value: model.launch == nil)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .navigationTitle(model.launch?.title ?? model.running?.request.displayTitle ?? "Ajimi")
+        .navigationSubtitle(model.launch == nil && model.screen?.touch == .preparing ? "操作の準備中" : "")
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button("一覧", systemImage: "sidebar.leading") { showsSidebar.toggle() }.help("最近の PR を出す、隠す").disabled(model.recents.isEmpty)
+            }
+            ToolbarItem { DeviceMenu(model: model) }
+            ToolbarItemGroup { deviceButtons }
+            ToolbarItem {
+                Button("最新のビルドで開き直す", systemImage: "arrow.clockwise") { model.reopen() }
+                    .help("最新のビルドで開き直す（⌘R）").disabled(model.running == nil || model.isLaunching)
+            }
+        }
+    }
+
+    @ViewBuilder private var deviceButtons: some View {
+        let screen = model.launch == nil ? model.screen : nil
+        let isRecording = screen?.isRecording == true
+        Group {
+            Button("ホーム", systemImage: "house") { screen?.pressHome() }
+                .help("ホーム画面に戻る（⇧⌘H）").disabled(screen?.touch == .unavailable)
+            Button("スクリーンショット", systemImage: "camera") { screen?.takeScreenshot() }.help("デスクトップに保存する（⌘S）")
+            Button(isRecording ? "録画を止める" : "録画する", systemImage: isRecording ? "stop.circle.fill" : "record.circle") { screen?.toggleRecording() }
+                .foregroundStyle(isRecording ? .red : .primary).help("デスクトップに保存する（⌥⌘R）")
+        }
+        .disabled(screen == nil)
+    }
+
+    @ViewBuilder private var center: some View {
+        if let notice = model.notice {
+            NoticeView(model: model, notice: notice)
+        } else if let launch = model.launch {
+            LaunchView(launch: launch).frame(maxWidth: 260).transition(.opacity)
+        } else if let screen = model.screen, let device = model.running?.device {
+            DeviceView(screen: screen, device: device).transition(.opacity)
+        } else if let running = model.running {
+            ContentUnavailableView {
+                Label("\(running.device.name) で動いています", systemImage: "macwindow.on.rectangle")
+            } description: {
+                Text("この窓には画面を出せなかったので、Xcode の画面で開きました。")
+            } actions: { Button("Xcode の画面を前に出す") { model.openInXcode() } }
         } else {
-            status
+            empty
         }
     }
 
-    private var status: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            content.frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
-            Divider()
-            footer
+    private var empty: some View {
+        ContentUnavailableView {
+            Label { Text("PR から味見できます") } icon: { Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 72, height: 72) }
+        } description: {
+            Text("GitHub の PR に付く「Mac アプリで味見」を押すと、ビルド済みのアプリがここで動きます。")
         }
-        .padding(24)
-        .frame(width: 440)
     }
+}
 
-    @ViewBuilder private var content: some View {
-        switch model.state {
-        case .idle:
-            VStack(alignment: .leading, spacing: 8) {
-                Text("PR のページから開いてください").font(.title2.bold())
-                Text("GitHub の PR に付く「手元の Simulator で開く」を押すと、ビルド済みのアプリがこの Mac の Simulator で動きます。")
-                    .foregroundStyle(.secondary)
+/// 開く端末を選ぶ。アプリを開いていれば、その端末で開き直す
+private struct DeviceMenu: View {
+    let model: AppModel
+
+    var body: some View {
+        let selected = model.running?.device.id ?? model.preferredDevice
+        Menu {
+            if let error = model.devicesError { Text(error) }
+            ForEach(model.devices) { device in
+                Toggle(isOn: Binding { device.id == selected } set: { _ in model.select(device) }) {
+                    Text(device.name)
+                    Text("iOS \(device.osVersion)")
+                }
             }
+        } label: {
+            Text(model.devices.first { $0.id == selected }?.name ?? "端末を選ぶ")
+        }
+        .help("アプリを開く端末を選ぶ")
+        .disabled(model.isLaunching)
+    }
+}
+
+private struct NoticeView: View {
+    let model: AppModel
+    let notice: AppModel.Notice
+
+    var body: some View {
+        switch notice {
         case let .confirming(request):
-            VStack(alignment: .leading, spacing: 12) {
-                Text("このサーバーのアプリを開きますか？").font(.title2.bold())
-                Text(request.server.absoluteString).font(.body.monospaced()).textSelection(.enabled)
-                Text("Simulator で動くアプリは、この Mac の中で動きます。自分のチームのサーバーのときだけ許可してください。次からは聞きません。")
-                    .foregroundStyle(.secondary)
+            ContentUnavailableView {
+                Label("このサーバーのアプリを開きますか？", systemImage: "questionmark.shield")
+            } description: {
+                VStack(spacing: 10) {
+                    Text(request.server.absoluteString).font(.body.monospaced()).foregroundStyle(.primary).textSelection(.enabled)
+                    Text("アプリは、この Mac の中で動きます。自分のチームのサーバーのときだけ許可してください。次からは聞きません。")
+                }
+            } actions: {
                 HStack {
+                    Button("やめる", role: .cancel) { model.dismissNotice() }.keyboardShortcut(.defaultAction)
                     Button("許可して開く") { model.trust(request) }
-                    Button("やめる", role: .cancel) { model.cancel() }.keyboardShortcut(.defaultAction)
                 }
-            }
-        case let .working(request, current):
-            VStack(alignment: .leading, spacing: 14) {
-                heading(request)
-                ForEach(Step.allCases, id: \.self) { step in
-                    HStack(spacing: 10) {
-                        Group {
-                            if step.rawValue < current.rawValue {
-                                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                            } else if step == current {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Image(systemName: "circle").foregroundStyle(.tertiary)
-                            }
-                        }
-                        .frame(width: 18)
-                        Text(step.title).foregroundStyle(step.rawValue > current.rawValue ? .secondary : .primary)
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityValue(step.rawValue < current.rawValue ? "完了" : step == current ? "実行中" : "これから")
-                }
-            }
-        case let .done(request, device):
-            VStack(alignment: .leading, spacing: 12) {
-                heading(request)
-                Label("\(device.name)（iOS \(device.osVersion)）で開きました", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-                Button("最新のビルドで開き直す") { model.openPage(request) }
+                .fixedSize()
             }
         case let .failed(request, message):
-            VStack(alignment: .leading, spacing: 12) {
-                Text("開けませんでした").font(.title2.bold())
-                Text(message).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
-                if let request { Button("PR のページから開き直す") { model.openPage(request) } }
-            }
-        }
-    }
-
-    private func heading(_ request: OpenRequest) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text("PR #\(String(request.pullRequest))").font(.callout).foregroundStyle(.secondary)
-            Text(request.title.isEmpty ? "アプリを開く" : request.title).font(.title2.bold()).lineLimit(2)
-        }
-    }
-
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if let error = model.devicesError {
-                Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-            } else {
-                Picker("開く端末", selection: $model.preferredDevice) {
-                    Text("自動で選ぶ").tag(String?.none)
-                    ForEach(model.devices) { Text("\($0.name)（iOS \($0.osVersion)）").tag(String?.some($0.id)) }
-                }
-            }
-            if !model.trustedServers.isEmpty {
-                Menu("許可したサーバー") {
-                    ForEach(model.trustedServers, id: \.self) { server in
-                        Button("\(server) の許可を取り消す") { model.forget(server) }
+            ContentUnavailableView {
+                Label("開けませんでした", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(message).textSelection(.enabled)
+            } actions: {
+                HStack {
+                    Button("閉じる") { model.dismissNotice() }
+                    if let request {
+                        Button("もう一度開く") { model.openPage(server: request.server, pullRequest: request.pullRequest) }.buttonStyle(.borderedProminent)
                     }
                 }
                 .fixedSize()

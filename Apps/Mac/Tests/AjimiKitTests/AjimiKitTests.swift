@@ -66,6 +66,34 @@ private func link(server: String = "https://ios.example.com", token: String = to
     }
 }
 
+@Suite struct LauncherTests {
+    private let app = FetchedApp(bundle: AppBundle(url: URL(filePath: "/tmp/My App.app"), identifier: "com.example.app", minimumOS: "26.0"), folder: URL(filePath: "/tmp/ajimi-none"))
+
+    @Test(arguments: [(false, ["boot", "画面", "bootstatus", "指", "install", "launch"]), (true, ["画面", "bootstatus", "指", "install", "launch"])])
+    func 起動が終わる前に画面を出し_指は起動のあとにつなぐ(isBooted: Bool, expected: [String]) async throws {
+        let calls = Calls()
+        let launcher = Launcher(command: FakeCommand { calls.add([$0[2]]); return Data() })
+        try await launcher.run(app, on: Device(id: "A", name: "iPhone", osVersion: "27.3", isBooted: isBooted), present: { calls.add(["画面"]) }, onBooted: { calls.add(["指"]) }, onStep: { _ in })
+        #expect(calls.all.flatMap { $0 } == expected)
+    }
+
+    @Test func アプリが求めるより古い端末では_起動せずに断る() async {
+        let launcher = Launcher(command: FakeCommand { _ in Issue.record("何も実行しない"); return Data() })
+        await #expect(throws: AjimiError.self) {
+            try await launcher.run(app, on: Device(id: "A", name: "iPhone", osVersion: "18.5", isBooted: false), present: {}, onBooted: {}, onStep: { _ in })
+        }
+    }
+}
+
+@Suite struct RecentPullRequestTests {
+    @Test func 同じPRは先頭に1つだけ残し_古いものから捨てる() throws {
+        let requests = try ["1", "2", "3", "1"].map { try OpenRequest(url: link(pr: $0)) }
+        let recents = requests.reduce(into: [RecentPullRequest]()) { $0 = $0.adding(RecentPullRequest($1), limit: 2) }
+        #expect(recents.map(\.pullRequest) == [1, 3])
+        #expect(try !String(decoding: JSONEncoder().encode(recents), as: UTF8.self).contains(token), "鍵は残さない")
+    }
+}
+
 @Suite struct AppBundleTests {
     private func folder(_ info: [String: Any]) throws -> URL {
         let folder = FileManager.default.temporaryDirectory.appending(path: "ajimi-test-\(UUID().uuidString)")

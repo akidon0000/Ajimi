@@ -12,6 +12,9 @@ public struct Device: Identifiable, Hashable, Sendable {
         self.osVersion = osVersion
         self.isBooted = isBooted
     }
+
+    /// アプリが求める OS を満たすか
+    public func supports(_ app: AppBundle) -> Bool { osVersion.compare(app.minimumOS, options: .numeric) != .orderedAscending }
 }
 
 /// `xcrun simctl` で、この Mac の Simulator を動かす
@@ -58,8 +61,14 @@ public struct Simulator: Sendable {
         return device
     }
 
+    /// 起動を始める。使えるようになるのは待たない
+    public func startBooting(_ device: Device) async throws {
+        // 一覧を読んだあとに起動されていると失敗するが、次の waitUntilBooted が起動もするので、ここでは気にしない
+        if !device.isBooted { _ = try? await simctl("boot", device.id) }
+    }
+
     /// 起動していなければ起動し、使えるようになるまで待つ
-    public func boot(_ device: Device) async throws { _ = try await simctl("bootstatus", device.id, "-b") }
+    public func waitUntilBooted(_ device: Device) async throws { _ = try await simctl("bootstatus", device.id, "-b") }
 
     /// 画面を前に出す。Xcode 27 からは Simulator.app の代わりに Device Hub があるので、使っている Xcode に入っているほうを開く
     public func show(_ device: Device) async throws {

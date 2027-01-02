@@ -13,13 +13,18 @@ import { HostRegistry } from "./hosts/hostRegistry.ts";
 import { PrService } from "./previews/prService.ts";
 import { SessionManager } from "./sessions/sessions.ts";
 import { Stats } from "./sessions/stats.ts";
+import { Usage } from "./sessions/usage.ts";
 import { startNamedTunnel, startQuickTunnel } from "./http/tunnel.ts";
 
 // 組で要る設定の片方だけを渡していたら、何も始めずに止まる
 const access = loadAccessFromEnv();
 const githubAppCredentials = loadGitHubAppFromEnv();
 
+// 誰が使ったか分からないと、上限が黙って効かなくなる
+if (config.usageMinutesPerMonth > 0 && !access) throw new Error("USAGE_MINUTES_PER_MONTH を使うときは、ACCESS_TEAM_DOMAIN と ACCESS_AUD（ログイン）も要る");
+
 const stats = new Stats(config.statsFile);
+const usage = new Usage({ file: config.usageFile, limitMinutes: config.usageMinutesPerMonth });
 let publicUrl = config.publicUrl ?? `http://localhost:${config.port}`;
 const fleet = new Fleet();
 const sessions = new SessionManager(fleet, () => publicUrl, {
@@ -27,6 +32,7 @@ const sessions = new SessionManager(fleet, () => publicUrl, {
   deviceType: config.deviceType,
   iceServers: config.turnKeyId && config.turnApiToken ? cloudflareTurn({ keyId: config.turnKeyId, apiToken: config.turnApiToken }) : stunOnly,
   stats,
+  usage,
 });
 if (config.maxSessions > 0) fleet.add(createLocalHost(config, config.maxSessions).start());
 const registry = new HostRegistry(config.hostsFile);
@@ -45,7 +51,7 @@ const prService = config.previews
       github: connectPullRequests({ repo: config.previews.repo, app: githubApp, comment: config.previews.comment }),
     })
   : undefined;
-const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, prService, githubApp, access: access && new AccessVerifier(access) });
+const server = createHttpServer({ sessions, fleet, gateway, adminToken: config.adminToken, webDir: config.webDir, join: config.join, stats, usage, prService, githubApp, access: access && new AccessVerifier(access) });
 
 await new Promise<void>((done) => server.listen(config.port, "127.0.0.1", done));
 console.log(`Session Manager: http://127.0.0.1:${config.port}`);
@@ -98,6 +104,7 @@ const shutdown = () => {
   prService?.stop();
   stats.flush();
   sessions.shutdown();
+  usage.flush(); // 終わらせたセッションの分まで数えてから
   server.close();
   process.exit(0);
 };

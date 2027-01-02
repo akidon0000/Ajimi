@@ -55,6 +55,8 @@ http://localhost:8787/s/<セッション ID>
 | `HOST_NAME` | 管理画面に出す Mac の名前 | Mac のホスト名 |
 | `HOSTS_FILE` | 登録した Mac と参加用トークンの保存先 | `Services/SessionManager/.data/hosts.json` |
 | `STATS_FILE` | アクセス数の保存先。管理画面に出る（ADR 0021） | `Services/SessionManager/.data/stats.json` |
+| `USAGE_MINUTES_PER_MONTH` | ログインした人 1 人が 1 か月に使える時間（分）。`ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` も要る（ADR 0043） | 0（制限せず、記録だけ） |
+| `USAGE_FILE` | 利用時間の保存先。管理画面に出る。メールアドレスが入る | `Services/SessionManager/.data/usage.json` |
 | `GITHUB_APP_ID`、`GITHUB_APP_PRIVATE_KEY`（または `GITHUB_APP_PRIVATE_KEY_FILE`）、`GITHUB_WEBHOOK_SECRET` | GitHub App を管理画面で作らずに指定する（ADR 0029） | 管理画面で作ったもの |
 | `TUNNEL_TOKEN`、`PUBLIC_URL` | URL を固定する（[Publish.md](Publish.md)） | 起動のたびに変わる URL |
 | `CLOUDFLARE_TURN_KEY_ID`、`CLOUDFLARE_TURN_API_TOKEN` | WebRTC の中継に使う Cloudflare の TURN（ADR 0020） | STUN だけ |

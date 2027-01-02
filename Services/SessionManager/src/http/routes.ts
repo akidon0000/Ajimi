@@ -12,6 +12,7 @@ import type { PrService } from "../previews/prService.ts";
 import type { Route } from "./router.ts";
 import type { SessionManager } from "../sessions/sessions.ts";
 import type { Stats } from "../sessions/stats.ts";
+import type { Usage } from "../sessions/usage.ts";
 
 const maxWebhookBytes = 5 * 1024 * 1024;
 
@@ -22,12 +23,13 @@ export type RouteServices = {
   /** 参加 URL（/api/join）を有効にするか */
   join: boolean;
   stats: Stats;
+  usage?: Usage;
   prService?: PrService;
   githubApp?: GitHubApp;
 };
 
 /** Session Manager の API の一覧。誰が呼べるかは access に書き、確かめるのは http.ts が行う。 */
-export function createRoutes({ sessions, fleet, gateway, join, stats, prService, githubApp }: RouteServices): Route[] {
+export function createRoutes({ sessions, fleet, gateway, join, stats, usage, prService, githubApp }: RouteServices): Route[] {
   const previews = (): PrService => {
     if (!prService) throw new HttpError(404, "PR プレビューは無効（PR_REPO を指定する）");
     return prService;
@@ -131,6 +133,7 @@ export function createRoutes({ sessions, fleet, gateway, join, stats, prService,
     },
 
     { access: "admin", method: "GET", path: "/api/stats", handle: ({ res }) => json(res, 200, stats.summary()) },
+    { access: "admin", method: "GET", path: "/api/usage", handle: ({ res }) => json(res, 200, usage?.summary() ?? { months: [] }) },
     { access: "admin", method: "GET", path: "/api/sessions", handle: ({ res }) => json(res, 200, sessions.list()) },
     {
       access: "admin",

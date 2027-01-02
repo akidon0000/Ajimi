@@ -4,6 +4,7 @@ import type { AgentEvent, CreateSessionRequest, JoinRequest, JoinResult, Session
 import type { Fleet } from "../hosts/fleet.ts";
 import { HttpError } from "../shared/errors.ts";
 import type { Stats } from "./stats.ts";
+import type { Usage } from "./usage.ts";
 import { stunOnly, type IceServersProvider } from "./ice.ts";
 import { defaultDeviceType, type Lease } from "../hosts/lease.ts";
 import { sendEvent, Viewers } from "./viewers.ts";
@@ -15,6 +16,11 @@ const leaveGraceMs = 60_000;
 const startTimeoutMs = 90_000;
 /** 誰もつないでいなくなって終わるときの理由 */
 const leaveReason = "参加者がいないためセッション終了";
+
+/** 今月の利用時間を使い切ったときの理由（ADR 0043） */
+const usedUpReason = "今月の利用時間を使い切ったためセッション終了";
+/** 残りがこの秒数を切ったら、画面に残りを出す */
+const noticeSeconds = 300;
 
 /** 待機列と空き枠を確かめる間隔（ミリ秒） */
 const scheduleIntervalMs = 5_000;
@@ -39,6 +45,8 @@ type Session = {
   idleTimer?: NodeJS.Timeout;
   /** 最後に操作があった時刻（ミリ秒）。作った、つないだ、操作したときに更新する */
   lastActivity: number;
+  /** 利用時間をここまで数えた時刻（ミリ秒）。つないでいる間だけ入る */
+  countedAt?: number;
 };
 
 /** 終わったセッションを覚えておく数（再読み込みで「終了した」と出せるように） */
@@ -56,18 +64,20 @@ export class SessionManager {
   private readonly publicUrl: () => string;
   private readonly idleSeconds: number;
   private readonly stats?: Stats;
+  private readonly usage?: Usage;
   private readonly deviceType: string;
   private readonly iceServers: IceServersProvider;
 
   constructor(
     fleet: Fleet,
     publicUrl: () => string,
-    options: { idleSeconds: number; deviceType?: string; iceServers?: IceServersProvider; stats?: Stats },
+    options: { idleSeconds: number; deviceType?: string; iceServers?: IceServersProvider; stats?: Stats; usage?: Usage },
   ) {
     this.publicUrl = publicUrl;
     this.idleSeconds = options.idleSeconds;
     this.fleet = fleet;
     this.stats = options.stats;
+    this.usage = options.usage;
     this.deviceType = options.deviceType ?? defaultDeviceType;
     this.iceServers = options.iceServers ?? stunOnly;
     this.waiting = new WaitingList({
@@ -75,12 +85,14 @@ export class SessionManager {
       assign: async ({ appPath, user, visitor }) => {
         const { id } = await this.create({ appPath }, { idleFromStart: true, user });
         this.stats?.use(visitor);
+        if (user) this.usage?.countSession(user);
         return id;
       },
     });
     // 定期的に、待機列と空き枠を確かめる（終わった直後の確認は finish で別に行う）
     this.scheduler = setInterval(() => {
       this.expireIdle();
+      this.expireUsedUp();
       this.waiting.pump();
     }, scheduleIntervalMs);
     this.scheduler.unref();
@@ -124,6 +136,8 @@ export class SessionManager {
       // 自分の前のセッションと別の PR に切り替えたときは、前の端末をすぐ空ける
       void this.terminate(previous.id, "別の PR へ切り替え");
     }
+
+    if (this.remaining(request.user) <= 0) throw new HttpError(403, "今月の利用時間を使い切りました。来月の 1 日から、また使えます");
 
     return this.resultFor(await this.waiting.enter({ appPath: request.appPath, visitor: this.stats?.visit(ip), user: request.user }));
   }
@@ -226,6 +240,30 @@ export class SessionManager {
     }
   }
 
+  /** 利用時間を数え、使い切った人のセッションを終える。残りが少ない人には、残りを知らせる（ADR 0043） */
+  private expireUsedUp(): void {
+    for (const session of this.sessions.values()) {
+      if (session.state !== "CONNECTED") continue;
+      this.countUsage(session);
+      const seconds = this.remaining(session.user);
+      if (seconds <= 0) void this.terminate(session.id, usedUpReason);
+      else if (seconds <= noticeSeconds) session.viewers.broadcast({ type: "remaining", seconds: Math.ceil(seconds) });
+    }
+  }
+
+  /** 前に数えた時刻から今までを、使った人の利用時間に足す */
+  private countUsage(session: Session): void {
+    if (session.countedAt === undefined) return;
+    const now = Date.now();
+    if (session.user) this.usage?.add(session.user, (now - session.countedAt) / 1000);
+    session.countedAt = now;
+  }
+
+  /** 今月の残りの秒数。ログインの無い人は数えられないので、制限しない */
+  private remaining(user: string | undefined): number {
+    return user && this.usage ? this.usage.remaining(user) : Infinity;
+  }
+
   /** 終わったセッションは新しいものから keepFinished 個だけ残す */
   private prune(): void {
     const finished = [...this.sessions.values()].filter((s) => this.finished(s));
@@ -311,6 +349,8 @@ export class SessionManager {
   }
 
   private setState(session: Session, state: SessionState, message?: string): void {
+    this.countUsage(session);
+    session.countedAt = state === "CONNECTED" ? Date.now() : undefined;
     session.state = state;
     session.message = message;
     session.viewers.broadcast({ type: "session", state, message });

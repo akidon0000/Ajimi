@@ -42,7 +42,7 @@ export function SessionPage({ sessionId, header }: { sessionId: string; header?:
   }, []);
   // ?watch=1 は見るだけ。入力もキーボードも出さない（ADR 0022）
   const watch = new URLSearchParams(window.location.search).get("watch") === "1";
-  const { state, message, screen, send, video } = useSimulatorSocket(
+  const { state, message, screen, remaining, send, video } = useSimulatorSocket(
     sessionId,
     (jpeg) => {
       lastFrameRef.current = jpeg;
@@ -103,6 +103,7 @@ export function SessionPage({ sessionId, header }: { sessionId: string; header?:
         )}
       </div>
 
+      {!watch && !finished && remaining !== null && <p className="muted small">今月の利用時間は、あと {Math.ceil(remaining / 60)} 分です</p>}
       {watch && !finished && <div className="controls"><span className="muted">見るだけ</span><span className={`dot ${state}`} title={label[state] ?? state} /></div>}
       {!watch && !finished && (
         <div className="controls">

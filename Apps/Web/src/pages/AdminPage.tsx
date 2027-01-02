@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import type { HostInfo, SessionInfo, StatsResponse } from "@wis/protocol";
+import type { HostInfo, SessionInfo, StatsResponse, UsageResponse } from "@wis/protocol";
 import { GitHubAppSection } from "../components/admin/GitHubAppSection";
 import { NewSessionSection } from "../components/admin/NewSessionSection";
 import { SessionSection, stateLabel } from "../components/admin/SessionSection";
 import { StatsSection } from "../components/admin/StatsSection";
 import { TokenForm } from "../components/admin/TokenForm";
+import { UsageSection } from "../components/admin/UsageSection";
 import { HostList } from "../components/HostList";
 import { api, reasonOf } from "../services/api";
 import { recall, remember } from "../services/storage";
@@ -27,6 +28,7 @@ function Dashboard({ token }: { token: string }) {
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [hosts, setHosts] = useState<HostInfo[]>([]);
   const [stats, setStats] = useState<StatsResponse>();
+  const [usage, setUsage] = useState<UsageResponse>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -35,6 +37,7 @@ function Dashboard({ token }: { token: string }) {
       setSessions(await api.list(token));
       setHosts(await api.hosts(token));
       setStats(await api.stats(token));
+      setUsage(await api.usage(token));
       setError("");
     } catch (e) {
       setError(reasonOf(e));
@@ -75,6 +78,7 @@ function Dashboard({ token }: { token: string }) {
       {error && <p className="error">{error}</p>}
 
       {stats && <StatsSection stats={stats} />}
+      {usage && <UsageSection usage={usage} />}
       <HostList
         hosts={hosts}
         busy={busy}

@@ -41,6 +41,7 @@
 | 0030 | [公開した画面の前に Cloudflare Access のログインを置き、受付でもトークンを確かめる](server/0030-require-cloudflare-access-login.md) | `ACCESS_TEAM_DOMAIN` と `ACCESS_AUD` で有効になる。Webhook、`make join`、health だけはログインなし |
 | 0034 | [Session Manager を責務ごとに分け、依存の向きを一方向にする](server/0034-separate-session-manager-by-responsibility.md) | 入口 → HTTP → 機能 → 共通の部品。設定は値だけを持ち、部品は入口が組み立てる |
 | 0039 | [PR のアプリは GitHub Actions で 1 回だけビルドし、ブラウザと Mac で同じものを使う](server/0039-build-previews-once-on-github-actions.md) | Session Manager は成果物を受け取るだけにする |
+| 0043 | [利用時間をログインした人ごとに月単位で数え、上限に達したら終える](server/0043-limit-monthly-usage-per-user.md) | `USAGE_MINUTES_PER_MONTH`。既定は記録だけ |
 
 ## リポジトリ（repository/）
 
@@ -57,6 +58,6 @@
 
 手順は `write-adr` スキルにある。[TEMPLATE/NNNN-slug.md](TEMPLATE/NNNN-slug.md) をコピーして書き、この一覧に行を足す。
 
-- 番号は 3 つのフォルダを通した最大番号 + 1 にする（4 桁、ゼロ埋め）。次は 0043。欠番は消した決定で、使い回さない。
+- 番号は 3 つのフォルダを通した最大番号 + 1 にする（4 桁、ゼロ埋め）。次は 0044。欠番は消した決定で、使い回さない。
 - 本文は日本語だけで、Decision → Context → Consideration → Consequences → References の順に書く。Consideration には、現状維持の案を必ず入れる。
 - 決定を覆すときは、新しい ADR を書いて旧い ADR を消す。一部だけが変わったときは、その ADR を今の内容に直す（0041）。

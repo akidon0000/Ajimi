@@ -40,6 +40,9 @@ export const config = {
   turnApiToken: env.CLOUDFLARE_TURN_API_TOKEN,
   /** 集計の保存先（ADR 0021） */
   statsFile: env.STATS_FILE ?? dataFile("stats.json"),
+  /** 利用時間の保存先と、1 人が 1 か月に使える分数。0 なら記録だけ（ADR 0043） */
+  usageFile: env.USAGE_FILE ?? dataFile("usage.json"),
+  usageMinutesPerMonth: number("USAGE_MINUTES_PER_MONTH", 0),
   /** 登録した Mac と、参加用トークンの保存先（ADR 0025） */
   hostsFile: env.HOSTS_FILE ?? dataFile("hosts.json"),
   /** make join で載せる端末の数。省くと、コアとメモリから決める */

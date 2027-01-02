@@ -7,6 +7,8 @@ export type Connection = {
   message: string;
   screen: { width: number; height: number } | null;
   send: (event: InputEvent) => void;
+  /** 今月の利用時間の残り（秒）。少なくなるまでは null */
+  remaining: number | null;
   /** WebRTC の映像。null の間は JPEG（Canvas）を見せる */
   video: MediaStream | null;
 };
@@ -19,6 +21,7 @@ export function useSimulatorSocket(sessionId: string, onFrame: (jpeg: Blob) => v
   const [state, setState] = useState<Connection["state"]>("CONNECTING");
   const [message, setMessage] = useState("");
   const [screen, setScreen] = useState<Connection["screen"]>(null);
+  const [remaining, setRemaining] = useState<number | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const frameRef = useRef(onFrame);
   frameRef.current = onFrame;
@@ -61,6 +64,8 @@ export function useSimulatorSocket(sessionId: string, onFrame: (jpeg: Blob) => v
           if (data.state === "TERMINATED" || data.state === "FAILED") closed = true;
         } else if (data.type === "screen") {
           setScreen({ width: data.width, height: data.height });
+        } else if (data.type === "remaining") {
+          setRemaining(data.seconds);
         } else if (data.type === "error") {
           setMessage(data.message);
         }
@@ -87,5 +92,5 @@ export function useSimulatorSocket(sessionId: string, onFrame: (jpeg: Blob) => v
     if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(event));
   }, [watch]);
 
-  return { state, message, screen, send, video: rtc.stream };
+  return { state, message, screen, remaining, send, video: rtc.stream };
 }

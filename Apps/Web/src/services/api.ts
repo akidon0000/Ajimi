@@ -13,6 +13,7 @@ import type {
   PrPreviewInfo,
   SessionInfo,
   StatsResponse,
+  UsageResponse,
 } from "@wis/protocol";
 
 /** API を呼ぶ。失敗したら、サーバーの理由を持った例外にする */
@@ -29,6 +30,7 @@ async function call<T>(method: string, path: string, options: { token?: string; 
 /** 管理者の API。管理トークンが要る */
 export const api = {
   stats: (token: string) => call<StatsResponse>("GET", "/api/stats", { token }),
+  usage: (token: string) => call<UsageResponse>("GET", "/api/usage", { token }),
   list: (token: string) => call<SessionInfo[]>("GET", "/api/sessions", { token }),
   hosts: (token: string) => call<HostInfo[]>("GET", "/api/hosts", { token }),
   pauseHost: (token: string, id: string, paused: boolean) => call<{ ok: true }>("POST", `/api/hosts/${id}/${paused ? "pause" : "resume"}`, { token }),

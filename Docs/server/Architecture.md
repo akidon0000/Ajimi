@@ -51,7 +51,7 @@ flowchart LR
 | `sessions/` | `sessions.ts` | セッションの状態とタイマー |
 | | `waitingList.ts` | 端末を待つ人の列（ADR 0014） |
 | | `viewers.ts`、`viewerMessages.ts` | 見ている人への配信（JPEG と WebRTC）と、届いた入力の検証 |
-| | `ice.ts`、`stats.ts` | STUN と TURN の取得（ADR 0020）、訪問と利用の集計（ADR 0021） |
+| | `ice.ts`、`stats.ts`、`usage.ts` | STUN と TURN の取得（ADR 0020）、訪問と利用の集計（ADR 0021）、人ごとの利用時間と上限（ADR 0043） |
 | `hosts/` | `lease.ts` | 借りた端末と、端末を載せる Mac の型 |
 | | `fleet.ts`、`balance.ts` | Mac の一覧と、貸す Mac の選択 |
 | | `localHost.ts`、`slots.ts` | 同じ Mac の端末。状態、消去と準備、貸し出し |

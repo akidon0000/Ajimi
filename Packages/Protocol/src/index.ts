@@ -74,6 +74,8 @@ export type ServerEvent =
   | { type: "session"; state: SessionState; message?: string }
   | { type: "screen"; width: number; height: number }
   | { type: "error"; message: string }
+  /** 今月の利用時間の残り。少なくなってから届く（ADR 0043） */
+  | { type: "remaining"; seconds: number }
   | { type: "offer"; sdp: string; iceServers: RtcIceServer[] }
   | { type: "candidate"; candidate: string; mid: string }
   /** WebRTC の映像が流れ始めた、または失敗した（JPEG に戻る） */
@@ -133,6 +135,13 @@ export type StatsDay = {
 export type StatsResponse = {
   total: StatsDay;
   days: (StatsDay & { date: string })[];
+};
+
+/** GET /api/usage（管理トークンが要る）。ログインした人ごとの、月の利用時間（ADR 0043）。新しい月が先 */
+export type UsageResponse = {
+  /** 1 人が 1 か月に使える秒数。無ければ制限なし */
+  limitSeconds?: number;
+  months: { month: string; users: { user: string; seconds: number; sessions: number }[] }[];
 };
 
 /**
